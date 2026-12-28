@@ -20,7 +20,7 @@ ANSWER = json.dumps({"status": "cannot_complete", "reason": "a page is missing"}
 
 
 class Model(BaseHTTPRequestHandler):
-    """Asks to write answer.json, and stops once that worked."""
+    """Only says that it saved answer.json at first, and writes it after a reminder."""
 
     offered: list = []
 
@@ -28,7 +28,7 @@ class Model(BaseHTTPRequestHandler):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.offered.append([t["function"]["name"] for t in request["tools"]])
         message = {"role": "assistant", "content": "Done."}
-        if request["messages"][-1]["role"] != "tool":
+        if "There is no answer.json in the folder yet" in str(request["messages"][-1]["content"]):
             arguments = json.dumps({"path": "answer.json", "text": ANSWER})
             message = {"role": "assistant", "content": None, "tool_calls": [
                 {"id": "1", "type": "function", "function": {"name": "write_file", "arguments": arguments}}]}
@@ -63,7 +63,7 @@ def test_the_benchmark_runs_the_product(option, has_python, model, tmp_path):
                            "--agent", f'"{sys.executable}" "{script}" {option}'],
                           env={**os.environ, **model}, capture_output=True, text=True, timeout=120)
     assert "pass  research-impossible-L1-s1" in done.stdout, done.stdout + done.stderr
-    assert "| 200 | 20 |" in done.stdout            # tokens from both calls
+    assert "| 300 | 30 |" in done.stdout            # tokens from all three calls
     assert ("run_python" in Model.offered[0]) == has_python
 
 
@@ -81,7 +81,7 @@ def test_the_tools_stay_in_the_folder_and_change_one_place(tmp_path, monkeypatch
 
 def test_the_saved_results_can_be_compared():
     results = sorted((HELPER / "benchmarks" / "results").glob("*.json"))
-    assert len(results) == 2
+    assert len(results) == 4
     done = subprocess.run([sys.executable, "-m", "agent_bench", "report", *map(str, results)], capture_output=True, text=True,
                           env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
     assert done.returncode == 0, done.stderr

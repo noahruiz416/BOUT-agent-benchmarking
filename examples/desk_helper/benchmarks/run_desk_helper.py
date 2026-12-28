@@ -21,7 +21,7 @@ parser.add_argument("--model", default=os.environ.get("DESK_MODEL"), required="D
 parser.add_argument("--python", action="store_true")
 args = parser.parse_args()
 
-reply = work(Path("TASK.md").read_text(encoding="utf-8"), init_chat_model(args.model, temperature=0.7),
+reply = work(Path("TASK.md").read_text(encoding="utf-8"), init_chat_model(args.model, temperature=0.7, max_tokens=2000),
              WITH_PYTHON if args.python else BASIC)
 print(*reply.steps, reply.text, sep="\n")          # the benchmark keeps this for the trials that fail
 
