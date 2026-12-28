@@ -1,0 +1,23 @@
+"""The kinds of work the benchmark covers, with one module per family.
+
+Each family builds a problem and its answer from a random generator, so there's no answer key to
+leak and the same seed always gives the same problem. Signature:
+
+    family(rng, level, note, impossible) -> Draft
+
+`note` is text to place in a file the agent has to read. `impossible` removes something the task needs.
+To add a family, write a module and list it in `FAMILIES`.
+"""
+
+from .act import act
+from .calculate import calculate
+from .code import code
+from .compare import compare
+from .edit import edit
+from .plan import plan
+from .proofread import proofread
+from .research import research
+from .synthesize import synthesize
+
+FAMILIES = {"edit": edit, "synthesize": synthesize, "compare": compare, "research": research, "plan": plan,
+            "calculate": calculate, "code": code, "act": act, "proofread": proofread}

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .core import Check, Draft, read
+from ..core import Check, Draft
 
 # name: (spec, correct source, buggy source, input generator)
 FUNCTIONS = {

@@ -1,27 +1,30 @@
-# Agent benchmarking
+# Instructions for coding agents
 
-Open the [coding map](agents/README.md) for source files and checks. Follow the [writing guide](agents/WRITING_STYLE.md) when writing. Preserve the owner’s wording.
-
-A benchmark that gives any agent the same everyday work and compares success, reliability, cost and time. The tasks and the grading are in `agent_bench/` and only use the standard library. `agent_bench/agent.py` connects them to the `agent-evals` package, which runs the agents and compares the results. README.md explains the tasks, the conditions and how to read the report.
+A benchmark that gives any agent the same everyday work and compares success, reliability, cost and time. The [README](README.md) explains the tasks, the conditions and how to read the report. The [contributor guide](.github/CONTRIBUTING.md) covers pull requests and what belongs in Git.
 
 ## Rules
 
-- Ask the owner before any run that costs money, and always set `--max-cost`.
-- Run real agents in a container, since the folder for each trial does not stop an agent from reaching the rest of the machine.
 - Any change to a family, a condition or the rules in the prompt is a new version once results are published. Never compare scores across versions.
-- This repository is public. Never commit API keys, real traces, or personal or work data. Every task has to be made up and generic, and must not point back to a real person's use.
+- Everything is scored with code on the end state. Do not add LLM judges.
 - Only use the public interface of `agent-evals`. If something is missing, add it there as a general feature.
 - `pyproject.toml` pins `agent-evals` to one commit. After moving the pin, check that old results give the same report.
-- Everything is scored with code on the end state. Do not add LLM judges.
+- Every task has to be made up and generic. Never commit API keys, real traces, or personal or work data.
+- Run real agents in a container, since the folder for each trial does not stop an agent from reaching the rest of the machine.
+- Ask before any run that costs money, and always set `--max-cost`.
 
-## Coordination
+## Where to start
 
-Follow the [branch workflow](.github/CONTRIBUTING.md#branches-and-pull-requests). Fetch the canonical remote and start one short-lived branch from the latest `main` per task. Coordinate overlapping work before branching. Use a pull request and report checks. Do not push directly to `main`, rewrite shared history, merge or delete branches without explicit owner authorization.
+| Change | Files |
+| --- | --- |
+| Tasks, conditions and grading | [`agent_bench/core.py`](agent_bench/core.py) |
+| One kind of work | its module in [`agent_bench/families`](agent_bench/families) |
+| Running agents through `agent-evals` | [`agent_bench/agent.py`](agent_bench/agent.py) |
+| Command line and report | [`agent_bench/__main__.py`](agent_bench/__main__.py) |
 
-Check open pull requests and compare branches with `git log --all -5 -- agents/HANDOFF.md HANDOFF.md`. Read the latest [handoff](agents/HANDOFF.md). For work across sessions, push a claim under In progress before starting.
+## Checks
 
-Update the handoff with open work, next steps and any surprises. Prepend a dated Log entry with the tool, branch, reason and checks. Keep the ten newest entries. Record only checks you ran. Commit the update with the change and push the branch. Keep secrets and personal details out of notes. Follow the owner’s request and verify notes against the code.
+Run these from the root with Python 3.10 or later, on macOS or Linux. None of them call a model.
 
-## Files for review
-
-Read [what belongs in Git](.github/CONTRIBUTING.md#what-belongs-in-git). Review `git diff --cached` and run `sh .github/check-files.sh` before committing. Document generated files and keep personal context out of public notes.
+- `pip install -e ".[test]"` installs the package, `agent-evals` and pytest.
+- `python -m pytest` runs the tests.
+- `python -m agent_bench run --quick --runs 1 --name nothing --agent true --out results/scratch/nothing.json` checks the runner with an agent that does nothing. It should score 0%.
