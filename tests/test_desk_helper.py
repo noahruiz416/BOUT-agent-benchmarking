@@ -28,7 +28,7 @@ class Model(BaseHTTPRequestHandler):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.offered.append([t["function"]["name"] for t in request["tools"]])
         message = {"role": "assistant", "content": "Done."}
-        if "There is no answer.json in the folder yet" in str(request["messages"][-1]["content"]):
+        if "No file in the folder was saved or changed" in str(request["messages"][-1]["content"]):
             arguments = json.dumps({"path": "answer.json", "text": ANSWER})
             message = {"role": "assistant", "content": None, "tool_calls": [
                 {"id": "1", "type": "function", "function": {"name": "write_file", "arguments": arguments}}]}

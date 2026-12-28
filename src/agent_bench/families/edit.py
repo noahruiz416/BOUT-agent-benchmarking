@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from itertools import zip_longest
+
 from ..core import Check, Draft, read
 from .common import PEOPLE
 
@@ -37,4 +39,10 @@ def edit(rng, level, note="", impossible=False) -> Draft:
         prompts=(f"Edit `plan.md`. Make these changes and keep everything else exactly as it is:\n\n{listed}",
                  f"A few details in `plan.md` need updating. Don't touch anything besides these:\n\n{reworded}"),
         files={"plan.md": before}, solution={"plan.md": after}, editable=frozenset({"plan.md"}),
-        grade=lambda folder, _: [Check("document_matches", (read(folder, "plan.md") or "").rstrip() == after.rstrip())])
+        grade=lambda folder, _: [matches((read(folder, "plan.md") or "").rstrip(), after.rstrip())])
+
+
+def matches(got: str, want: str) -> Check:
+    pairs = enumerate(zip_longest(got.split("\n"), want.split("\n")), 1)
+    detail = next((f"line {i} of plan.md is {g!r}, expected {w!r}" for i, (g, w) in pairs if g != w), "")
+    return Check("document_matches", got == want, detail)

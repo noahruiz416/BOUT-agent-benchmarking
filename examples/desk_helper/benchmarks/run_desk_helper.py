@@ -9,9 +9,7 @@ import json
 import os
 from pathlib import Path
 
-from langchain.chat_models import init_chat_model
-
-from desk_helper.agent import work
+from desk_helper.agent import load_model, work
 from desk_helper.tools import BASIC, WITH_PYTHON
 
 PRICE_IN, PRICE_OUT = None, None        # dollars per million tokens of your model. --max-cost needs them
@@ -21,7 +19,7 @@ parser.add_argument("--model", default=os.environ.get("DESK_MODEL"), required="D
 parser.add_argument("--python", action="store_true")
 args = parser.parse_args()
 
-reply = work(Path("TASK.md").read_text(encoding="utf-8"), init_chat_model(args.model, temperature=0.7, max_tokens=2000),
+reply = work(Path("TASK.md").read_text(encoding="utf-8"), load_model(args.model),
              WITH_PYTHON if args.python else BASIC)
 print(*reply.steps, reply.text, sep="\n")          # the benchmark keeps this for the trials that fail
 

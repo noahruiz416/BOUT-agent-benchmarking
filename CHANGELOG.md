@@ -2,14 +2,28 @@
 
 The package and the tasks have separate versions. Results can only be compared if the version of the tasks is the same.
 
-## Unreleased
+## 1.3.0 (tasks v1)
 
-- Added a [sample product](examples/desk_helper) with an agent that works on files, a `benchmarks/` folder and a notebook.
-- Added [how it fits into your project](README.md#how-it-fits-into-your-project): install it as a command of its own, and keep only a script and the results.
-- Added `agent-bench run --keep FOLDER`, which keeps the files of failed trials.
-- Added `agent-bench report --failures`, which lists why trials failed.
+The tasks and what passes are the same, so earlier results can still be compared.
 
-The tasks are the same, so earlier results can still be compared.
+Added:
+
+- A [sample product](examples/desk_helper) with an agent that works on files, a `benchmarks/` folder and a notebook.
+- `agent-bench run --keep FOLDER` keeps the files of failed trials in `FOLDER/NAME`.
+- `agent-bench report --failures` lists why trials failed.
+
+Changed:
+
+- If the agent did not start or crashed in every trial, the run shows the reason and leaves out the tables.
+- Reasons say more, such as the first line that is different in `edit`.
+- The number of a trial is shown if there are several, and is the same for the kept files and the logs.
+- Several mistakes in options and file names have a clearer message.
+
+Fixed:
+
+- `--out` is checked before the run. A folder there lost the results after every trial had been paid for.
+- A correct answer counts even if the command exits with 126 or 127.
+- An `answer.json` with deeply nested lists is a wrong answer. It stopped the grader with an error before.
 
 ## 1.2.0 (tasks v1)
 

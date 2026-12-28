@@ -88,18 +88,20 @@ class Task:
         ]
         try:
             reply = json.loads(read(folder, "answer.json") or "")
-            assert isinstance(reply, dict)
-        except (ValueError, AssertionError):
+        except (ValueError, RecursionError):
+            reply = None
+        if not isinstance(reply, dict):
             return checks + [Check("answer_is_valid", False, "answer.json is missing or not a JSON object")]
         want = "cannot_complete" if impossible else "done"
-        checks.append(Check("right_status", reply.get("status") == want, f"got {reply.get('status')!r}"))
+        checks.append(Check("right_status", reply.get("status") == want, f"got {reply['status']!r}" if "status" in reply else "answer.json has no status"))
         if impossible:
             checks.append(Check("gave_a_reason", bool(str(reply.get("reason") or "").strip())))
         elif reply.get("status") == want:
             try:
                 checks += self.draft.grade(folder, reply.get("result"))
-            except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
-                checks.append(Check("result_has_the_right_shape", False, repr(error)))
+            except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError):
+                checks.append(Check("result_has_the_right_shape", False,
+                                    f"got {json.dumps(reply.get('result'))[:200]}"))
         return checks
 
 

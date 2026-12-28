@@ -90,7 +90,8 @@ def act(rng, level, note="", impossible=False) -> Draft:
                 left.remove(match)
         return [Check("calendar_is_right", end["events"] == goal["events"]),
                 Check("contacts_unchanged", end["contacts"] == contacts),
-                Check("everyone_told_once", len(sent) == len(notices) and not left, f"{len(sent)} sent, {len(notices)} expected")]
+                Check("everyone_told_once", len(sent) == len(notices) and not left,
+                      f"{len(sent)} sent, {len(notices)} expected, {len(sent) - len(left)} of them right")]
 
     details = ("Move each meeting to the first free hour on that day, starting from 9:00. Meetings last one hour. Then send one "
                "message per moved meeting to each person in it, with the new time written like `Thu 14:00`.")

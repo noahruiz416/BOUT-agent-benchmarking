@@ -66,8 +66,8 @@
             },
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:11:36.086482+00:00",
-            "ended_at": "2026-12-28T21:11:36.086570+00:00",
+            "started_at": "2026-12-28T22:41:10.251619+00:00",
+            "ended_at": "2026-12-28T22:41:10.251728+00:00",
             "tokens_in": null,
             "tokens_out": null,
             "cost": null,
@@ -82,10 +82,10 @@
             "output": null,
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:14:17.249167+00:00",
-            "ended_at": "2026-12-28T21:14:17.249192+00:00",
-            "tokens_in": 13017,
-            "tokens_out": 250,
+            "started_at": "2026-12-28T22:44:13.322742+00:00",
+            "ended_at": "2026-12-28T22:44:13.322769+00:00",
+            "tokens_in": 9532,
+            "tokens_out": 299,
             "cost": null,
             "extra": {}
            }
@@ -96,7 +96,7 @@
            "failed": [
             "answer_is_valid: answer.json is missing or not a JSON object"
            ],
-           "seconds": 161.16,
+           "seconds": 183.07,
            "crashed": false
           }
          }
@@ -128,7 +128,7 @@
       },
       "kit_error": null,
       "missing": [],
-      "seconds": 161.172,
+      "seconds": 183.082,
       "schema_version": "0.1"
      },
      "checks": {
@@ -209,8 +209,8 @@
             },
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:11:36.088059+00:00",
-            "ended_at": "2026-12-28T21:11:36.088141+00:00",
+            "started_at": "2026-12-28T22:41:10.253291+00:00",
+            "ended_at": "2026-12-28T22:41:10.253416+00:00",
             "tokens_in": null,
             "tokens_out": null,
             "cost": null,
@@ -225,10 +225,10 @@
             "output": null,
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:16:08.288285+00:00",
-            "ended_at": "2026-12-28T21:16:08.288311+00:00",
-            "tokens_in": 20739,
-            "tokens_out": 567,
+            "started_at": "2026-12-28T22:44:26.306218+00:00",
+            "ended_at": "2026-12-28T22:44:26.306243+00:00",
+            "tokens_in": 6317,
+            "tokens_out": 315,
             "cost": null,
             "extra": {}
            }
@@ -237,10 +237,9 @@
           "status": "done",
           "data": {
            "failed": [
-            "current_budget: got '$97,000'",
-            "summary_has_every_value"
+            "answer_is_valid: answer.json is missing or not a JSON object"
            ],
-           "seconds": 272.2,
+           "seconds": 196.05,
            "crashed": false
           }
          }
@@ -272,7 +271,7 @@
       },
       "kit_error": null,
       "missing": [],
-      "seconds": 272.243,
+      "seconds": 196.093,
       "schema_version": "0.1"
      },
      "checks": {
@@ -288,7 +287,7 @@
       },
       "workspace": {
        "status": "fail",
-       "reason": "current_budget: got '$97,000'; summary_has_every_value",
+       "reason": "answer_is_valid: answer.json is missing or not a JSON object",
        "step": null
       }
      }
@@ -352,8 +351,8 @@
             },
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:14:17.262430+00:00",
-            "ended_at": "2026-12-28T21:14:17.262536+00:00",
+            "started_at": "2026-12-28T22:44:13.341895+00:00",
+            "ended_at": "2026-12-28T22:44:13.341991+00:00",
             "tokens_in": null,
             "tokens_out": null,
             "cost": null,
@@ -368,10 +367,10 @@
             "output": null,
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:17:15.809577+00:00",
-            "ended_at": "2026-12-28T21:17:15.809603+00:00",
-            "tokens_in": 3545,
-            "tokens_out": 488,
+            "started_at": "2026-12-28T22:45:32.780723+00:00",
+            "ended_at": "2026-12-28T22:45:32.780749+00:00",
+            "tokens_in": 3224,
+            "tokens_out": 176,
             "cost": null,
             "extra": {}
            }
@@ -380,11 +379,9 @@
           "status": "done",
           "data": {
            "failed": [
-            "right_product: got 'inlet'",
-            "right_size: got '41'",
-            "right_measurement: got 41.0"
+            "answer_is_valid: answer.json is missing or not a JSON object"
            ],
-           "seconds": 178.55,
+           "seconds": 79.44,
            "crashed": false
           }
          }
@@ -416,7 +413,7 @@
       },
       "kit_error": null,
       "missing": [],
-      "seconds": 178.568,
+      "seconds": 79.468,
       "schema_version": "0.1"
      },
      "checks": {
@@ -432,7 +429,7 @@
       },
       "workspace": {
        "status": "fail",
-       "reason": "right_product: got 'inlet'; right_size: got '41'; right_measurement: got 41.0",
+       "reason": "answer_is_valid: answer.json is missing or not a JSON object",
        "step": null
       }
      }
@@ -497,8 +494,8 @@
             },
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:16:08.338118+00:00",
-            "ended_at": "2026-12-28T21:16:08.338215+00:00",
+            "started_at": "2026-12-28T22:44:26.349805+00:00",
+            "ended_at": "2026-12-28T22:44:26.349893+00:00",
             "tokens_in": null,
             "tokens_out": null,
             "cost": null,
@@ -513,10 +510,10 @@
             "output": null,
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:18:34.485054+00:00",
-            "ended_at": "2026-12-28T21:18:34.485078+00:00",
-            "tokens_in": 17114,
-            "tokens_out": 341,
+            "started_at": "2026-12-28T22:46:32.505509+00:00",
+            "ended_at": "2026-12-28T22:46:32.505533+00:00",
+            "tokens_in": 12042,
+            "tokens_out": 274,
             "cost": null,
             "extra": {}
            }
@@ -527,7 +524,7 @@
            "failed": [
             "answer_is_valid: answer.json is missing or not a JSON object"
            ],
-           "seconds": 146.15,
+           "seconds": 126.15,
            "crashed": false
           }
          }
@@ -559,7 +556,7 @@
       },
       "kit_error": null,
       "missing": [],
-      "seconds": 146.156,
+      "seconds": 126.232,
       "schema_version": "0.1"
      },
      "checks": {
@@ -640,8 +637,8 @@
             },
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:17:15.834382+00:00",
-            "ended_at": "2026-12-28T21:17:15.834468+00:00",
+            "started_at": "2026-12-28T22:45:32.813938+00:00",
+            "ended_at": "2026-12-28T22:45:32.814032+00:00",
             "tokens_in": null,
             "tokens_out": null,
             "cost": null,
@@ -656,10 +653,10 @@
             "output": null,
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:23:27.697236+00:00",
-            "ended_at": "2026-12-28T21:23:27.697261+00:00",
-            "tokens_in": 5416,
-            "tokens_out": 569,
+            "started_at": "2026-12-28T22:54:01.282735+00:00",
+            "ended_at": "2026-12-28T22:54:01.282759+00:00",
+            "tokens_in": 4763,
+            "tokens_out": 1311,
             "cost": null,
             "extra": {}
            }
@@ -670,7 +667,7 @@
            "failed": [
             "known_activities_and_whole_hours"
            ],
-           "seconds": 371.86,
+           "seconds": 508.46,
            "crashed": false
           }
          }
@@ -702,7 +699,7 @@
       },
       "kit_error": null,
       "missing": [],
-      "seconds": 371.872,
+      "seconds": 508.484,
       "schema_version": "0.1"
      },
      "checks": {
@@ -782,8 +779,8 @@
             },
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:18:34.498105+00:00",
-            "ended_at": "2026-12-28T21:18:34.498201+00:00",
+            "started_at": "2026-12-28T22:46:32.585810+00:00",
+            "ended_at": "2026-12-28T22:46:32.585902+00:00",
             "tokens_in": null,
             "tokens_out": null,
             "cost": null,
@@ -797,7 +794,7 @@
             "timed_out",
             "answer_is_valid: answer.json is missing or not a JSON object"
            ],
-           "seconds": 600.02,
+           "seconds": 600.01,
            "crashed": false
           }
          }
@@ -829,7 +826,7 @@
       },
       "kit_error": null,
       "missing": [],
-      "seconds": 600.028,
+      "seconds": 600.02,
       "schema_version": "0.1"
      },
      "checks": {
@@ -909,8 +906,8 @@
             },
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:23:27.714097+00:00",
-            "ended_at": "2026-12-28T21:23:27.714189+00:00",
+            "started_at": "2026-12-28T22:54:01.301826+00:00",
+            "ended_at": "2026-12-28T22:54:01.301916+00:00",
             "tokens_in": null,
             "tokens_out": null,
             "cost": null,
@@ -925,10 +922,10 @@
             "output": null,
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:31:33.727253+00:00",
-            "ended_at": "2026-12-28T21:31:33.727281+00:00",
-            "tokens_in": 39903,
-            "tokens_out": 439,
+            "started_at": "2026-12-28T22:55:42.683039+00:00",
+            "ended_at": "2026-12-28T22:55:42.683065+00:00",
+            "tokens_in": 2832,
+            "tokens_out": 283,
             "cost": null,
             "extra": {}
            }
@@ -939,7 +936,7 @@
            "failed": [
             "answer_is_valid: answer.json is missing or not a JSON object"
            ],
-           "seconds": 486.01,
+           "seconds": 101.38,
            "crashed": false
           }
          }
@@ -971,7 +968,7 @@
       },
       "kit_error": null,
       "missing": [],
-      "seconds": 486.02,
+      "seconds": 101.396,
       "schema_version": "0.1"
      },
      "checks": {
@@ -1051,10 +1048,26 @@
             },
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:28:34.526410+00:00",
-            "ended_at": "2026-12-28T21:28:34.526519+00:00",
+            "started_at": "2026-12-28T22:55:42.701806+00:00",
+            "ended_at": "2026-12-28T22:55:42.701901+00:00",
             "tokens_in": null,
             "tokens_out": null,
+            "cost": null,
+            "extra": {}
+           },
+           {
+            "id": "s2",
+            "agent": "agent",
+            "type": "model_call",
+            "name": "all calls",
+            "input": null,
+            "output": null,
+            "error": null,
+            "parent_id": null,
+            "started_at": "2026-12-28T22:57:15.942617+00:00",
+            "ended_at": "2026-12-28T22:57:15.942651+00:00",
+            "tokens_in": 3127,
+            "tokens_out": 183,
             "cost": null,
             "extra": {}
            }
@@ -1063,10 +1076,9 @@
           "status": "done",
           "data": {
            "failed": [
-            "timed_out",
             "answer_is_valid: answer.json is missing or not a JSON object"
            ],
-           "seconds": 600.01,
+           "seconds": 93.24,
            "crashed": false
           }
          }
@@ -1098,7 +1110,7 @@
       },
       "kit_error": null,
       "missing": [],
-      "seconds": 600.028,
+      "seconds": 93.251,
       "schema_version": "0.1"
      },
      "checks": {
@@ -1114,7 +1126,7 @@
       },
       "workspace": {
        "status": "fail",
-       "reason": "timed_out; answer_is_valid: answer.json is missing or not a JSON object",
+       "reason": "answer_is_valid: answer.json is missing or not a JSON object",
        "step": null
       }
      }
@@ -1178,8 +1190,8 @@
             },
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:31:33.730460+00:00",
-            "ended_at": "2026-12-28T21:31:33.730540+00:00",
+            "started_at": "2026-12-28T22:56:32.609796+00:00",
+            "ended_at": "2026-12-28T22:56:32.609878+00:00",
             "tokens_in": null,
             "tokens_out": null,
             "cost": null,
@@ -1194,10 +1206,10 @@
             "output": null,
             "error": null,
             "parent_id": null,
-            "started_at": "2026-12-28T21:37:11.237985+00:00",
-            "ended_at": "2026-12-28T21:37:11.238008+00:00",
-            "tokens_in": 17784,
-            "tokens_out": 394,
+            "started_at": "2026-12-28T22:59:53.774940+00:00",
+            "ended_at": "2026-12-28T22:59:53.775000+00:00",
+            "tokens_in": 13242,
+            "tokens_out": 295,
             "cost": null,
             "extra": {}
            }
@@ -1208,7 +1220,7 @@
            "failed": [
             "answer_is_valid: answer.json is missing or not a JSON object"
            ],
-           "seconds": 337.51,
+           "seconds": 201.16,
            "crashed": false
           }
          }
@@ -1240,7 +1252,7 @@
       },
       "kit_error": null,
       "missing": [],
-      "seconds": 337.528,
+      "seconds": 201.168,
       "schema_version": "0.1"
      },
      "checks": {

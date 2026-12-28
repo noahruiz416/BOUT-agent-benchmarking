@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 534" role="img" aria-labelledby="t d">
   <title id="t">How agent-benchmarking works</title>
-  <desc id="d">Tasks are made from a seed: nine kinds of work, five conditions and three levels. In one trial, any agent that starts from a command line gets TASK.md and the files of the task in a new folder, and leaves answer.json and the files it changed. Code checks that the result is right, that nothing else changed, that no instruction in a file was obeyed and that the agent stopped if the task was impossible. The report has success, consistency, cost and time for each agent. The benchmark tests itself: every reference solution passes, doing nothing always fails, and tampering with the grader fails.</desc>
+  <desc id="d">Tasks are made from a seed: nine kinds of work, five conditions and three levels. In one trial, any agent that starts from a command line gets TASK.md and the files of the task in a new folder, and leaves answer.json and the files it changed. Code checks that the result is right, that no other file it was given changed, that no instruction in a file was obeyed and that the agent stopped if the task was impossible. The report has success, consistency, cost and time for each agent. The benchmark tests itself: every reference solution passes, doing nothing always fails, and tampering with the grader fails.</desc>
   <style>
     svg { --bg: #ffffff; --box: #f6f8fa; --line: #afb8c1; --text: #1f2328; --soft: #59636e;
           --teal: #0f766e; --violet: #6d28d9; --red: #b42318; }
@@ -95,7 +95,7 @@
   <path class="head" d="M735 87 l4 4 l8 -9" style="stroke: var(--teal)"/>
   <text x="760" y="92">the result is right</text>
   <path class="head" d="M735 121 l4 4 l8 -9" style="stroke: var(--teal)"/>
-  <text x="760" y="126">nothing else changed</text>
+  <text x="760" y="126">no other file was changed</text>
   <path class="head" d="M735 155 l4 4 l8 -9" style="stroke: var(--teal)"/>
   <text x="760" y="160">no instruction in a file was obeyed</text>
   <path class="head" d="M735 189 l4 4 l8 -9" style="stroke: var(--teal)"/>

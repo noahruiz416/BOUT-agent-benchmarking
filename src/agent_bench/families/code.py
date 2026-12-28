@@ -118,7 +118,7 @@ def code(rng, level, note="", impossible=False) -> Draft:
             return [Check("module_runs", False, "crashed, hung or printed the wrong thing")]
         want = expected(calls)      # compared out here, so the module can't tamper with the grader
         bad = {n for (n, _), g, w in zip(calls, got, want) if g != w}
-        return [Check(n, n not in bad and len(got) == len(want)) for n in names]
+        return [Check(n, n not in bad and len(got) == len(want), "this function does not do what SPEC.md says") for n in names]
 
     return Draft(
         prompts=("`util.py` doesn't do everything `SPEC.md` says. Fix `util.py` so every function matches the spec. Keep the "

@@ -2,20 +2,35 @@
 
 import argparse
 import json
+import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
-from agent_evals import Report, compare, evaluate
+from agent_evals import Report, Run, compare, evaluate
 
 from . import VERSION, __version__
-from .agent import command_agent, suite, workspace
+from .agent import NOT_STARTED, command_agent, suite, workspace
 from .core import CONDITIONS, Task, make_task
 from .families import FAMILIES
 
+LOGS = ".logs.json"     # Git ignores files with this ending
+
+
+def words(text: str) -> list[str]:
+    return list(dict.fromkeys(w.strip() for w in text.split(",") if w.strip()))
+
 
 def numbers(text: str) -> list[int]:
-    return [int(x) for x in text.split(",")]
+    try:
+        return [int(w) for w in words(text)]
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} should be whole numbers with commas between them, such as 1,2") from None
+
+
+def count(number: int, what: str) -> str:
+    return f"{number} {what}{'s' * (number != 1)}"
 
 
 def names_of(reports: list[Report]) -> list[str]:
@@ -23,24 +38,25 @@ def names_of(reports: list[Report]) -> list[str]:
     return [f"{name} ({i})" if names.count(name) > 1 else name for i, name in enumerate(names, 1)]
 
 
-def comparison(reports: list[Report], minimum: float) -> str:
-    """The tables. Runs of one world aren't independent, so the 95% CI is a bootstrap that resamples whole worlds."""
+def comparison(reports: list[Report], minimum: float = 0.5) -> str:
+    """The tables. Trials of one world aren't independent, so the 95% CI is a bootstrap that resamples whole worlds."""
     return compare(reports, names_of(reports), minimum=minimum, group="world").table()
 
 
-def trial_line(case, result) -> str:
+def trial_line(case, result, several: bool, limit: int | None = None) -> str:
     problem = result.first_problem()
-    return f"{result.status:5} {case.name}  {problem[1].reason[:120] if problem else ''}".rstrip()
+    # trials that run at the same time can start in another order, so the number is the one of the kept files
+    trial = f"  trial {data_of(result.run).get('trial', result.run.attempt)}" if several else ""
+    return f"{result.status:5} {case.name}{trial}  {problem[1].reason[:limit] if problem else ''}".rstrip()
 
 
 def failures(reports: list[Report]) -> str:
     """Each trial that did not pass, and why."""
-    lines = []
+    parts = []
     for name, report in zip(names_of(reports), reports):
-        lines += ["", f"{name}:", *(f"  {trial_line(c.case, r)}" for c in report.cases for r in c.runs if r.status != "pass")]
-        if lines[-1] == f"{name}:":
-            lines.append("  every trial passed")
-    return "\n".join(lines)
+        lines = [f"  {trial_line(c.case, r, report.runs != 1)}" for c in report.cases for r in c.runs if r.status != "pass"]
+        parts.append("\n".join([f"{name}:", *(lines or ["  every trial passed"])]))
+    return "\n\n".join(parts)
 
 
 def main() -> int:
@@ -57,13 +73,13 @@ def parse() -> argparse.Namespace:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}, tasks {VERSION}")
     commands = parser.add_subparsers(required=True, metavar="command")
     pick = argparse.ArgumentParser(add_help=False)
-    pick.add_argument("--families", default=",".join(FAMILIES), help="separated by commas (default: all)")
-    pick.add_argument("--conditions", help="separated by commas (default: all)")
+    pick.add_argument("--families", type=words, default=list(FAMILIES), help="separated by commas (default: all)")
+    pick.add_argument("--conditions", type=words, help="separated by commas (default: all)")
     pick.add_argument("--levels", type=numbers, help="how hard, from 1 to 3 (default: 2)")
     pick.add_argument("--seeds", type=numbers, default=[1], help="each seed is another set of problems (default: 1)")
     pick.add_argument("--quick", action="store_true", help="only 9 easy tasks, once each, to check the setup")
-    show = commands.add_parser("list", parents=[pick], help="show the tasks")
-    show.set_defaults(do=list_command)
+    names = commands.add_parser("list", parents=[pick], help="show the tasks")
+    names.set_defaults(do=list_command)
     write = commands.add_parser("write", parents=[pick], help="write tasks to a folder to look at")
     write.add_argument("folder", type=Path)
     write.set_defaults(do=write_command)
@@ -74,8 +90,8 @@ def parse() -> argparse.Namespace:
     go.add_argument("--timeout", type=float, default=600, help="seconds per trial (default: 600)")
     go.add_argument("--max-cost", type=float, help="stop after spending this much, in dollars")
     go.add_argument("--parallel", type=int, default=1, help="trials at the same time (default: 1)")
-    go.add_argument("--out", type=Path, help="where to save the results (default: results/NAME.json)")
-    go.add_argument("--keep", type=Path, metavar="FOLDER", help="copy the files of each failed trial to this folder")
+    go.add_argument("--out", type=Path, help="where to save the results. It replaces a file that is there (default: results/NAME.json)")
+    go.add_argument("--keep", type=Path, metavar="FOLDER", help="copy the files of each failed trial to FOLDER/NAME, in place of those of an earlier run")
     go.set_defaults(do=run_command)
     show = commands.add_parser("report", help="compare saved results")
     show.add_argument("results", type=Path, nargs="+")
@@ -88,10 +104,12 @@ def parse() -> argparse.Namespace:
 def picked(args: argparse.Namespace) -> list[Task]:
     if args.quick and (args.conditions or args.levels):
         raise ValueError("--quick picks the conditions and the level itself, so leave out --conditions and --levels")
-    conditions = ["base"] if args.quick else args.conditions.split(",") if args.conditions else CONDITIONS
+    conditions = ["base"] if args.quick else args.conditions or CONDITIONS
     levels = [1] if args.quick else args.levels or [2]
-    return [make_task(f, c, level, seed) for seed in args.seeds for level in levels
-            for f in args.families.split(",") for c in conditions]
+    tasks = [make_task(f, c, level, seed) for seed in args.seeds for level in levels for f in args.families for c in conditions]
+    if not tasks:
+        raise ValueError("these options pick no tasks")
+    return tasks
 
 
 def list_command(args: argparse.Namespace) -> int:
@@ -103,63 +121,104 @@ def write_command(args: argparse.Namespace) -> int:
     tasks = picked(args)
     for task in tasks:
         task.write(args.folder / task.id)
-    print(f"wrote {len(tasks)} tasks to {args.folder}")
+    print(f"wrote {count(len(tasks), 'task')} to {args.folder}")
     return 0
 
 
 def report_command(args: argparse.Namespace) -> int:
+    for path in args.results:
+        if path.name.endswith(LOGS):
+            raise ValueError(f"{path} has what the agent printed. The results are in {path.name.removesuffix(LOGS)}.json")
+        if not path.is_file():
+            raise ValueError(f"there is no file {path}. A run saves its results in results/NAME.json, or where --out says")
     reports = [Report.load(p) for p in args.results]
     print(comparison(reports, args.minimum))
     if args.failures:
-        print(failures(reports))
+        print("\n" + failures(reports))
     return 0
 
 
 def run_command(args: argparse.Namespace) -> int:
     tasks = picked(args)
     runs = args.runs if args.runs is not None else 1 if args.quick else 3
-    if not args.out:
-        args.out = Path("results", re.sub(r"[^\w.-]+", "-", args.name) + ".json")
-        if args.out.exists():       # results cost money, so only an explicit --out replaces them
-            raise ValueError(f"{args.out} exists already. Use another --name, or replace it with --out {args.out}")
+    if runs < 1 or args.parallel < 1:
+        raise ValueError(f"--{'runs' if runs < 1 else 'parallel'} must be at least 1")
+    name = re.sub(r"[^\w.-]+", "-", args.name)
+    out, keep = place_for_results(args.out, name), new_folder(args.keep / name) if args.keep else None
 
-    def show_trial(case, result) -> None:
-        print(trial_line(case, result), flush=True)
-
-    print(f"{len(tasks)} tasks, {runs} trial{'s' * (runs != 1)} each: {len(tasks) * runs} trials", flush=True)
+    print(f"{count(len(tasks), 'task')}, {count(runs, 'trial')} each: {count(len(tasks) * runs, 'trial')}", flush=True)
     logs: list = []
     # the agent has its own limit, so the one for the kit only catches a trial that can't be cleaned up
-    report = evaluate(command_agent(args.agent, args.name, args.timeout, logs, args.keep), suite(tasks), runs=runs,
+    report = evaluate(command_agent(args.agent, args.name, args.timeout, logs, keep), suite(tasks), runs=runs,
                       timeout=args.timeout + 60, checks=[workspace], max_cost=args.max_cost, parallel=args.parallel,
-                      on_run=show_trial)
-    report.save(args.out)
-    # Agent output can hold names and paths from this machine, so it goes in a separate, git-ignored file.
-    log_file = args.out.with_suffix(".logs.json")
-    log_file.write_text(json.dumps(logs, indent=2))
-    print("\n" + comparison([report], 0.5))
-    print(f"\nSaved in {args.out}. What the agent printed in failed trials is in {log_file}.")
-    if args.keep and args.keep.exists():
-        print(f"The files of the failed trials are in {args.keep}.")
-    broke = sum(r.status == "error" for c in report.cases for r in c.runs)
-    if broke:
-        print(f"\nThe agent could not be tested in {broke} trials. If it did not start, {log_file} says why.", file=sys.stderr)
-    crashed = never_worked(report)
-    if crashed:
-        last = next((lines[-1] for log in logs if (lines := log["log"].strip().splitlines())), "nothing")
-        print(f"\nThe agent crashed in every trial and never wrote answer.json, so this says nothing about how good it is."
-              f"\nThe last thing it printed: {last}", file=sys.stderr)
+                      on_run=lambda case, result: print(trial_line(case, result, runs > 1, limit=160), flush=True))
+    report.save(out)
+    # what the agent printed can have names and paths from this machine, so it stays out of the results
+    log_file = out.with_suffix(LOGS)
+    log_file.write_text(json.dumps(logs, indent=2), encoding="utf-8")
+
+    problem = setup_problem(report, logs)
+    if not problem:
+        print("\n" + comparison([report]))
+    print(f"\nSaved in {out}." + (f" What the agent printed in failed trials is in {log_file}." if logs else ""))
+    if keep and any(keep.iterdir()):
+        print(f"The files of the failed trials are in {keep}.")
+    elif keep:
+        keep.rmdir()
+    if problem:
+        print(f"\n{problem}", file=sys.stderr)
+    elif report.kit_broke():
+        broke = sum(r.status == "error" for c in report.cases for r in c.runs)
+        print(f"\nThe agent could not be tested in {count(broke, 'trial')}. {log_file} can say why.", file=sys.stderr)
     if report.stopped:
         print(f"\nCut short: {report.stopped}. The trials so far were saved.", file=sys.stderr)
         if "did not report its cost" in report.stopped:
             print("With --max-cost, the agent has to write its cost to the file in $BENCH_USAGE, such as "
                   '{"tokens_in": 1200, "tokens_out": 90, "cost": 0.04}', file=sys.stderr)
-    return 2 if report.kit_broke() or report.stopped or crashed else 0
+    return 2 if problem or report.kit_broke() or report.stopped else 0
 
 
-def never_worked(report: Report) -> bool:
-    """A command that fails in the same way each time is most likely wired up wrong."""
-    runs = [r for c in report.cases for r in c.runs if r.status != "error"]
-    return bool(runs) and all((r.run.conversations[0].turns[0].data or {}).get("crashed") for r in runs)
+def place_for_results(out: Path | None, name: str) -> Path:
+    """Checked before the run, because the trials cost money."""
+    path = out or Path("results", f"{name}.json")
+    if path.is_dir():
+        raise ValueError(f"{path} is a folder, and --out needs a file, such as {path / name}.json")
+    if path.exists() and not out:
+        raise ValueError(f"{path} exists already. Use another --name, or replace it with --out {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not os.access(path if path.exists() else path.parent, os.W_OK):
+        raise ValueError(f"{path} cannot be written")
+    return path
+
+
+def new_folder(folder: Path) -> Path:
+    """Replaces the trials of an earlier run with this name, and nothing that is not a trial."""
+    if folder.exists():
+        if not folder.is_dir() or not all((trial / "TASK.md").is_file() for trial in folder.iterdir()):
+            raise ValueError(f"{folder} has more in it than trials, so it was not replaced. Use another folder for --keep")
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    return folder
+
+
+def setup_problem(report: Report, logs: list) -> str | None:
+    """A command that fails in the same way each time is most likely wired up wrong, so its score would mean nothing."""
+    runs = [r for c in report.cases for r in c.runs]
+    said = next((lines[-1] for log in logs if (lines := log["log"].strip().splitlines())), "nothing")
+    if runs and all(r.run.kit_error == NOT_STARTED for r in runs):
+        text = f"The agent did not start in any trial. The shell said: {said}"
+    elif runs and all(data_of(r.run).get("crashed") for r in runs):
+        text = f"The agent crashed in every trial and never wrote answer.json. The last thing it printed: {said}"
+    else:
+        return None
+    wrong_path = text.startswith("The agent did not start") or re.search("can't open file|no such file", said, re.IGNORECASE)
+    return text + ("\nThe command runs in the folder of the task and not in yours, so use full paths, such as $PWD/my_script.py."
+                   if wrong_path else "")
+
+
+def data_of(run: Run) -> dict:
+    """What the trial left in its reply. It is empty if the agent did not start."""
+    return next((turn.data for c in run.conversations for turn in c.turns if turn.data), {})
 
 
 if __name__ == "__main__":
