@@ -6,7 +6,7 @@ The current state of this repository, for the next person or agent. AGENTS.md ex
 
 ## State
 
-Version 1 of the benchmark is finished and tested with simulated agents. No real agent has been run on it, so it is not known how hard it is for current models.
+Version 1 of the benchmark is finished, runs on `agent-evals` and is tested with simulated agents. No real agent has been run on it, so it is not known how hard it is for current models.
 
 ## In progress
 
@@ -20,7 +20,6 @@ Version 1 of the benchmark is finished and tested with simulated agents. No real
 2. After that, write a small wrapper for each agent that runs in a container and reports tokens and cost to `$BENCH_USAGE`.
 3. Run `--quick` once per agent, read every failure and fix anything that is the fault of the benchmark. Then estimate the cost of the full run and get it approved.
 4. Run the full set, save it in `results/v1/` and add the table to the README with the date and exact versions.
-5. Once the `agent-evals` package has its command line, saved reports and compare, replace `run.py` and `report.py` with it. The scores for a saved set of workspaces have to come out the same before and after.
 
 Two proposals are also waiting for the owner: the 50% success rate that an agent needs to be ranked, and a private task set that is loaded from a folder outside this repository. The private set is not built and should not be started without a yes.
 
@@ -30,9 +29,12 @@ Two proposals are also waiting for the owner: the 50% success rate that an agent
 - `code` has five functions and `proofread` has 28 sentences to draw from, so new seeds add less there.
 - An agent that always says that the work cannot be done scores 20%, and all of it comes from `impossible`.
 - With `--max-cost`, the run stops after a trial that does not report a usable cost, since the limit cannot be kept without it. The trials so far are saved, the run is not ranked and the exit code is 2. A wrapper should write its usage as it goes, so that a timeout does not cause this.
-- Results are saved when a run ends. Stopping it by hand still loses the trials so far.
+- Results are saved when a run ends, and also if it is stopped with Ctrl-C.
+- The kit is not on PyPI, so `pyproject.toml` installs it from a commit on GitHub. Change this once it is published.
 
 ## Log
+
+**2026-12-28, Claude Code, `claude/lucid-bohr-hkyz7b`.** Moved the benchmark onto `agent-evals` and removed `run.py` and `report.py`. The tasks and the grading did not change. To check this, we ran a simulated agent with a mix of right answers, wrong answers, timeouts and failed starts on the old and the new code, for 540 trials over all levels. Every result, reason, cost and number in the report was the same.
 
 **2026-12-28, Claude Code, `claude/lucid-bohr-hkyz7b`.** Fixed `--max-cost`, which threw away every paid trial if a later one did not report its cost. A cost that is not a real amount, such as text or a negative number, now counts as unknown. The tasks and the scoring did not change. All 1,139 tests passed locally on Python 3.10 and 3.13.
 

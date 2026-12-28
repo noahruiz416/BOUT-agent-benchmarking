@@ -4,10 +4,12 @@ import json
 
 import pytest
 
+from agent_evals import Report, compare, evaluate
+
+from agent_bench.__main__ import comparison
+from agent_bench.agent import command_agent, suite, workspace
 from agent_bench.core import CONDITIONS, LEVELS, make_task
 from agent_bench.families import FAMILIES
-from agent_bench.report import report, summarize
-from agent_bench.run import run, run_trial
 
 SEEDS = range(1, 9)
 ALL = [(f, c, level, s) for f in FAMILIES for c in CONDITIONS for level in LEVELS for s in SEEDS]
@@ -118,22 +120,35 @@ def test_code_cannot_fake_a_pass(tmp_path):
     assert failed(task, tmp_path) == ["module_runs"]
 
 
+def run(command, *tasks, runs=1, timeout=10, name="a", logs=None, **options):
+    agent = command_agent(command, name, timeout, [] if logs is None else logs)
+    return evaluate(agent, suite(tasks), runs=runs, checks=[workspace], **options)
+
+
 def test_runner_separates_failure_timeout_and_error():
     task = make_task("edit")
-    assert run_trial("true", task, 10)["status"] == "fail"
-    assert run_trial("no-such-agent-here", task, 10)["status"] == "error"
-    slow = run_trial("sleep 30", task, 0.5)
-    assert slow["status"] == "fail" and slow["failed"][0] == "timed_out" and slow["seconds"] < 5
+    first = lambda *args, **options: run(*args, **options).cases[0].runs[0]
+    assert first("true", task).status == "fail"
+    missing = first("no-such-agent-here", task)
+    assert missing.status == "error" and "agent_did_not_start" in missing.checks["kit"].reason
+    slow = first("sleep 30", task, timeout=0.5)
+    assert slow.status == "fail" and slow.checks["workspace"].reason.startswith("timed_out") and slow.run.seconds < 5
+
+
+def test_a_correct_agent_passes_through_the_runner(tmp_path):
+    task = make_task("edit")
+    for name, text in task.solution().items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    report = run(f"cp '{tmp_path}'/* .", task)
+    assert report.passed, str(report)
 
 
 def test_costs_and_limits():
     tasks = [make_task("edit"), make_task("plan")]
-    paid = "echo '{\"cost\": 1.0}' > $BENCH_USAGE"
-    result = run(paid, "paid", tasks, runs=3, timeout=10, max_cost=2)
-    assert len(result["trials"]) == 2 and not result["complete"]
-    assert "not ranked" in report([result])
-    assert summarize(run("true", "free?", tasks, runs=1, timeout=10))["cost_per_success"] is None
-    assert "stopped at the cost limit" in report([result])
+    report = run("echo '{\"cost\": 1.0}' > $BENCH_USAGE", *tasks, runs=3, max_cost=2)
+    assert [len(c.runs) for c in report.cases] == [1, 1] and "cost limit" in report.stopped
+    assert "not ranked" in comparison([report], 0.5)
+    assert compare([run("true", *tasks)]).summaries[0].cost_per_success is None
 
 
 @pytest.mark.parametrize("usage", ["", '{"cost": null}', '{"cost": "1.0"}', '{"cost": NaN}', '{"cost": -1}', '{"cost": true}'])
@@ -144,32 +159,40 @@ def test_a_missing_cost_stops_the_run_and_keeps_what_was_paid_for(usage, tmp_pat
              f"else echo '{usage}' > $BENCH_USAGE; fi")
     done = subprocess.run([sys.executable, "-m", "agent_bench", "run", "--quick", "--runs", "1", "--max-cost", "5",
                            "--name", "a", "--agent", agent, "--out", str(out)], capture_output=True, text=True)
-    saved = json.loads(out.read_text())
-    assert [r["cost"] for r in saved["trials"]] == [0.5, 0.5, None]
-    assert not saved["complete"] and done.returncode == 2 and "were saved" in done.stdout
-    assert "didn't report its cost, not ranked" in report([saved])
+    saved = Report.load(out)
+    assert [r.run.total("cost") for c in saved.cases for r in c.runs] == [0.5, 0.5, None]
+    assert not saved.can_release() and done.returncode == 2 and "were saved" in done.stderr
+    assert "did not report its cost" in comparison([saved], 0.5)
     assert out.with_suffix(".logs.json").exists()
 
 
-def fake(name, wins, cost=0.1, runs=2):
-    trials = [dict(task=f"w{w}", world=f"w{w}", family="edit", condition="base", level=1, seconds=1.0,
-                   cost=cost, status="pass" if w < wins else "fail", failed=[], attempt=a)
-              for w in range(20) for a in range(runs)]
-    return {"suite": {"version": "v1", "tasks": [], "runs": runs}, "agent": name, "date": "", "complete": True, "trials": trials}
+def test_results_of_different_tasks_runs_or_versions_are_refused(monkeypatch):
+    one = run("true", make_task("edit"), make_task("plan"))
+    assert "| a | 0% |" in comparison([one, one], 0.5)
+    others = [run("true", make_task("edit")), run("true", make_task("edit"), make_task("plan"), runs=2)]
+    monkeypatch.setattr("agent_bench.agent.VERSION", "v2")
+    others.append(run("true", make_task("edit"), make_task("plan")))
+    for other in others:
+        with pytest.raises(ValueError, match="cannot be compared"):
+            comparison([one, other], 0.5)
 
 
-def test_report_ties_ranks_and_refuses_mismatches():
-    text = report([fake("a", 18), fake("b", 17), fake("c", 11), fake("d", 3)])
-    line = {row.split("|")[1].strip(): row for row in text.splitlines()[2:6]}
-    assert "highest success" in line["a"] and "tied" in line["b"]
-    assert "behind" in line["c"] and "below the minimum" in line["d"]
-    assert "tied" in report([fake("a", 20), fake("b", 20)])
-    assert "cheapest per success" in report([fake("a", 18), fake("b", 17, cost=0.01)]).splitlines()[3]
-    assert 0.8 < summarize(fake("a", 20))["range"][0] < 1
-    assert summarize(fake("a", 10))["cost_per_success"] == pytest.approx(0.2)
-    assert summarize(fake("a", 10, cost=None))["cost_per_success"] is None
-    with pytest.raises(ValueError):
-        report([fake("a", 1), fake("b", 1, runs=3)])
+def test_a_change_to_the_files_of_a_task_is_noticed():
+    """The prompt alone doesn't show it, so the case holds a fingerprint of the files and the solution."""
+    task = make_task("calculate")
+    before = suite([task]).cases[0]
+    task.files[next(iter(task.files))] += " "
+    assert suite([task]).cases[0].setup["content"] != before.setup["content"]
+
+
+def test_only_the_public_interface_of_the_kit_is_used():
+    import ast
+    from pathlib import Path
+    import agent_evals
+    for file in Path("agent_bench").glob("*.py"):
+        for node in ast.walk(ast.parse(file.read_text())):
+            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("agent_evals"):
+                assert node.module == "agent_evals" and {a.name for a in node.names} <= set(agent_evals.__all__)
 
 
 def test_saved_results_leave_out_agent_output(tmp_path):
