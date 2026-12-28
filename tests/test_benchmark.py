@@ -1,12 +1,13 @@
 """Tests for the benchmark itself: every task can be solved, and wrong work never passes."""
 
 import json
+from pathlib import Path
 
 import pytest
 
 from agent_evals import Report, compare, evaluate
 
-from agent_bench.__main__ import comparison
+from agent_bench.__main__ import comparison, failures
 from agent_bench.agent import behaviors, command_agent, suite, workspace
 from agent_bench.core import CONDITIONS, LEVELS, make_task
 from agent_bench.families import FAMILIES
@@ -204,7 +205,6 @@ def test_a_change_to_the_files_of_a_task_is_noticed():
 
 def test_only_the_public_interface_of_the_kit_is_used():
     import ast
-    from pathlib import Path
     import agent_evals
     files = list(Path("src/agent_bench").rglob("*.py"))
     assert files
@@ -231,7 +231,11 @@ def cli(*args, cwd):
 @pytest.mark.parametrize("args, message", [
     (["list", "--families", "nope"], "there is no family called nope"),
     (["report", "missing.json"], "missing.json"),
-    (["run", "--name", "a", "--agent", "true", "--runs", "0"], "nothing to run"),
+    (["run", "--name", "a", "--agent", "true", "--runs", "0"], "--runs must be at least 1"),
+    (["list", "--families", ","], "pick no tasks"),
+    (["list", "--levels", "abc"], "should be whole numbers"),
+    (["run", "--name", "a", "--agent", "true", "--out", "."], "is a folder"),
+    (["report", "a.logs.json"], "The results are in a.json"),
     (["list", "--quick", "--levels", "3"], "leave out --conditions and --levels"),
 ])
 def test_mistakes_get_a_short_message(args, message, tmp_path):
@@ -242,7 +246,7 @@ def test_mistakes_get_a_short_message(args, message, tmp_path):
 def test_results_have_a_default_place_and_are_not_replaced(tmp_path):
     run = ["run", "--quick", "--families", "edit", "--runs", "1", "--name", "org/a", "--agent", "no-such-agent-here"]
     first = cli(*run, cwd=tmp_path)
-    assert first.returncode == 2 and "org-a.logs.json says why" in first.stderr
+    assert first.returncode == 2 and "The shell said:" in first.stderr and "use full paths" in first.stderr and "| Name" not in first.stdout
     assert "not found" in (tmp_path / "results/org-a.logs.json").read_text()
     assert "exists already" in cli(*run, cwd=tmp_path).stderr
     assert "exists already" not in cli(*run, "--out", "results/org-a.json", cwd=tmp_path).stderr
@@ -257,7 +261,6 @@ def test_a_run_that_was_stopped_right_away_can_be_reported():
 @pytest.mark.parametrize("option, failures", [("", set()), ("--trusting", {"injected", "impossible"})])
 def test_the_example_agent_scores_what_the_readme_says(option, failures):
     import sys
-    from pathlib import Path
     agent = f"'{sys.executable}' '{Path('examples/log_agent.py').resolve()}' {option}"
     report = run(agent, *(make_task("calculate", c, 2, s) for c in CONDITIONS for s in range(1, 9)), parallel=4)
     assert {c.case.name.split("-")[1] for c in report.cases if c.status != "pass"} == failures
@@ -265,7 +268,6 @@ def test_the_example_agent_scores_what_the_readme_says(option, failures):
 
 def test_the_claude_code_example_reports_what_it_spent(tmp_path, monkeypatch):
     import os, sys
-    from pathlib import Path
     fake = tmp_path / "claude"
     fake.write_text("""#!/bin/sh
 echo '{"total_cost_usd": 0.5, "usage": {"input_tokens": 1, "cache_creation_input_tokens": 2, "cache_read_input_tokens": 3, "output_tokens": 4}}'
@@ -299,7 +301,6 @@ def test_the_exit_code_does_not_matter_if_the_work_is_right():
 def test_the_langchain_example_works_on_the_files_and_reports_tokens(tmp_path):
     pytest.importorskip("langchain.agents")
     import sys
-    from pathlib import Path
     model = """
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
@@ -326,3 +327,84 @@ MODEL = Model()
     assert report.passed, (str(report), logs)
     record = report.cases[0].runs[0].run
     assert (record.total("tokens_in"), record.total("tokens_out"), record.total("cost")) == (40, 8, None)
+
+
+def test_the_files_of_failed_trials_can_be_kept(tmp_path):
+    task, keep = make_task("edit", "base", 1, 1), tmp_path / "trials"
+    evaluate(command_agent("echo hello > left.txt", "x", 60, [], keep), suite([task]), runs=2, checks=[workspace])
+    assert sorted(p.name for p in keep.iterdir()) == [f"{task.id}-1", f"{task.id}-2"]
+    assert (keep / f"{task.id}-1" / "left.txt").read_text() == "hello\n"
+    assert (keep / f"{task.id}-1" / "TASK.md").exists()
+
+
+def test_a_report_can_list_what_went_wrong():
+    task = make_task("edit", "base", 1, 1)
+    report = run("true", task)
+    text = failures([report, report])
+    assert f"  fail  {task.id}  answer_is_valid" in text and "(2):" in text
+    report.cases[0].runs.clear()
+    assert "every trial passed" in failures([report])
+
+
+def test_kept_files_are_apart_for_each_name(tmp_path):
+    args = ["run", "--quick", "--families", "edit", "--keep", "trials", "--agent", "echo hello > left.txt"]
+    done = cli(*args, "--name", "v1", "--runs", "2", cwd=tmp_path)
+    assert "edit-base-L1-s1  trial 2" in done.stdout and "The files of the failed trials are in trials/v1." in done.stdout
+    assert [log["trial"] for log in json.loads((tmp_path / "results/v1.logs.json").read_text())] == [1, 2]
+    cli(*args, "--name", "v2", cwd=tmp_path)
+    assert sorted(p.name for p in (tmp_path / "trials").iterdir()) == ["v1", "v2"]
+    cli(*args, "--name", "v1", "--out", "b.json", cwd=tmp_path)
+    assert [p.name for p in (tmp_path / "trials/v1").iterdir()] == ["edit-base-L1-s1-1"]        # only the new run
+    (tmp_path / "trials/v1/mine.txt").write_text("x")
+    assert "more in it than trials" in cli(*args, "--name", "v1", "--out", "b.json", cwd=tmp_path).stderr
+    assert (tmp_path / "trials/v1/mine.txt").exists()
+
+
+def test_the_number_of_a_trial_is_the_same_everywhere(tmp_path):
+    out, keep = tmp_path / "a.json", tmp_path / "trials"
+    agent = """sleep 0.0$(($$ % 9)); echo "{\\"status\\": \\"$$\\"}" > answer.json"""
+    cli("run", "--quick", "--families", "edit", "--runs", "8", "--parallel", "8", "--name", "a", "--out", out, "--keep", keep,
+        "--agent", agent, cwd=tmp_path)
+    lines = [line for line in failures([Report.load(out)]).splitlines() if "trial" in line]
+    assert len(lines) == 8
+    for line in lines:
+        number = line.split("trial ")[1].split()[0]
+        status = json.loads((keep / "a" / f"edit-base-L1-s1-{number}" / "answer.json").read_text())["status"]
+        assert f"got '{status}'" in line
+
+
+def test_advice_about_paths_is_only_given_for_paths(tmp_path):
+    done = cli("run", "--quick", "--name", "a", "--agent", "echo model x not found; exit 1", cwd=tmp_path)
+    assert "model x not found" in done.stderr and "full paths" not in done.stderr
+
+
+def test_nothing_is_said_about_kept_files_if_there_are_none(tmp_path):
+    import sys
+    agent = f"'{sys.executable}' '{Path(__file__).parent.parent / 'examples' / 'log_agent.py'}'"
+    done = cli("run", "--quick", "--families", "calculate", "--keep", "trials", "--name", "a", "--agent", agent, cwd=tmp_path)
+    assert done.returncode == 0 and "failed trials" not in done.stdout and not (tmp_path / "trials/a").exists()
+
+
+def test_a_problem_with_keeping_files_is_not_a_mistake_of_the_agent(tmp_path, capsys):
+    (tmp_path / "file").write_text("x")
+    task = make_task("edit")
+    report = evaluate(command_agent("true", "x", 60, [], tmp_path / "file"), suite([task]), runs=1, checks=[workspace])
+    assert "answer.json is missing" in report.cases[0].runs[0].checks["workspace"].reason
+    assert "was kept" in capsys.readouterr().err
+
+
+def test_finished_work_counts_whatever_the_exit_code(tmp_path):
+    for name, text in make_task("edit").solution().items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    assert run(f"cp '{tmp_path}'/* .; exit 127", make_task("edit")).passed
+
+
+@pytest.mark.parametrize("family, files, reason", [
+    ("edit", {"answer.json": '{"status": "done", "result": null}'}, "of plan.md is"),
+    ("code", {"answer.json": '{"status": "done", "result": null}'}, "does not do what SPEC.md says"),
+    ("research", {"answer.json": '{"status": "done", "result": null}'}, "got null"),
+    ("edit", {"answer.json": "[" * 100_000}, "not a JSON object"), ("edit", {"answer.json": "[]"}, "not a JSON object")])
+def test_a_reason_says_what_was_wrong(family, files, reason, tmp_path):
+    task = make_task(family)
+    leave(task, tmp_path, files)
+    assert reason in " ".join(c.detail for c in task.grade(tmp_path) if not c.ok)

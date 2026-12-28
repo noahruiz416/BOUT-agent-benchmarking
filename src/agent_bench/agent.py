@@ -6,10 +6,13 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Iterable
 
@@ -17,6 +20,8 @@ from agent_evals import AgentSpec, Case, KitError, Reply, Result, Suite, mock_to
 
 from . import VERSION
 from .core import Task, make_task
+
+NOT_STARTED = "agent_did_not_start"
 
 
 def suite(tasks: Iterable[Task]) -> Suite:
@@ -57,31 +62,36 @@ def read_task(state):
 class CommandSession:
     """One attempt in a fresh folder. The folder is not a sandbox, see docs/connecting.md."""
 
-    def __init__(self, env, command: str, timeout: float, logs: list):
-        self.env, self.command, self.timeout, self.logs = env, command, timeout, logs
+    def __init__(self, env, command: str, timeout: float, logs: list, keep: Path | None, trials: Counter):
+        self.env, self.command, self.timeout, self.logs, self.keep, self.trials = env, command, timeout, logs, keep, trials
 
     def send(self, message: str) -> Reply:
         task = make_task(**self.env.tools_for("benchmark")["read_task"]())
+        self.trials[task.id] += 1
+        trial = self.trials[task.id]
         with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as side:
             folder, usage, log = Path(work), Path(side, "usage.json"), Path(side, "log.txt")
             task.write(folder)
             started = time.monotonic()
-            code = run_command(self.command, folder, usage, log, self.timeout)
+            code = run_in_shell(self.command, folder, usage, log, self.timeout)
             seconds = round(time.monotonic() - started, 2)
             self.report_usage(usage)
-            if code in (126, 127):                              # the shell couldn't start the agent
-                self.keep_log(task, log)
-                raise KitError("agent_did_not_start")
+            answered = (folder / "answer.json").exists()
+            if code in (126, 127) and not answered:             # the shell couldn't start the agent
+                self.keep_log(task, trial, log)
+                raise KitError(NOT_STARTED)
             failed = [f"{c.name}: {c.detail}".rstrip(": ") for c in task.grade(folder) if not c.ok]
-            crashed = code not in (0, None) and not (folder / "answer.json").exists()
+            crashed = code not in (0, None) and not answered
             if code is None:
                 failed.insert(0, "timed_out")
             elif code and failed:                               # an agent that did the work may exit as it likes
                 failed.insert(0, f"agent_exited_with_code_{code}")
             if failed:
-                self.keep_log(task, log)
+                self.keep_log(task, trial, log)
+                if self.keep:
+                    keep_files(folder, self.keep / f"{task.id}-{trial}")
         # what the agent printed stays out of the reply, because replies are saved in the results
-        return Reply("finished", data={"failed": failed, "seconds": seconds, "crashed": crashed})
+        return Reply("finished", data={"failed": failed, "seconds": seconds, "crashed": crashed, "trial": trial})
 
     def close(self) -> None:
         pass
@@ -97,11 +107,19 @@ class CommandSession:
                 amounts[name] = None
         self.env.model_call("agent", "all calls", **amounts)
 
-    def keep_log(self, task: Task, log: Path) -> None:
-        self.logs.append({"task": task.id, "log": log.read_bytes()[-2000:].decode(errors="replace")})
+    def keep_log(self, task: Task, trial: int, log: Path) -> None:
+        self.logs.append({"task": task.id, "trial": trial, "log": log.read_bytes()[-2000:].decode(errors="replace")})
 
 
-def run_command(command: str, folder: Path, usage: Path, log: Path, timeout: float) -> int | None:
+def keep_files(folder: Path, place: Path) -> None:
+    """Links are copied as links, because the agent could point one anywhere. A problem here is not a mistake of the agent."""
+    try:
+        shutil.copytree(folder, place, symlinks=True)
+    except OSError as error:
+        print(f"warning: not every file of {place.name} was kept: {error}", file=sys.stderr)
+
+
+def run_in_shell(command: str, folder: Path, usage: Path, log: Path, timeout: float) -> int | None:
     """The exit code, or None if it ran out of time."""
     with log.open("wb") as out:
         process = subprocess.Popen(command, shell=True, cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=out,
@@ -127,6 +145,9 @@ def workspace(case, run) -> Result:
     return Result("fail", "; ".join(failed)) if failed else Result("pass")
 
 
-def command_agent(command: str, name: str, timeout: float, logs: list) -> AgentSpec:
-    return AgentSpec(start=lambda env: CommandSession(env, command, timeout, logs), tools=[read_task],
+def command_agent(command: str, name: str, timeout: float, logs: list, keep: Path | None = None) -> AgentSpec:
+    """logs: gets what the agent printed in each failed trial.
+    keep: a folder for the files of each failed trial."""
+    trials: Counter = Counter()
+    return AgentSpec(start=lambda env: CommandSession(env, command, timeout, logs, keep, trials), tools=[read_task],
                      versions={"agent": name})

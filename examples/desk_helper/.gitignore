@@ -1,0 +1,7 @@
+.venv/
+uv.lock
+*.egg-info/
+
+# The benchmark: what the agent printed and left behind
+benchmarks/results/*.logs.json
+benchmarks/trials/

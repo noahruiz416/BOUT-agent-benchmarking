@@ -1,0 +1,17 @@
+# The project file of the product. agent-bench is not in here on purpose: it is a separate tool with its own environment.
+[project]
+name = "desk-helper"
+version = "0.1.0"
+description = "A sample product: an assistant that works on the files in a folder"
+requires-python = ">=3.10"
+dependencies = ["langchain>=1", "langchain-openai>=1"]
+
+[project.scripts]
+desk-helper = "desk_helper.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["desk_helper"]
