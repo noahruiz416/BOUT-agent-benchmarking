@@ -117,8 +117,9 @@ def answer(result: Any) -> str:
 def make_task(family: str, condition: str = "base", level: int = 1, seed: int = 1) -> Task:
     from .families import FAMILIES
 
-    if family not in FAMILIES or condition not in CONDITIONS or level not in LEVELS:
-        raise ValueError(f"unknown task: {family}, {condition}, level {level}")
+    for kind, value, known in (("family", family, FAMILIES), ("condition", condition, CONDITIONS), ("level", level, LEVELS)):
+        if value not in known:
+            raise ValueError(f"there is no {kind} called {value}. Choose from {', '.join(map(str, known))}")
 
     def build(seed: int, **options: Any) -> Draft:
         return FAMILIES[family](random.Random(f"{family}:{level}:{seed}"), level, **options)

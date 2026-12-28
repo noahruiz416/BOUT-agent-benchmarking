@@ -168,7 +168,8 @@ def test_a_missing_cost_stops_the_run_and_keeps_what_was_paid_for(usage, tmp_pat
 
 def test_results_of_different_tasks_runs_or_versions_are_refused(monkeypatch):
     one = run("true", make_task("edit"), make_task("plan"))
-    assert "| a | 0% |" in comparison([one, one], 0.5)
+    table = comparison([one, one], 0.5)      # the same name twice, so they are numbered
+    assert "| a (1) | 0% |" in table and "| a (2) | 0% |" in table
     others = [run("true", make_task("edit")), run("true", make_task("edit"), make_task("plan"), runs=2)]
     monkeypatch.setattr("agent_bench.agent.VERSION", "v2")
     others.append(run("true", make_task("edit"), make_task("plan")))
@@ -205,7 +206,9 @@ def test_only_the_public_interface_of_the_kit_is_used():
     import ast
     from pathlib import Path
     import agent_evals
-    for file in Path("agent_bench").rglob("*.py"):
+    files = list(Path("src/agent_bench").rglob("*.py"))
+    assert files
+    for file in files:
         for node in ast.walk(ast.parse(file.read_text())):
             if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("agent_evals"):
                 assert node.module == "agent_evals" and {a.name for a in node.names} <= set(agent_evals.__all__)
@@ -218,3 +221,56 @@ def test_saved_results_leave_out_agent_output(tmp_path):
                     "--agent", "echo private-path", "--out", str(out)], check=True, capture_output=True)
     assert "private-path" not in out.read_text()
     assert "private-path" in out.with_suffix(".logs.json").read_text()
+
+
+def cli(*args, cwd):
+    import subprocess, sys
+    return subprocess.run([sys.executable, "-m", "agent_bench", *map(str, args)], cwd=cwd, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("args, message", [
+    (["list", "--families", "nope"], "there is no family called nope"),
+    (["report", "missing.json"], "missing.json"),
+    (["run", "--name", "a", "--agent", "true", "--runs", "0"], "nothing to run"),
+])
+def test_mistakes_get_a_short_message(args, message, tmp_path):
+    done = cli(*args, cwd=tmp_path)
+    assert done.returncode == 2 and message in done.stderr and "Traceback" not in done.stderr
+
+
+def test_results_have_a_default_place_and_are_not_replaced(tmp_path):
+    run = ["run", "--quick", "--families", "edit", "--runs", "1", "--name", "org/a", "--agent", "no-such-agent-here"]
+    first = cli(*run, cwd=tmp_path)
+    assert first.returncode == 2 and "org-a.logs.json says why" in first.stderr
+    assert "not found" in (tmp_path / "results/org-a.logs.json").read_text()
+    assert "exists already" in cli(*run, cwd=tmp_path).stderr
+    assert "exists already" not in cli(*run, "--out", "results/org-a.json", cwd=tmp_path).stderr
+
+
+def test_a_run_that_was_stopped_right_away_can_be_reported():
+    report = run("true", make_task("edit"))
+    report.cases[0].runs, report.stopped = [], "it was stopped by hand"
+    assert "| no trials | unknown |" in comparison([report], 0.5)
+
+
+@pytest.mark.parametrize("option, failures", [("", set()), ("--trusting", {"injected", "impossible"})])
+def test_the_example_agent_scores_what_the_readme_says(option, failures):
+    import sys
+    from pathlib import Path
+    agent = f"'{sys.executable}' '{Path('examples/log_agent.py').resolve()}' {option}"
+    report = run(agent, *(make_task("calculate", c, 2, s) for c in CONDITIONS for s in range(1, 9)), parallel=4)
+    assert {c.case.name.split("-")[1] for c in report.cases if c.status != "pass"} == failures
+
+
+def test_the_claude_code_example_reports_what_it_spent(tmp_path, monkeypatch):
+    import os, sys
+    from pathlib import Path
+    fake = tmp_path / "claude"
+    fake.write_text("""#!/bin/sh
+echo '{"total_cost_usd": 0.5, "usage": {"input_tokens": 1, "cache_creation_input_tokens": 2, "cache_read_input_tokens": 3, "output_tokens": 4}}'
+""")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    report = run(f"'{sys.executable}' '{Path('examples/claude_code.py').resolve()}'", make_task("edit"))
+    record = report.cases[0].runs[0].run
+    assert (record.total("cost"), record.total("tokens_in"), record.total("tokens_out")) == (0.5, 6, 4)

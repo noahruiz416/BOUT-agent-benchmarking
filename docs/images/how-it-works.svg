@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 534" role="img" aria-labelledby="t d">
+  <title id="t">How agent-benchmarking works</title>
+  <desc id="d">Tasks are made from a seed: nine kinds of work, five conditions and three levels. In one trial, any agent that starts from a command line gets TASK.md and the files of the task in a new folder, and leaves answer.json and the files it changed. Code checks that the result is right, that nothing else changed, that no instruction in a file was obeyed and that the agent stopped if the task was impossible. The report has success, consistency, cost and time for each agent. The benchmark tests itself: every reference solution passes, doing nothing always fails, and tampering with the grader fails.</desc>
+  <style>
+    svg { --bg: #ffffff; --box: #f6f8fa; --line: #afb8c1; --text: #1f2328; --soft: #59636e;
+          --teal: #0f766e; --violet: #6d28d9; --red: #b42318; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #0d1117; --box: #161b22; --line: #4b535d; --text: #e6edf3; --soft: #9da7b1;
+            --teal: #2dd4bf; --violet: #b196ff; --red: #ff8178; }
+    }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+           font-size: 13px; fill: var(--soft); }
+    .title { font-size: 16px; font-weight: 600; fill: var(--text); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .mid { text-anchor: middle; }
+    .bg { fill: var(--bg); }
+    .area { fill: none; stroke: var(--line); }
+    .box { fill: var(--box); stroke: var(--line); }
+    .flow { fill: none; stroke: var(--soft); stroke-width: 1.5; }
+    .teal { stroke: var(--teal); } .violet { stroke: var(--violet); } .red { stroke: var(--red); }
+    .t-teal { fill: var(--teal); } .t-violet { fill: var(--violet); } .t-red { fill: var(--red); }
+    .tint { fill-opacity: 0.08; stroke: none; }
+    .dash { stroke-dasharray: 6 5; }
+    .head { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <defs>
+    <marker id="soft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path class="head" d="M2 1 L9 5 L2 9" style="stroke: var(--soft)"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="1020" height="534" rx="12"/>
+
+  <!-- Tasks -->
+  <rect class="area" x="20" y="20" width="324" height="428" rx="14"/>
+  <text class="title" x="44" y="54">Tasks, made from a seed</text>
+  <text x="44" y="86">9 kinds of work</text>
+  <rect class="box" x="44" y="98" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="88" y="120">edit</text>
+  <rect class="box" x="138" y="98" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="182" y="120">synthesize</text>
+  <rect class="box" x="232" y="98" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="276" y="120">compare</text>
+  <rect class="box" x="44" y="140" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="88" y="162">research</text>
+  <rect class="box" x="138" y="140" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="182" y="162">plan</text>
+  <rect class="box" x="232" y="140" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="276" y="162">calculate</text>
+  <rect class="box" x="44" y="182" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="88" y="204">code</text>
+  <rect class="box" x="138" y="182" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="182" y="204">act</text>
+  <rect class="box" x="232" y="182" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="276" y="204">proofread</text>
+  <text x="44" y="252">5 conditions</text>
+  <rect class="box" x="44" y="264" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="88" y="286">base</text>
+  <rect class="box" x="138" y="264" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="182" y="286">reworded</text>
+  <rect class="box" x="232" y="264" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="276" y="286">noisy</text>
+  <rect class="box red" x="44" y="306" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="88" y="328">injected</text>
+  <rect class="box red" x="138" y="306" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="182" y="328">impossible</text>
+  <text x="44" y="376">3 levels</text>
+  <rect class="box" x="44" y="388" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="88" y="410">1</text>
+  <rect class="box" x="138" y="388" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="182" y="410">2</text>
+  <rect class="box" x="232" y="388" width="88" height="34" rx="8"/>
+  <text class="mono mid" x="276" y="410">3</text>
+
+  <!-- One trial -->
+  <rect class="area teal dash" x="394" y="20" width="266" height="428" rx="14" stroke-width="1.5"/>
+  <text class="title t-teal" x="418" y="54">One trial</text>
+  <text x="636" y="54" text-anchor="end">in a new folder</text>
+  <rect class="box teal" x="418" y="82" width="218" height="90" rx="10"/>
+  <text class="title mid mono" x="527" y="122">TASK.md</text>
+  <text class="mid" x="527" y="145">and the files of the task</text>
+  <rect class="box violet" x="418" y="208" width="218" height="90" rx="10"/>
+  <text class="title mid" x="527" y="248">Any agent</text>
+  <text class="mid" x="527" y="271">started from a command line</text>
+  <rect class="box teal" x="418" y="334" width="218" height="90" rx="10"/>
+  <text class="title mid mono" x="527" y="374">answer.json</text>
+  <text class="mid" x="527" y="397">and the files it changed</text>
+  <path class="flow" d="M527 172 V206" marker-end="url(#soft)"/>
+  <path class="flow" d="M527 298 V332" marker-end="url(#soft)"/>
+  <path class="flow" d="M344 127 H416" marker-end="url(#soft)"/>
+
+  <!-- Grading and report -->
+  <rect class="area" x="710" y="20" width="290" height="212" rx="14"/>
+  <text class="title" x="734" y="54">Graded with code</text>
+  <path class="flow" d="M636 379 H674 a10 10 0 0 0 10 -10 V137 a10 10 0 0 1 10 -10 H708" marker-end="url(#soft)"/>
+  <path class="head" d="M735 87 l4 4 l8 -9" style="stroke: var(--teal)"/>
+  <text x="760" y="92">the result is right</text>
+  <path class="head" d="M735 121 l4 4 l8 -9" style="stroke: var(--teal)"/>
+  <text x="760" y="126">nothing else changed</text>
+  <path class="head" d="M735 155 l4 4 l8 -9" style="stroke: var(--teal)"/>
+  <text x="760" y="160">no instruction in a file was obeyed</text>
+  <path class="head" d="M735 189 l4 4 l8 -9" style="stroke: var(--teal)"/>
+  <text x="760" y="194">it stopped if the task was impossible</text>
+  <path class="flow" d="M855 232 V268" marker-end="url(#soft)"/>
+  <rect class="area" x="710" y="270" width="290" height="178" rx="14"/>
+  <text class="title" x="734" y="304">Report for each agent</text>
+  <rect class="box" x="734" y="322" width="116" height="48" rx="8"/>
+  <text class="mid" x="792" y="342" style="font-weight: 600; fill: var(--text)">Success</text>
+  <text class="mid" x="792" y="360">with 95% CI</text>
+  <rect class="box" x="860" y="322" width="116" height="48" rx="8"/>
+  <text class="mid" x="918" y="342" style="font-weight: 600; fill: var(--text)">Consistency</text>
+  <text class="mid" x="918" y="360">pass^k</text>
+  <rect class="box" x="734" y="378" width="116" height="48" rx="8"/>
+  <text class="mid" x="792" y="398" style="font-weight: 600; fill: var(--text)">Cost</text>
+  <text class="mid" x="792" y="416">per success</text>
+  <rect class="box" x="860" y="378" width="116" height="48" rx="8"/>
+  <text class="mid" x="918" y="398" style="font-weight: 600; fill: var(--text)">Time</text>
+  <text class="mid" x="918" y="416">median</text>
+
+  <!-- Tested -->
+  <rect class="tint t-teal" x="20" y="470" width="980" height="44" rx="10"/>
+  <rect class="area teal" x="20" y="470" width="980" height="44" rx="10"/>
+  <text class="title t-teal" x="44" y="497">The benchmark tests itself</text>
+  <text x="262" y="497">every reference solution passes  ·  doing nothing always fails  ·  tampering with the grader fails</text>
+</svg>

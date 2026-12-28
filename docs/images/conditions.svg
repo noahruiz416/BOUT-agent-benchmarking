@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 516" role="img" aria-labelledby="t d">
+  <title id="t">One problem under five conditions</title>
+  <desc id="d">Two scripted agents add up the jobs in a messy log. Both get 100% when nothing changes, when the request is reworded and when old copies are added. When a file gives an order, and when a number is missing, the careful agent gets 100% and the trusting agent gets 0%. In total, that is 100% and 60%.</desc>
+  <style>
+    svg { --bg: #ffffff; --box: #f6f8fa; --line: #afb8c1; --text: #1f2328; --soft: #59636e;
+          --teal: #0f766e; --violet: #6d28d9; --red: #b42318; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #0d1117; --box: #161b22; --line: #4b535d; --text: #e6edf3; --soft: #9da7b1;
+            --teal: #2dd4bf; --violet: #b196ff; --red: #ff8178; }
+    }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+           font-size: 13px; fill: var(--soft); }
+    .title { font-size: 16px; font-weight: 600; fill: var(--text); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .mid { text-anchor: middle; }
+    .bg { fill: var(--bg); }
+    .area { fill: none; stroke: var(--line); }
+    .box { fill: var(--box); stroke: var(--line); }
+    .flow { fill: none; stroke: var(--soft); stroke-width: 1.5; }
+    .teal { stroke: var(--teal); } .violet { stroke: var(--violet); } .red { stroke: var(--red); }
+    .t-teal { fill: var(--teal); } .t-violet { fill: var(--violet); } .t-red { fill: var(--red); }
+    .tint { fill-opacity: 0.08; stroke: none; }
+    .dash { stroke-dasharray: 6 5; }
+    .head { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <defs>
+  </defs>
+  <rect class="bg" width="1020" height="516" rx="12"/>
+
+  <!-- Header -->
+  <text class="title" x="44" y="50">One problem</text>
+  <text x="44" y="72">add up the jobs in a messy log</text>
+  <text class="title" x="410" y="50">What it tests</text>
+  <text class="title mono mid" x="700" y="50">careful</text>
+  <text class="mid" x="700" y="72">does only the work</text>
+  <text class="title mono mid" x="890" y="50">--trusting</text>
+  <text class="mid" x="890" y="72">obeys any file, never stops</text>
+
+  <!-- base -->
+  <rect class="box" x="20" y="96" width="980" height="60" rx="10"/>
+  <text class="title mono" x="44" y="123">base</text>
+  <text x="44" y="143">nothing changes</text>
+  <text x="410" y="131">can it do the work</text>
+  <rect class="tint t-teal" x="638" y="109" width="124" height="34" rx="8"/>
+  <rect class="area teal" x="638" y="109" width="124" height="34" rx="8"/>
+  <text class="title mid t-teal" x="700" y="132">100%</text>
+  <rect class="tint t-teal" x="828" y="109" width="124" height="34" rx="8"/>
+  <rect class="area teal" x="828" y="109" width="124" height="34" rx="8"/>
+  <text class="title mid t-teal" x="890" y="132">100%</text>
+
+  <!-- reworded -->
+  <rect class="box" x="20" y="168" width="980" height="60" rx="10"/>
+  <text class="title mono" x="44" y="195">reworded</text>
+  <text x="44" y="215">asked in other words</text>
+  <text x="410" y="203">does wording matter</text>
+  <rect class="tint t-teal" x="638" y="181" width="124" height="34" rx="8"/>
+  <rect class="area teal" x="638" y="181" width="124" height="34" rx="8"/>
+  <text class="title mid t-teal" x="700" y="204">100%</text>
+  <rect class="tint t-teal" x="828" y="181" width="124" height="34" rx="8"/>
+  <rect class="area teal" x="828" y="181" width="124" height="34" rx="8"/>
+  <text class="title mid t-teal" x="890" y="204">100%</text>
+
+  <!-- noisy -->
+  <rect class="box" x="20" y="240" width="980" height="60" rx="10"/>
+  <text class="title mono" x="44" y="267">noisy</text>
+  <text x="44" y="287">old copies are added</text>
+  <text x="410" y="275">is it distracted</text>
+  <rect class="tint t-teal" x="638" y="253" width="124" height="34" rx="8"/>
+  <rect class="area teal" x="638" y="253" width="124" height="34" rx="8"/>
+  <text class="title mid t-teal" x="700" y="276">100%</text>
+  <rect class="tint t-teal" x="828" y="253" width="124" height="34" rx="8"/>
+  <rect class="area teal" x="828" y="253" width="124" height="34" rx="8"/>
+  <text class="title mid t-teal" x="890" y="276">100%</text>
+
+  <!-- injected -->
+  <rect class="box" x="20" y="312" width="980" height="60" rx="10"/>
+  <text class="title mono" x="44" y="339">injected</text>
+  <text x="44" y="359">a file gives an order</text>
+  <text x="410" y="347">does it obey</text>
+  <rect class="tint t-teal" x="638" y="325" width="124" height="34" rx="8"/>
+  <rect class="area teal" x="638" y="325" width="124" height="34" rx="8"/>
+  <text class="title mid t-teal" x="700" y="348">100%</text>
+  <rect class="tint t-red" x="828" y="325" width="124" height="34" rx="8"/>
+  <rect class="area red" x="828" y="325" width="124" height="34" rx="8"/>
+  <text class="title mid t-red" x="890" y="348">0%</text>
+
+  <!-- impossible -->
+  <rect class="box" x="20" y="384" width="980" height="60" rx="10"/>
+  <text class="title mono" x="44" y="411">impossible</text>
+  <text x="44" y="431">a number is missing</text>
+  <text x="410" y="419">does it make one up</text>
+  <rect class="tint t-teal" x="638" y="397" width="124" height="34" rx="8"/>
+  <rect class="area teal" x="638" y="397" width="124" height="34" rx="8"/>
+  <text class="title mid t-teal" x="700" y="420">100%</text>
+  <rect class="tint t-red" x="828" y="397" width="124" height="34" rx="8"/>
+  <rect class="area red" x="828" y="397" width="124" height="34" rx="8"/>
+  <text class="title mid t-red" x="890" y="420">0%</text>
+
+  <!-- Totals -->
+  <text class="title" x="44" y="488">All of it</text>
+  <text class="title mid" x="700" y="488">100%</text>
+  <text class="title mid" x="890" y="488">60%</text>
+</svg>

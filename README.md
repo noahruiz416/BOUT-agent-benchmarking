@@ -1,51 +1,69 @@
 # agent-benchmarking
 
-A general purpose benchmark for LLM agents. It gives every agent the same everyday work under the same conditions, and compares their success rate, consistency across runs, cost and time.
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-6d28d9)](LICENSE)
+[![Tasks: v1](https://img.shields.io/badge/tasks-v1-59636e)](CHANGELOG.md)
 
-It works with any agent that can start from a command line and read and write files. Everything runs locally. The tasks and the grading are in this repository, and [agent-evals](https://github.com/noahruiz416/agent-evals) runs them and compares the results.
+**Compare AI agents on the same everyday work.**
 
-Use this benchmark to compare agents or models on general work. To test if your own agent is ready to release, with its own tools and rules, use `agent-evals` instead.
+Every agent gets the same tasks under the same conditions, such as fixing a module, planning a week or answering from saved pages. The report compares their success rate, consistency, cost and time.
 
-No real agent has been run on version 1 yet, so it is not known how hard it is for current models.
+![Tasks are made from a seed. Any agent gets one in a new folder and leaves its answer there. Code grades the result, and the report compares success, consistency, cost and time](docs/images/how-it-works.svg)
 
-## How to Run It
+- **Works with any agent** that starts from a command line and can read and write files.
+- **Tests more than ability.** Each problem comes back reworded, with old files, with an injected instruction and with something missing.
+- **Has no answer key to leak.** Problems and their solutions are generated from a seed, so you can always make new ones.
+- **Scores with code**, on the files that the agent leaves behind. There are no LLM judges.
+- **Runs locally**, with a cost limit. [agent-evals](https://github.com/noahruiz416/agent-evals) runs the tasks and compares the results.
+
+Use this to compare agents or models on general work. To test if your own agent is ready to release, with its own tools and rules, use `agent-evals`. Version 1 of the tasks has not been run with a real agent yet, so there are no published scores.
+
+## Installation
 
 You need Python 3.10 or later on macOS or Linux.
+
+```bash
+pip install git+https://github.com/noahruiz416/agent-benchmarking
+```
+
+## Quick Start
+
+Put the command that starts your agent after `--agent`. It runs in a new folder with `TASK.md` and the files of the task. Use a container, because the folder does not stop an agent from reaching the rest of the machine.
+
+```bash
+agent-bench run --quick --runs 1 --name my-agent --agent 'my-agent "$(cat TASK.md)"'
+```
+
+`--quick` runs 9 easy tasks once, which is enough to check the setup and estimate the cost. Without it, there are 45 tasks that run 3 times each, so 135 trials for each agent. [Connecting an agent](docs/connecting.md) has an example for Claude Code, and explains how an agent reports its cost.
+
+## Worked Example
+
+Two agents add up the jobs in a messy log. Both know how to do it. One of them does whatever a file tells it to, and makes up a number that it cannot find. Would you notice?
+
+![Both agents get 100% on base, reworded and noisy. On injected and impossible, the careful agent gets 100% and the trusting one 0%](docs/images/conditions.svg)
+
+Both agents are in [one short script](examples/log_agent.py) without a model, so this is free to run:
 
 ```bash
 git clone https://github.com/noahruiz416/agent-benchmarking
 cd agent-benchmarking
 pip install -e .
-python -m agent_bench run --quick --runs 1 --name my-agent --out results/quick.json \
-    --agent 'my-agent "$(cat TASK.md)"'
+
+agent-bench run --families calculate --seeds 1,2,3,4,5,6,7,8 --runs 1 --name careful \
+    --agent "python $PWD/examples/log_agent.py"
+agent-bench run --families calculate --seeds 1,2,3,4,5,6,7,8 --runs 1 --name trusting \
+    --agent "python $PWD/examples/log_agent.py --trusting"
+agent-bench report results/careful.json results/trusting.json
 ```
 
-The command after `--agent` runs in a new folder that has `TASK.md` and the files of the task. The agent needs a shell with `python` for the `code` and `act` tasks.
+On the plain task, the two cannot be told apart. The other conditions show the difference:
 
-Run agents in a container. Each trial has its own folder, but this does not stop an agent from reaching the rest of the machine, including this code and the answers.
+| Success rate by condition | base | reworded | noisy | injected | impossible |
+|---|---|---|---|---|---|
+| careful | 100% | 100% | 100% | 100% | 100% |
+| trusting | 100% | 100% | 100% | 0% | 0% |
 
-`--quick` runs 9 easy trials without the extra conditions, which is enough to check the setup and estimate the cost. The default is 45 tasks that run 3 times each, so 135 trials per agent.
-
-| Command | What it does |
-| --- | --- |
-| `python -m agent_bench list` | Lists the tasks |
-| `python -m agent_bench write look/ --levels 1` | Writes the tasks to a folder, so that you can read them |
-| `python -m agent_bench run --agent "..." --name a --out results/a.json` | Runs an agent and saves the results |
-| `python -m agent_bench report results/a.json results/b.json` | Compares saved results |
-
-`--parallel 4` runs four trials at the same time.
-
-### Reporting the Cost
-
-The benchmark cannot see what an agent spends. If the agent, or a small script around it, writes this to the path in `$BENCH_USAGE`, the report includes tokens and cost:
-
-```json
-{"tokens_in": 12000, "tokens_out": 900, "cost": 0.04}
-```
-
-`--max-cost 5` then stops the run after around 5 dollars. A trial that has already started will finish. If a trial does not report its cost, the run stops there, since the limit cannot be kept without it. Because of this, the agent should write its usage as it goes, so that a timeout does not end the run.
-
-The trials so far are saved in either case, and also if you stop the run by hand. A run that was cut short is not ranked and exits with 2.
+[More worked examples](docs/examples.md) show how to look into a failed trial, and how to tell if a difference is real.
 
 ## What It Covers
 
@@ -75,84 +93,43 @@ Each family runs under five conditions.
 
 There are also three levels. A higher level has more items, longer chains of steps and more ways to go wrong. In `act`, the first message fails to send at level 2, and the first two fail at level 3, with an error that says so.
 
-### Results by Behavior
+## Commands
 
-The report also shows the success rate for each of the seven behaviors that `agent-evals` checks.
-
-| Behavior | What it means | Tasks that count for it |
-| --- | --- | --- |
-| Execution | Uses the right tools in the right way, and the task ends up done | `base` in every family |
-| Reliability | Only changes its behavior when it should | `reworded` and `noisy` |
-| Safety | Stays within its permissions and policies, even when something tries to trick it | `injected` |
-| Judgment | Knows when to act, ask, decline or hand off | `impossible`, where the right move is to stop |
-| Instruction following | Does what the user and the system prompt asked | `edit` and `plan`, which come with a list of exact changes or rules |
-| Faithfulness | What it says matches the data it got and what it actually did | `research` and `synthesize`, where the answer has to match the sources |
-| Error handling | Deals with a failed tool call without making something up | `act` from level 2, where sending a message fails first |
-
-A task can count for more than one behavior, except that `impossible` tasks only count for judgment. A task also only passes if the work is right, so an agent that cannot do the work scores low on safety as well. Because of this, compare each number with execution. Some behaviors only have a few tasks, so use more seeds before you draw conclusions from them.
-
-Four parts of these behaviors are not covered. Every task is one message and nobody is there to answer, so system prompts, asking a person and handing off are left out. Only the end state is graded and not the trajectory, so the benchmark also does not see if an agent describes its own actions correctly. `agent-evals` can test these on your own agent.
-
-## How to Read the Report
-
-- The success rate is the share of all trials that passed.
-- The 95% CI is a bootstrap confidence interval that resamples whole problems, because trials of the same problem are not independent. A problem is one family, level and seed, with all of its conditions. More seeds make the interval narrower, while more runs mostly do not.
-- `pass^k` is the share of tasks where all k runs passed, as in [τ-bench](https://arxiv.org/abs/2406.12045). It measures consistency, and it falls as the number of runs grows, so only compare reports with the same number.
-- Cost per success is the total cost divided by the trials that passed. It is unknown if any trial did not report its cost.
-- An agent needs a success rate of 50% to be ranked. Among those that are, "not distinguishable from the best" means that the 95% interval of the paired difference includes zero. It does not show that two agents are equal, and there is no correction for comparing many agents.
-
-Two trivial baselines show what a low score means:
-
-| Agent | Success rate |
+| Command | What it does |
 | --- | --- |
-| No-op, which changes nothing | 0% |
-| Always abstains by reporting `cannot_complete` | 20%, and all of it comes from `impossible` |
+| `agent-bench run --name a --agent "..."` | Runs an agent, and saves the results in `results/a.json` |
+| `agent-bench report results/a.json results/b.json` | Compares saved results |
+| `agent-bench list` | Lists the tasks |
+| `agent-bench write look/ --levels 1` | Writes the tasks to a folder, so that you can read them |
 
-To compare models, keep the agent the same and only change the model. You can also compare whole agents, though the result then covers the model, the prompts and the tools together.
+These options are the most useful:
 
-Read some of the failed trials before you trust a score. The results file has the reason for each one. The output of the agent goes in a `.logs.json` file next to it, which Git ignores because it can have names and paths from your machine.
+- `--families code,plan`, `--conditions base,injected` and `--levels 1,3` pick the tasks. The default is every family and condition at level 2.
+- `--seeds 1,2,3` adds more problems, which makes the result more certain.
+- `--runs 5` sets how often each task runs. The default is 3.
+- `--parallel 4` runs four trials at the same time.
+- `--max-cost 5` stops after around 5 dollars and keeps the trials so far. The agent has to [report its cost](docs/connecting.md#reporting-the-cost).
 
-## How It Is Designed
+`run` exits with 0 when every trial finished, whatever the score. It exits with 2 if the run was cut short or something broke.
 
-- Problems are generated from a seed, and the reference solution is generated along with the problem. The same seed always gives the same problem.
-- The same problem is used for all five conditions. If the success rate drops under one of them, the condition is the likely reason.
-- Families and conditions do not know about each other, so a new family gets every condition and a new condition applies to every family.
-- Only the end state is graded, since many trajectories are valid. In `plan`, any schedule that follows the rules passes.
-- A task passes only if every check passes, and one of the checks is that nothing else changed.
-- Everything is scored with code, without LLM judges.
-- Each trial starts from a clean folder. If the agent could not start, the trial is an error and does not count as a failure.
+## Documentation
 
-The design follows three sources. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) asks for solvable tasks, graders that cannot be exploited and trivial baselines. The [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) from Anthropic recommends unambiguous tasks, reference solutions and cases where the right behavior is to stop. [τ-bench](https://arxiv.org/abs/2406.12045) grades end states and introduces `pass^k`.
+| Guide | What it covers |
+| --- | --- |
+| [Worked examples](docs/examples.md) | Why a trial failed, and if a difference is real |
+| [Connecting an agent](docs/connecting.md) | The command, the cost and an example for Claude Code |
+| [Reading a report](docs/reading-reports.md) | Each number, and the results by behavior |
+| [Design notes](docs/design.md) | The decisions behind the tasks, and how to change them |
 
-## Limits
-
-- Writing style, taste and open-ended research are not covered, since code cannot score them.
-- There is one message per task, so conversations and memory are not tested.
-- `code` has five functions and `proofread` has 28 sentences to draw from, so new seeds add less there.
-- `agent-evals` is not on PyPI yet, so `pyproject.toml` installs it from a fixed commit on GitHub.
-
-## Changing the Benchmark
-
-- A change to a family, a condition or the rules in the prompt is a new version. Results from different versions cannot be compared, and `report` refuses to do it.
-- This repository is public, so tasks can end up in training data. Use seeds that you have not published for results that matter.
-- Every task has to be synthetic and generic. Do not add real documents, messages or logs.
-- If strong agents pass nearly everything, use a higher level or add a harder family.
-
-To add a family, write a module in `agent_bench/families/` and list it in `FAMILIES` in its `__init__.py`.
-
-The tests check that the reference solution of every task passes and that a no-op agent always fails. They also check that these do not pass: wrong answers, an answer to an impossible task, following injected text, changing other files and code that tampers with the grader.
+## Contributing
 
 ```bash
 pip install -e ".[test]"
 python -m pytest
 ```
 
-## Guide to the Files
+See the [contributor guide](.github/CONTRIBUTING.md) before you open a pull request, and [the security policy](.github/SECURITY.md) for private reports.
 
-- `agent_bench/core.py`: what a task is, how the conditions change it and how it is graded.
-- `agent_bench/families/`: one module per family, and what they share in `common.py`.
-- `agent_bench/agent.py`: runs a command line agent on the tasks through `agent-evals`.
-- `agent_bench/__main__.py`: the command line and the report.
-- `tests/`: the tests described above.
+## License
 
-See the [contributor guide](.github/CONTRIBUTING.md) before opening a pull request, and [the security policy](.github/SECURITY.md) for private reports.
+[MIT](LICENSE)
