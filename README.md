@@ -23,7 +23,7 @@ Is this the right tool?
 
 **To see it used in a real project**, open the [walkthrough notebook](examples/desk_helper/walkthrough.ipynb). A small product uses the benchmark to find a mistake in its agent, and to decide if a new tool is worth it.
 
-There are no published scores, since version 1 of the tasks has not been run with a real agent yet.
+There are no published scores. Version 1 of the tasks has only been run with a small open model, for the notebook, and only on the 9 quick tasks.
 
 ## What You Need
 
