@@ -2,11 +2,13 @@
 
 A general purpose benchmark for LLM agents. It gives any agent the same everyday work, stresses it in the same ways, and compares success, reliability, cost and time.
 
-It works with any agent that can start from a command line and read and write files. Everything is Python's standard library and runs locally.
+It works with any agent that can start from a command line and read and write files. Everything runs locally. The tasks and the grading are in this repo, and [agent-evals](https://github.com/noahruiz416/agent-evals) runs them and compares the results.
 
 ## Quick start
 
 ```
+git clone https://github.com/noahruiz416/agent-benchmarking && cd agent-benchmarking
+pip install -e .
 python -m agent_bench run --quick --runs 1 --name my-agent --out results/quick.json \
     --agent 'my-agent "$(cat TASK.md)"'
 ```
@@ -90,7 +92,9 @@ Have the agent, or a small wrapper around it, write this to the path in `$BENCH_
 {"tokens_in": 12000, "tokens_out": 900, "cost": 0.04}
 ```
 
-`--max-cost 5` then stops the run after about $5. A trial that's already running finishes. If a trial doesn't report its cost, the run stops there, because the limit can't be kept without it. The trials so far are saved either way, and a run that was cut short doesn't get ranked.
+`--max-cost 5` then stops the run after about $5. A trial that's already running finishes. If a trial doesn't report its cost, the run stops there, because the limit can't be kept without it. The trials so far are saved either way, and also if you stop the run by hand. A run that was cut short doesn't get ranked, and exits with 2.
+
+`--parallel 4` runs four trials at the same time.
 
 ## Rules for changing it
 
@@ -103,6 +107,7 @@ Have the agent, or a small wrapper around it, write this to the path in `$BENCH_
 ## Tests
 
 ```
+pip install -e ".[test]"
 python -m pytest
 ```
 

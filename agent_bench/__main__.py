@@ -2,16 +2,24 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
+from agent_evals import Report, compare, evaluate
+
+from .agent import command_agent, suite, workspace
 from .core import CONDITIONS, LEVELS, make_task
 from .families import FAMILIES
-from .report import report
-from .run import run
 
 
 def numbers(text: str) -> list[int]:
     return [int(x) for x in text.split(",")]
+
+
+def comparison(reports: list[Report], minimum: float) -> str:
+    """The tables. Runs of one world aren't independent, so the 95% range is worked out from whole worlds."""
+    names = [next(r.run.versions["agent"] for c in report.cases for r in c.runs) for report in reports]
+    return compare(reports, names, minimum=minimum, group="world").table()
 
 
 def main() -> int:
@@ -32,6 +40,7 @@ def main() -> int:
     go.add_argument("--runs", type=int, default=3)
     go.add_argument("--timeout", type=float, default=600, help="seconds per trial")
     go.add_argument("--max-cost", type=float, help="stop after spending this much, in dollars")
+    go.add_argument("--parallel", type=int, default=1, help="trials at the same time")
     go.add_argument("--out", type=Path, required=True)
     show = commands.add_parser("report", help="compare saved results")
     show.add_argument("results", type=Path, nargs="+")
@@ -39,7 +48,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.do == "report":
-        print(report([json.loads(p.read_text()) for p in args.results], args.minimum))
+        print(comparison([Report.load(p) for p in args.results], args.minimum))
         return 0
     if args.quick:
         args.conditions, args.levels, args.seeds = "base", [1], args.seeds[:1]
@@ -47,26 +56,29 @@ def main() -> int:
              for f in args.families.split(",") for c in args.conditions.split(",")]
     if args.do == "list":
         print("\n".join(t.id for t in tasks))
-    elif args.do == "write":
+        return 0
+    if args.do == "write":
         for task in tasks:
             task.write(args.folder / task.id)
         print(f"wrote {len(tasks)} tasks to {args.folder}")
-    else:
-        result = run(args.agent, args.name, tasks, args.runs, args.timeout, args.max_cost,
-                     lambda row: print(f"{row['status']:5} {row['task']}  {'; '.join(row['failed'])[:120]}", flush=True))
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        # Agent output can hold names and paths from this machine, so it goes in a separate, git-ignored file.
-        logs = [{k: row[k] for k in ("task", "attempt")} | {"log": row.pop("log_tail")} for row in result["trials"]]
-        args.out.with_suffix(".logs.json").write_text(json.dumps([x for x in logs if x["log"]], indent=2))
-        args.out.write_text(json.dumps(result, indent=2))
-        print("\n" + report([result]))
-        missing_cost = args.max_cost is not None and any(
-            r["cost"] is None and r["status"] != "error" for r in result["trials"])
-        if missing_cost:
-            print("--max-cost needs the agent to report its cost in $BENCH_USAGE. The trials so far were saved.")
-        if missing_cost or any(r["status"] == "error" for r in result["trials"]):
-            return 2
-    return 0
+        return 0
+
+    def show_trial(case, result) -> None:
+        problem = result.first_problem()
+        print(f"{result.status:5} {case.name}  {problem[1].reason[:120] if problem else ''}", flush=True)
+
+    logs: list = []
+    # the agent has its own limit, so the one for the kit only catches a trial that can't be cleaned up
+    report = evaluate(command_agent(args.agent, args.name, args.timeout, logs), suite(tasks), runs=args.runs,
+                      timeout=args.timeout + 60, checks=[workspace], max_cost=args.max_cost, parallel=args.parallel,
+                      on_run=show_trial)
+    report.save(args.out)
+    # Agent output can hold names and paths from this machine, so it goes in a separate, git-ignored file.
+    args.out.with_suffix(".logs.json").write_text(json.dumps(logs, indent=2))
+    print("\n" + comparison([report], 0.5))
+    if report.stopped:
+        print(f"\nCut short: {report.stopped}. The trials so far were saved.", file=sys.stderr)
+    return 2 if report.kit_broke() or report.stopped else 0
 
 
 if __name__ == "__main__":
