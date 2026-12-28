@@ -2,6 +2,17 @@
 
 The package and the tasks have separate versions. Results can only be compared if the version of the tasks is the same.
 
+## 1.2.0 (tasks v1)
+
+- Added a LangChain example, for an agent that is a Python function and not a command.
+- Changed `--quick` to run each task once, unless you set `--runs`. It ran them 3 times before.
+- `--quick` now refuses `--conditions` and `--levels`. It ignored them before. It also uses every seed in `--seeds`.
+- A failed trial says so if the agent exited with an error. If it crashed in every trial without an answer, the run ends with the last thing it printed and exits with 2.
+- If a run stops because the cost is unknown, the output shows what the agent has to write.
+- A run starts with the number of trials.
+- Rewrote the README around what you need and what to do, and added a guide for containers and for common problems.
+- Moved to agent-evals 0.4.0. The tasks are the same, so earlier results can still be compared.
+
 ## 1.1.0 (tasks v1)
 
 - Added the `agent-bench` command. `python -m agent_bench` still works.

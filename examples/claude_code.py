@@ -1,6 +1,6 @@
 """Runs Claude Code on a task, and reports what it spent. Use it as a pattern for other agents.
 
-    agent-bench run --quick --runs 1 --max-cost 5 --name claude-code --agent "python $PWD/examples/claude_code.py"
+    agent-bench run --quick --max-cost 5 --name claude-code --agent "python $PWD/examples/claude_code.py"
 
 It costs money. Anything after the file name is passed on, such as `--model haiku`. The agent can run any command,
 so use a container.

@@ -55,7 +55,7 @@ def read_task(state):
 
 
 class CommandSession:
-    """One attempt in a fresh folder. The folder is not a sandbox, see the README."""
+    """One attempt in a fresh folder. The folder is not a sandbox, see docs/connecting.md."""
 
     def __init__(self, env, command: str, timeout: float, logs: list):
         self.env, self.command, self.timeout, self.logs = env, command, timeout, logs
@@ -73,12 +73,15 @@ class CommandSession:
                 self.keep_log(task, log)
                 raise KitError("agent_did_not_start")
             failed = [f"{c.name}: {c.detail}".rstrip(": ") for c in task.grade(folder) if not c.ok]
+            crashed = code not in (0, None) and not (folder / "answer.json").exists()
             if code is None:
                 failed.insert(0, "timed_out")
+            elif code and failed:                               # an agent that did the work may exit as it likes
+                failed.insert(0, f"agent_exited_with_code_{code}")
             if failed:
                 self.keep_log(task, log)
         # what the agent printed stays out of the reply, because replies are saved in the results
-        return Reply("finished", data={"failed": failed, "seconds": seconds})
+        return Reply("finished", data={"failed": failed, "seconds": seconds, "crashed": crashed})
 
     def close(self) -> None:
         pass

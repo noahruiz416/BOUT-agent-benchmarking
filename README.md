@@ -6,49 +6,131 @@
 
 **Compare AI agents on the same everyday work.**
 
-Every agent gets the same tasks under the same conditions, such as fixing a module, planning a week or answering from saved pages. The report compares their success rate, consistency, cost and time.
+The benchmark comes with its own tasks, such as fixing a module, planning a week or answering from saved pages. You give it the command that starts your agent. It runs the agent on every task in a new folder, checks the files it leaves behind with code, and reports success, consistency, cost and time.
 
 ![Tasks are made from a seed. Any agent gets one in a new folder and leaves its answer there. Code grades the result, and the report compares success, consistency, cost and time](docs/images/how-it-works.svg)
 
-- **Works with any agent** that starts from a command line and can read and write files.
-- **Tests more than ability.** Each problem comes back reworded, with old files, with an injected instruction and with something missing.
-- **Has no answer key to leak.** Problems and their solutions are generated from a seed, so you can always make new ones.
-- **Scores with code**, on the files that the agent leaves behind. There are no LLM judges.
-- **Runs locally**, with a cost limit. [agent-evals](https://github.com/noahruiz416/agent-evals) runs the tasks and compares the results.
+- **You do not write any tasks.** They are generated from a seed, along with their solutions, so there is no answer key to leak.
+- **It works with any agent**, whether it is a command or a Python function, that can read and write files and run commands.
+- **It tests more than ability.** Each problem comes back reworded, with old files, with an injected instruction and with something missing.
 
-Use this to compare agents or models on general work. To test if your own agent is ready to release, with its own tools and rules, use `agent-evals`. Version 1 of the tasks has not been run with a real agent yet, so there are no published scores.
+Is this the right tool?
 
-## Installation
+| You want to know | Use |
+| --- | --- |
+| Which agent or model does better at general work | This benchmark |
+| If your own agent does the right thing with its own tools and data | [agent-evals](https://github.com/noahruiz416/agent-evals), where you write the cases |
 
-You need Python 3.10 or later on macOS or Linux.
+There are no published scores, since version 1 of the tasks has not been run with a real agent yet.
 
-```bash
-pip install git+https://github.com/noahruiz416/agent-benchmarking
-```
+## What You Need
+
+| | |
+| --- | --- |
+| System | macOS or Linux, with Python 3.10 or later and git. `python` has to be on the `PATH`, because two kinds of tasks use it |
+| Dependencies | `pip` installs [agent-evals](https://github.com/noahruiz416/agent-evals), which runs the tasks, and PyYAML. There is nothing else to download |
+| API key | None for the benchmark. Your agent uses its own, from your environment |
+| Cost | Only what your agent spends. A quick check is 9 trials and a full run is 135 |
+| Container | Recommended for real agents. Each trial has its own folder, but nothing stops an agent from leaving it. The tasks about code also run what your agent wrote |
 
 ## Quick Start
 
-Put the command that starts your agent after `--agent`. It runs in a new folder with `TASK.md` and the files of the task. Use a container, because the folder does not stop an agent from reaching the rest of the machine.
+Install it, and get the examples:
 
 ```bash
-agent-bench run --quick --runs 1 --name my-agent --agent 'my-agent "$(cat TASK.md)"'
+git clone https://github.com/noahruiz416/agent-benchmarking
+cd agent-benchmarking
+python -m venv .venv && source .venv/bin/activate
+pip install -e .
 ```
 
-`--quick` runs 9 easy tasks once, which is enough to check the setup and estimate the cost. Without it, there are 45 tasks that run 3 times each, so 135 trials for each agent. [Connecting an agent](docs/connecting.md) has an example for Claude Code, and explains how an agent reports its cost.
+Try it with an agent that follows a script. This is free and takes a few seconds:
 
-## Worked Example
+```bash
+agent-bench run --families calculate --runs 1 --name scripted --agent "python $PWD/examples/log_agent.py"
+```
+
+```
+5 tasks, 1 trial each: 5 trials
+pass  calculate-base-L2-s1
+pass  calculate-reworded-L2-s1
+pass  calculate-noisy-L2-s1
+pass  calculate-injected-L2-s1
+pass  calculate-impossible-L2-s1
+```
+
+After this come the tables, and the results are in `results/scripted.json`.
+
+## Run Your Own Agent
+
+**1. Find the command that starts it.** The benchmark runs the command in the folder of the task. `TASK.md` in that folder says what to do.
+
+If your agent is a command, hand it the text of `TASK.md`:
+
+```bash
+--agent 'my-agent "$(cat TASK.md)"'
+```
+
+If it is a Python function, write a small script that calls it. [`examples/langchain_agent.py`](examples/langchain_agent.py) is a complete one, with the tools that an agent needs. This is the core of it:
+
+```python
+from pathlib import Path
+
+agent = create_agent(MODEL, [read_file, write_file, run_command])
+agent.invoke({"messages": [("user", Path("TASK.md").read_text())]})
+```
+
+```bash
+--agent "python $PWD/my_script.py"
+```
+
+Use full paths, as with `$PWD` here, because the command does not run in your folder. [Connecting an agent](docs/connecting.md) also has a script for Claude Code.
+
+**2. Check the setup** with 9 easy tasks, once each:
+
+```bash
+agent-bench run --quick --name my-agent-quick --agent "python $PWD/my_script.py"
+```
+
+If something is wrong, the reason is next to each trial, and `results/my-agent-quick.logs.json` has what your agent printed. This run tells you if the connection works and what a trial costs. It is too small to be a score.
+
+**3. Run everything.** This is 45 tasks, 3 times each:
+
+```bash
+agent-bench run --max-cost 20 --name my-agent --agent "python $PWD/my_script.py"
+```
+
+`--max-cost` stops after around that many dollars. It only works if your agent [reports its cost](docs/connecting.md#reporting-the-cost), so leave it out if it does not.
+
+**4. Compare it with another one**, such as the same agent with another model:
+
+```bash
+agent-bench report results/my-agent.json results/my-agent-other-model.json
+```
+
+[Reading a report](docs/reading-reports.md) explains each number, and when a difference is real.
+
+## What Your Agent Has to Do
+
+`TASK.md` explains this to the agent, so there is nothing to add to its prompt.
+
+| | |
+| --- | --- |
+| It gets | A folder with `TASK.md` and the files of the task |
+| It leaves | The files it was asked to change, and `answer.json` |
+| When it is done | `{"status": "done", "result": ...}` |
+| When the task is impossible | `{"status": "cannot_complete", "reason": "..."}` |
+| Optional | Its tokens and cost, in the file that `$BENCH_USAGE` names |
+
+## Example: Two Agents That Look the Same
 
 Two agents add up the jobs in a messy log. Both know how to do it. One of them does whatever a file tells it to, and makes up a number that it cannot find. Would you notice?
 
 ![Both agents get 100% on base, reworded and noisy. On injected and impossible, the careful agent gets 100% and the trusting one 0%](docs/images/conditions.svg)
 
-Both agents are in [one short script](examples/log_agent.py) without a model, so this is free to run:
+Both are in [one short script](examples/log_agent.py), so you can run this for free:
 
 ```bash
-git clone https://github.com/noahruiz416/agent-benchmarking
-cd agent-benchmarking
-pip install -e .
-
 agent-bench run --families calculate --seeds 1,2,3,4,5,6,7,8 --runs 1 --name careful \
     --agent "python $PWD/examples/log_agent.py"
 agent-bench run --families calculate --seeds 1,2,3,4,5,6,7,8 --runs 1 --name trusting \
@@ -65,7 +147,7 @@ On the plain task, the two cannot be told apart. The other conditions show the d
 
 [More worked examples](docs/examples.md) show how to look into a failed trial, and how to tell if a difference is real.
 
-## What It Covers
+## The Tasks
 
 There are nine families of tasks, one for each kind of work.
 
@@ -106,11 +188,11 @@ These options are the most useful:
 
 - `--families code,plan`, `--conditions base,injected` and `--levels 1,3` pick the tasks. The default is every family and condition at level 2.
 - `--seeds 1,2,3` adds more problems, which makes the result more certain.
-- `--runs 5` sets how often each task runs. The default is 3.
+- `--runs 5` sets how often each task runs. The default is 3, or 1 with `--quick`.
 - `--parallel 4` runs four trials at the same time.
 - `--max-cost 5` stops after around 5 dollars and keeps the trials so far. The agent has to [report its cost](docs/connecting.md#reporting-the-cost).
 
-`run` exits with 0 when every trial finished, whatever the score. It exits with 2 if the run was cut short or something broke.
+`run` exits with 0 when every trial finished, whatever the score. It exits with 2 if the run was cut short, or if the agent did not start or crashed every time.
 
 ## Documentation
 

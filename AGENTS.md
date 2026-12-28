@@ -28,6 +28,6 @@ A benchmark that gives any agent the same everyday work and compares success, re
 
 Run these from the root with Python 3.10 or later, on macOS or Linux. None of them call a model.
 
-- `pip install -e ".[test]"` installs the package, `agent-evals` and pytest.
+- `pip install -e ".[test]"` installs the package, `agent-evals` and pytest. With `".[test,langchain]"`, the LangChain example is tested as well.
 - `python -m pytest` runs the tests.
-- `agent-bench run --quick --runs 1 --name nothing --agent true --out results/scratch/nothing.json` checks the runner with a no-op agent. It should score 0%.
+- `agent-bench run --quick --name nothing --agent true --out results/scratch/nothing.json` checks the runner with a no-op agent. It should score 0%.

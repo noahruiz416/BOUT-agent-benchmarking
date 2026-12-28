@@ -18,10 +18,11 @@ classifiers = [
 ]
 dependencies = [
     # the exact commit, so that a change in the kit can't change old results
-    "agent-evals @ git+https://github.com/noahruiz416/agent-evals@a63441c2fa726fcc5ee7676d46d526d1436249b2",
+    "agent-evals @ git+https://github.com/noahruiz416/agent-evals@52fa7a2639288978121d4798920b270b0441ddf3",
 ]
 
 [project.optional-dependencies]
+langchain = ["langchain>=1"]
 test = ["pytest"]
 
 [project.scripts]

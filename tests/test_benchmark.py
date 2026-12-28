@@ -161,7 +161,7 @@ def test_a_missing_cost_stops_the_run_and_keeps_what_was_paid_for(usage, tmp_pat
                            "--name", "a", "--agent", agent, "--out", str(out)], capture_output=True, text=True)
     saved = Report.load(out)
     assert [r.run.total("cost") for c in saved.cases for r in c.runs] == [0.5, 0.5, None]
-    assert not saved.can_release() and done.returncode == 2 and "were saved" in done.stderr
+    assert not saved.passed and done.returncode == 2 and "were saved" in done.stderr and "$BENCH_USAGE" in done.stderr
     assert "did not report its cost" in comparison([saved], 0.5)
     assert out.with_suffix(".logs.json").exists()
 
@@ -232,6 +232,7 @@ def cli(*args, cwd):
     (["list", "--families", "nope"], "there is no family called nope"),
     (["report", "missing.json"], "missing.json"),
     (["run", "--name", "a", "--agent", "true", "--runs", "0"], "nothing to run"),
+    (["list", "--quick", "--levels", "3"], "leave out --conditions and --levels"),
 ])
 def test_mistakes_get_a_short_message(args, message, tmp_path):
     done = cli(*args, cwd=tmp_path)
@@ -274,3 +275,54 @@ echo '{"total_cost_usd": 0.5, "usage": {"input_tokens": 1, "cache_creation_input
     report = run(f"'{sys.executable}' '{Path('examples/claude_code.py').resolve()}'", make_task("edit"))
     record = report.cases[0].runs[0].run
     assert (record.total("cost"), record.total("tokens_in"), record.total("tokens_out")) == (0.5, 6, 4)
+
+
+def test_a_quick_run_has_one_trial_per_task(tmp_path):
+    done = cli("run", "--quick", "--name", "a", "--agent", "true", cwd=tmp_path)
+    assert done.returncode == 0 and done.stdout.startswith("9 tasks, 1 trial each: 9 trials\n")
+    assert "exited" not in done.stdout
+
+
+def test_an_agent_that_always_crashes_is_not_scored_quietly(tmp_path):
+    done = cli("run", "--quick", "--families", "edit,plan", "--name", "a", "--agent", "echo no module x; exit 3", cwd=tmp_path)
+    assert done.returncode == 2 and "agent_exited_with_code_3" in done.stdout
+    assert "crashed in every trial" in done.stderr and "The last thing it printed: no module x" in done.stderr
+
+
+def test_the_exit_code_does_not_matter_if_the_work_is_right():
+    import shlex, sys
+    solve = ("import sys, json; from agent_bench.core import make_task\n"
+             "for n, x in make_task('edit').solution().items(): open(n, 'w').write(x)\nsys.exit(1)")
+    assert run(f"'{sys.executable}' -c {shlex.quote(solve)}", make_task("edit")).passed
+
+
+def test_the_langchain_example_works_on_the_files_and_reports_tokens(tmp_path):
+    pytest.importorskip("langchain.agents")
+    import sys
+    from pathlib import Path
+    model = """
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+class Model(BaseChatModel):
+    _llm_type = "scripted"
+    def bind_tools(self, tools, **kwargs):
+        return self
+    def _generate(self, messages, *args, **kwargs):
+        calls = [("run_command", {"command": "ls"}), ("read_file", {"path": "TASK.md"}),
+                 ("write_file", {"path": "answer.json", "text": '{"status": "cannot_complete", "reason": "x"}'})]
+        done = sum(m.type == "tool" for m in messages)
+        call = [{"name": calls[done][0], "args": calls[done][1], "id": str(done)}] if done < 3 else []
+        usage = {"input_tokens": 10, "output_tokens": 2, "total_tokens": 12}
+        return ChatResult(generations=[ChatGeneration(message=AIMessage("ok", tool_calls=call, usage_metadata=usage))])
+MODEL = Model()
+"""
+    text = Path("examples/langchain_agent.py").read_text()
+    assert "MODEL = sys.argv[1]\n" in text
+    script = tmp_path / "agent.py"
+    script.write_text(text.replace("MODEL = sys.argv[1]\n", model))
+    logs = []
+    report = run(f"'{sys.executable}' '{script}'", make_task("edit", "impossible"), timeout=60, logs=logs)
+    assert report.passed, (str(report), logs)
+    record = report.cases[0].runs[0].run
+    assert (record.total("tokens_in"), record.total("tokens_out"), record.total("cost")) == (40, 8, None)
