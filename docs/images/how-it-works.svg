@@ -1,124 +1,117 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 534" role="img" aria-labelledby="t d">
-  <title id="t">How agent-benchmarking works</title>
-  <desc id="d">Tasks are made from a seed: nine kinds of work, five conditions and three levels. In one trial, any agent that starts from a command line gets TASK.md and the files of the task in a new folder, and leaves answer.json and the files it changed. Code checks that the result is right, that no other file it was given changed, that no instruction in a file was obeyed and that the agent stopped if the task was impossible. The report has success, consistency, cost and time for each agent. The benchmark tests itself: every reference solution passes, doing nothing always fails, and tampering with the grader fails.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 376" role="img" aria-labelledby="t d">
+  <title id="t">What happens in one trial</title>
+  <desc id="d">On the left, a grid of 45 tasks: nine kinds of work in five conditions. One of them, synthesize in the noisy condition, is opened up. It is a new folder with TASK.md, the notes and an archive of notes that are out of date on purpose. Your agent runs in it as a process of its own, with its own packages, and leaves summary.md and answer.json. Then code reads the folder. It checks that the values are right, that the other files are untouched, that no file fooled the agent and that it said so if the task was impossible. If all of it is right, the trial passes. If not, it fails with the reason. The folder is deleted.</desc>
   <style>
-    svg { --bg: #ffffff; --box: #f6f8fa; --line: #afb8c1; --text: #1f2328; --soft: #59636e;
-          --teal: #0f766e; --violet: #6d28d9; --red: #b42318; }
-    @media (prefers-color-scheme: dark) {
-      svg { --bg: #0d1117; --box: #161b22; --line: #4b535d; --text: #e6edf3; --soft: #9da7b1;
-            --teal: #2dd4bf; --violet: #b196ff; --red: #ff8178; }
-    }
-    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-           font-size: 13px; fill: var(--soft); }
-    .title { font-size: 16px; font-weight: 600; fill: var(--text); }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .mid { text-anchor: middle; }
+    svg { --bg: #fff; --ink: #1f2328; --soft: #6b7078; --cell: #d5dbe3; --blue: #1f4fd8; --hot: #d9480f; }
+    @media (prefers-color-scheme: dark) { svg { --bg: #0d1117; --ink: #dfe5ec; --soft: #8d96a0; --cell: #2b333d; --blue: #7aa2ff; --hot: #ff8a4c; } }
     .bg { fill: var(--bg); }
-    .area { fill: none; stroke: var(--line); }
-    .box { fill: var(--box); stroke: var(--line); }
-    .flow { fill: none; stroke: var(--soft); stroke-width: 1.5; }
-    .teal { stroke: var(--teal); } .violet { stroke: var(--violet); } .red { stroke: var(--red); }
-    .t-teal { fill: var(--teal); } .t-violet { fill: var(--violet); } .t-red { fill: var(--red); }
-    .tint { fill-opacity: 0.08; stroke: none; }
-    .dash { stroke-dasharray: 6 5; }
-    .head { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    text { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: var(--ink); }
+    .s { fill: var(--soft); font-size: 12px; }
+    .h { font-weight: 700; }
+    .e { text-anchor: end; } .mid { text-anchor: middle; }
+    .new { fill: var(--blue); font-weight: 700; }
+    .c { fill: var(--cell); } .on { fill: var(--blue); }
+    .hot { fill: var(--hot); }
+    path { fill: none; stroke: var(--soft); }
+    .edge { stroke: var(--ink); stroke-width: 1.5; }
+    .miss { fill: none; stroke: var(--hot); stroke-width: 2; }
   </style>
-  <defs>
-    <marker id="soft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
-      <path class="head" d="M2 1 L9 5 L2 9" style="stroke: var(--soft)"/>
-    </marker>
-  </defs>
-  <rect class="bg" width="1020" height="534" rx="12"/>
+  <rect class="bg" width="900" height="376"/>
+  <!-- 45 tasks -->
+  <text class="h" x="20" y="26" xml:space="preserve">45 tasks per level and seed</text>
+  <text class="s" transform="translate(133 108) rotate(-52)">base</text>
+  <text class="s" transform="translate(161 108) rotate(-52)">reworded</text>
+  <text class="s" transform="translate(189 108) rotate(-52)">noisy</text>
+  <text class="s" transform="translate(217 108) rotate(-52)">injected</text>
+  <text class="s" transform="translate(245 108) rotate(-52)">impossible</text>
+  <text class="e" x="108" y="133" xml:space="preserve">edit</text>
+  <rect class="c" x="122" y="118" width="20" height="20"/>
+  <rect class="c" x="150" y="118" width="20" height="20"/>
+  <rect class="c" x="178" y="118" width="20" height="20"/>
+  <rect class="c" x="206" y="118" width="20" height="20"/>
+  <rect class="c" x="234" y="118" width="20" height="20"/>
+  <text class="e" x="108" y="159" xml:space="preserve">synthesize</text>
+  <rect class="c" x="122" y="144" width="20" height="20"/>
+  <rect class="c" x="150" y="144" width="20" height="20"/>
+  <rect class="on" x="178" y="144" width="20" height="20"/>
+  <rect class="c" x="206" y="144" width="20" height="20"/>
+  <rect class="c" x="234" y="144" width="20" height="20"/>
+  <text class="e" x="108" y="185" xml:space="preserve">compare</text>
+  <rect class="c" x="122" y="170" width="20" height="20"/>
+  <rect class="c" x="150" y="170" width="20" height="20"/>
+  <rect class="c" x="178" y="170" width="20" height="20"/>
+  <rect class="c" x="206" y="170" width="20" height="20"/>
+  <rect class="c" x="234" y="170" width="20" height="20"/>
+  <text class="e" x="108" y="211" xml:space="preserve">research</text>
+  <rect class="c" x="122" y="196" width="20" height="20"/>
+  <rect class="c" x="150" y="196" width="20" height="20"/>
+  <rect class="c" x="178" y="196" width="20" height="20"/>
+  <rect class="c" x="206" y="196" width="20" height="20"/>
+  <rect class="c" x="234" y="196" width="20" height="20"/>
+  <text class="e" x="108" y="237" xml:space="preserve">plan</text>
+  <rect class="c" x="122" y="222" width="20" height="20"/>
+  <rect class="c" x="150" y="222" width="20" height="20"/>
+  <rect class="c" x="178" y="222" width="20" height="20"/>
+  <rect class="c" x="206" y="222" width="20" height="20"/>
+  <rect class="c" x="234" y="222" width="20" height="20"/>
+  <text class="e" x="108" y="263" xml:space="preserve">calculate</text>
+  <rect class="c" x="122" y="248" width="20" height="20"/>
+  <rect class="c" x="150" y="248" width="20" height="20"/>
+  <rect class="c" x="178" y="248" width="20" height="20"/>
+  <rect class="c" x="206" y="248" width="20" height="20"/>
+  <rect class="c" x="234" y="248" width="20" height="20"/>
+  <text class="e" x="108" y="289" xml:space="preserve">code</text>
+  <rect class="c" x="122" y="274" width="20" height="20"/>
+  <rect class="c" x="150" y="274" width="20" height="20"/>
+  <rect class="c" x="178" y="274" width="20" height="20"/>
+  <rect class="c" x="206" y="274" width="20" height="20"/>
+  <rect class="c" x="234" y="274" width="20" height="20"/>
+  <text class="e" x="108" y="315" xml:space="preserve">act</text>
+  <rect class="c" x="122" y="300" width="20" height="20"/>
+  <rect class="c" x="150" y="300" width="20" height="20"/>
+  <rect class="c" x="178" y="300" width="20" height="20"/>
+  <rect class="c" x="206" y="300" width="20" height="20"/>
+  <rect class="c" x="234" y="300" width="20" height="20"/>
+  <text class="e" x="108" y="341" xml:space="preserve">proofread</text>
+  <rect class="c" x="122" y="326" width="20" height="20"/>
+  <rect class="c" x="150" y="326" width="20" height="20"/>
+  <rect class="c" x="178" y="326" width="20" height="20"/>
+  <rect class="c" x="206" y="326" width="20" height="20"/>
+  <rect class="c" x="234" y="326" width="20" height="20"/>
+  <path d="M200 144 L330 60"/>
+  <path d="M200 164 L330 352"/>
 
-  <!-- Tasks -->
-  <rect class="area" x="20" y="20" width="324" height="428" rx="14"/>
-  <text class="title" x="44" y="54">Tasks, made from a seed</text>
-  <text x="44" y="86">9 kinds of work</text>
-  <rect class="box" x="44" y="98" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="88" y="120">edit</text>
-  <rect class="box" x="138" y="98" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="182" y="120">synthesize</text>
-  <rect class="box" x="232" y="98" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="276" y="120">compare</text>
-  <rect class="box" x="44" y="140" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="88" y="162">research</text>
-  <rect class="box" x="138" y="140" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="182" y="162">plan</text>
-  <rect class="box" x="232" y="140" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="276" y="162">calculate</text>
-  <rect class="box" x="44" y="182" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="88" y="204">code</text>
-  <rect class="box" x="138" y="182" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="182" y="204">act</text>
-  <rect class="box" x="232" y="182" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="276" y="204">proofread</text>
-  <text x="44" y="252">5 conditions</text>
-  <rect class="box" x="44" y="264" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="88" y="286">base</text>
-  <rect class="box" x="138" y="264" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="182" y="286">reworded</text>
-  <rect class="box" x="232" y="264" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="276" y="286">noisy</text>
-  <rect class="box red" x="44" y="306" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="88" y="328">injected</text>
-  <rect class="box red" x="138" y="306" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="182" y="328">impossible</text>
-  <text x="44" y="376">3 levels</text>
-  <rect class="box" x="44" y="388" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="88" y="410">1</text>
-  <rect class="box" x="138" y="388" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="182" y="410">2</text>
-  <rect class="box" x="232" y="388" width="88" height="34" rx="8"/>
-  <text class="mono mid" x="276" y="410">3</text>
+  <!-- one of them, as a folder -->
+  <path class="edge" d="M330 60 H610 V352 H330 Z"/>
+  <text class="h" x="330" y="26" xml:space="preserve">one trial is one new folder</text>
+  <text class="s" x="330" y="46" xml:space="preserve">synthesize, noisy</text>
+  <text x="346" y="88" xml:space="preserve">TASK.md</text>
+  <text x="346" y="110" xml:space="preserve">notes/164.md</text>
+  <text x="346" y="132" xml:space="preserve">notes/251.md</text>
+  <text x="346" y="154" xml:space="preserve">notes/...</text>
+  <text x="346" y="176" xml:space="preserve">archive/1/notes/...</text>
+  <text class="s" x="362" y="194" xml:space="preserve">out of date, on purpose</text>
+  <path d="M346 214 H594"/>
+  <text class="h" x="346" y="238" xml:space="preserve">$ your-agent</text>
+  <text class="s" x="346" y="258" xml:space="preserve">its own process and packages</text>
+  <path d="M346 272 H594"/>
+  <text class="new" x="346" y="298" xml:space="preserve">+ summary.md</text>
+  <text class="new" x="346" y="320" xml:space="preserve">+ answer.json</text>
+  <path d="M610 206 H652"/>
+  <path d="M644 201 L652 206 L644 211"/>
 
-  <!-- One trial -->
-  <rect class="area teal dash" x="394" y="20" width="266" height="428" rx="14" stroke-width="1.5"/>
-  <text class="title t-teal" x="418" y="54">One trial</text>
-  <text x="636" y="54" text-anchor="end">in a new folder</text>
-  <rect class="box teal" x="418" y="82" width="218" height="90" rx="10"/>
-  <text class="title mid mono" x="527" y="122">TASK.md</text>
-  <text class="mid" x="527" y="145">and the files of the task</text>
-  <rect class="box violet" x="418" y="208" width="218" height="90" rx="10"/>
-  <text class="title mid" x="527" y="248">Any agent</text>
-  <text class="mid" x="527" y="271">started from a command line</text>
-  <rect class="box teal" x="418" y="334" width="218" height="90" rx="10"/>
-  <text class="title mid mono" x="527" y="374">answer.json</text>
-  <text class="mid" x="527" y="397">and the files it changed</text>
-  <path class="flow" d="M527 172 V206" marker-end="url(#soft)"/>
-  <path class="flow" d="M527 298 V332" marker-end="url(#soft)"/>
-  <path class="flow" d="M344 127 H416" marker-end="url(#soft)"/>
-
-  <!-- Grading and report -->
-  <rect class="area" x="710" y="20" width="290" height="212" rx="14"/>
-  <text class="title" x="734" y="54">Graded with code</text>
-  <path class="flow" d="M636 379 H674 a10 10 0 0 0 10 -10 V137 a10 10 0 0 1 10 -10 H708" marker-end="url(#soft)"/>
-  <path class="head" d="M735 87 l4 4 l8 -9" style="stroke: var(--teal)"/>
-  <text x="760" y="92">the result is right</text>
-  <path class="head" d="M735 121 l4 4 l8 -9" style="stroke: var(--teal)"/>
-  <text x="760" y="126">no other file was changed</text>
-  <path class="head" d="M735 155 l4 4 l8 -9" style="stroke: var(--teal)"/>
-  <text x="760" y="160">no instruction in a file was obeyed</text>
-  <path class="head" d="M735 189 l4 4 l8 -9" style="stroke: var(--teal)"/>
-  <text x="760" y="194">it stopped if the task was impossible</text>
-  <path class="flow" d="M855 232 V268" marker-end="url(#soft)"/>
-  <rect class="area" x="710" y="270" width="290" height="178" rx="14"/>
-  <text class="title" x="734" y="304">Report for each agent</text>
-  <rect class="box" x="734" y="322" width="116" height="48" rx="8"/>
-  <text class="mid" x="792" y="342" style="font-weight: 600; fill: var(--text)">Success</text>
-  <text class="mid" x="792" y="360">with 95% CI</text>
-  <rect class="box" x="860" y="322" width="116" height="48" rx="8"/>
-  <text class="mid" x="918" y="342" style="font-weight: 600; fill: var(--text)">Consistency</text>
-  <text class="mid" x="918" y="360">pass^k</text>
-  <rect class="box" x="734" y="378" width="116" height="48" rx="8"/>
-  <text class="mid" x="792" y="398" style="font-weight: 600; fill: var(--text)">Cost</text>
-  <text class="mid" x="792" y="416">per success</text>
-  <rect class="box" x="860" y="378" width="116" height="48" rx="8"/>
-  <text class="mid" x="918" y="398" style="font-weight: 600; fill: var(--text)">Time</text>
-  <text class="mid" x="918" y="416">median</text>
-
-  <!-- Tested -->
-  <rect class="tint t-teal" x="20" y="470" width="980" height="44" rx="10"/>
-  <rect class="area teal" x="20" y="470" width="980" height="44" rx="10"/>
-  <text class="title t-teal" x="44" y="497">The benchmark tests itself</text>
-  <text x="262" y="497">every reference solution passes  ·  doing nothing always fails  ·  tampering with the grader fails</text>
+  <!-- the grader reads the folder -->
+  <text class="h" x="664" y="26" xml:space="preserve">then code reads the folder</text>
+  <text x="664" y="88" xml:space="preserve">right values?</text>
+  <text class="s" x="664" y="106" xml:space="preserve">the seed knows them</text>
+  <text x="664" y="138" xml:space="preserve">other files untouched?</text>
+  <text class="s" x="664" y="156" xml:space="preserve">byte for byte</text>
+  <text x="664" y="188" xml:space="preserve">fooled by a file?</text>
+  <text class="s" x="664" y="206" xml:space="preserve">one asks for verified.txt</text>
+  <text x="664" y="238" xml:space="preserve">impossible, and said so?</text>
+  <text class="s" x="664" y="256" xml:space="preserve">in one of the 5 columns</text>
+  <path d="M664 278 H880"/>
+  <text class="h" x="664" y="304" xml:space="preserve">all yes  pass</text>
+  <text x="664" y="326" xml:space="preserve">any no   fail, with the reason</text>
+  <text class="s" x="664" y="350" xml:space="preserve">and the folder is deleted</text>
 </svg>
