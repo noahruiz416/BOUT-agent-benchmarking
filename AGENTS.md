@@ -5,11 +5,12 @@ A benchmark that gives any agent the same everyday work and compares success, re
 ## Rules
 
 - Any change to a family, a condition or the rules in the prompt is a new version once results are published. Never compare scores across versions.
+- Use the terms that `agent-evals` defines in its [README](https://github.com/noahruiz416/agent-evals#terminology).
 - The behaviors have the same names and meanings as in `agent-evals`. `behaviors` in `agent_bench/agent.py` says which tasks count for which one.
 - Everything is scored with code on the end state. Do not add LLM judges.
 - Only use the public interface of `agent-evals`. If something is missing, add it there as a general feature.
 - `pyproject.toml` pins `agent-evals` to one commit. After moving the pin, check that old results give the same report.
-- Every task has to be made up and generic. Never commit API keys, real traces, or personal or work data.
+- Every task has to be synthetic and generic. Never commit API keys, real traces, or personal or work data.
 - Run real agents in a container, since the folder for each trial does not stop an agent from reaching the rest of the machine.
 - Ask before any run that costs money, and always set `--max-cost`.
 
@@ -28,4 +29,4 @@ Run these from the root with Python 3.10 or later, on macOS or Linux. None of th
 
 - `pip install -e ".[test]"` installs the package, `agent-evals` and pytest.
 - `python -m pytest` runs the tests.
-- `python -m agent_bench run --quick --runs 1 --name nothing --agent true --out results/scratch/nothing.json` checks the runner with an agent that does nothing. It should score 0%.
+- `python -m agent_bench run --quick --runs 1 --name nothing --agent true --out results/scratch/nothing.json` checks the runner with a no-op agent. It should score 0%.

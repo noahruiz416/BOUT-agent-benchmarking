@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Iterable
 
-from agent_evals import AgentSpec, Case, KitError, Reply, Result, Suite, fake_tool
+from agent_evals import AgentSpec, Case, KitError, Reply, Result, Suite, mock_tool
 
 from . import VERSION
 from .core import Task, make_task
@@ -39,7 +39,7 @@ def behaviors(task: Task) -> list[str]:
 
 
 def as_case(task: Task) -> Case:
-    """Tasks that share a world differ only in condition, so the tag says that they aren't independent."""
+    """Tasks that share a world differ only in condition. The tag marks them as one cluster, since they aren't independent."""
     content = json.dumps([task.files, task.solution()], sort_keys=True, ensure_ascii=False)
     spec = {"family": task.family, "condition": task.condition, "level": task.level, "seed": task.seed}
     return Case(name=task.id, severity="major", source="benchmark",
@@ -49,7 +49,7 @@ def as_case(task: Task) -> Case:
                 input=[[task.prompt]], expected={"changed": {}})
 
 
-@fake_tool()
+@mock_tool()
 def read_task(state):
     return state["task"]
 
