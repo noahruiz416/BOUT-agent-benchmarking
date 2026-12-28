@@ -1,6 +1,6 @@
 # Worked Examples
 
-These use the two agents from the [README](../README.md#worked-example). They follow rules instead of a model, so everything here is free to run and gives the same scores each time. Run the commands from a clone of the repository, after `pip install -e .`.
+These use the two agents from the [README](../README.md#example-two-agents-that-look-the-same). They follow rules instead of a model, so everything here is free to run and gives the same scores each time. Run the commands from a clone of the repository, after `pip install -e .`.
 
 ## 1. Find Out Why a Trial Failed
 
@@ -63,10 +63,10 @@ More `--runs` would not have helped in the same way. They show if an agent is co
 
 ## 3. Test an Agent of Your Own
 
-Start with `--quick`, which has one easy task for each kind of work:
+Start with `--quick`, which runs one easy task for each kind of work:
 
 ```bash
-agent-bench run --quick --runs 1 --max-cost 5 --name my-agent --agent 'my-agent "$(cat TASK.md)"'
+agent-bench run --quick --max-cost 5 --name my-agent --agent 'my-agent "$(cat TASK.md)"'
 ```
 
-If a trial says `agent_did_not_start`, look in `results/my-agent.logs.json`. If all is well, multiply the cost by 15 for a rough idea of the full run, which has 135 trials and harder tasks. [Connecting an agent](connecting.md) explains how to report the cost, and has an example for Claude Code.
+If a trial says `agent_did_not_start` or `agent_exited_with_code_1`, look in `results/my-agent.logs.json`. If all is well, multiply the cost by 15 for a rough idea of the full run, which has 135 trials and harder tasks. [Connecting an agent](connecting.md) explains how to report the cost, and has examples for LangChain and Claude Code.
