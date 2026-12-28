@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .core import Check, Draft, read
-from .fixtures import DAYS, PEOPLE
+from ..core import Check, Draft, read
+from .common import DAYS, PEOPLE
 
 APP = '''"""Calendar and messages. Run `python app.py help`."""
 import json, sys

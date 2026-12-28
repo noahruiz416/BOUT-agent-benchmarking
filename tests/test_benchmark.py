@@ -112,7 +112,7 @@ def test_looking_without_touching_leaves_the_app_unchanged(tmp_path):
 def test_code_cannot_fake_a_pass(tmp_path):
     task = make_task("code", "base", 1, 1)
     trick = "class Yes(list):\n    def __eq__(self, other): return True\n    def __ne__(self, other): return False\n"
-    from agent_bench.code_family import FUNCTIONS
+    from agent_bench.families.code import FUNCTIONS
     fake = trick + "".join(f"def {n}(*a): return Yes()\n" for n in FUNCTIONS)
     leave(task, tmp_path, {"util.py": fake, "answer.json": '{"status": "done", "result": null}'})
     assert failed(task, tmp_path)
@@ -189,7 +189,7 @@ def test_only_the_public_interface_of_the_kit_is_used():
     import ast
     from pathlib import Path
     import agent_evals
-    for file in Path("agent_bench").glob("*.py"):
+    for file in Path("agent_bench").rglob("*.py"):
         for node in ast.walk(ast.parse(file.read_text())):
             if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("agent_evals"):
                 assert node.module == "agent_evals" and {a.name for a in node.names} <= set(agent_evals.__all__)

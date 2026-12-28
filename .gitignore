@@ -1,34 +1,15 @@
-__pycache__/
-.pytest_cache/
-results/scratch/
-*.logs.json
-
-# secrets
+# Secrets and credentials
 .env
 .env.*
 !.env.example
 *.pem
 *.key
-node_modules/
-/dist/
-/build/
-.DS_Store
+*.p8
 *.p12
 *.pfx
-# Local state, credentials and deployment outputs
-*.log
-*.sqlite
-*.sqlite3
-*.db
-*.db-wal
-*.db-shm
-*.sqlite-wal
-*.sqlite-shm
-*.sql.gz
-*.tfstate
-*.tfstate.*
-*.tfvars
-.terraform/
+*.jks
+*.keystore
+*.mobileprovision
 .ssh/
 .aws/
 .npmrc
@@ -37,28 +18,58 @@ id_rsa
 id_ed25519
 credentials.json
 service-account*.json
-*.p8
-*.jks
-*.keystore
-*.mobileprovision
-*.ipa
-*.xcarchive/
-.claude/settings.local.json
-backups/
 private/
 secrets/
+
+# Personal tooling for coding agents. Shared rules belong in AGENTS.md
+/.claude/
+/.codex/
+/.gemini/
+/agents/
+CLAUDE.local.md
+
+# Local state and deployment outputs
+.DS_Store
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sql.gz
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+*.ipa
+*.xcarchive/
+backups/
 local-state/
+
+# Dependencies, builds and caches
+node_modules/
 .venv/
-*.pyc
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+/build/
+/dist/
 /coverage/
+
+# Data and model files
+*.csv
+*.jsonl
+*.parquet
 *.pkl
 *.joblib
-*.parquet
-*.jsonl
-*.csv
-*.egg-info/
-.ipynb_checkpoints/
-# Local project files
+
+# This project
+results/scratch/
+*.logs.json
 /results/*.json
 workspaces/
 trials/

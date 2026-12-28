@@ -92,9 +92,19 @@ Have the agent, or a small wrapper around it, write this to the path in `$BENCH_
 {"tokens_in": 12000, "tokens_out": 900, "cost": 0.04}
 ```
 
-`--max-cost 5` then stops the run after about $5. A trial that's already running finishes. If a trial doesn't report its cost, the run stops there, because the limit can't be kept without it. The trials so far are saved either way, and also if you stop the run by hand. A run that was cut short doesn't get ranked, and exits with 2.
+`--max-cost 5` then stops the run after about $5. A trial that's already running finishes. If a trial doesn't report its cost, the run stops there, because the limit can't be kept without it. Write the usage as the agent goes, so that a timeout doesn't cause this. The trials so far are saved either way, and also if you stop the run by hand. A run that was cut short doesn't get ranked, and exits with 2.
 
 `--parallel 4` runs four trials at the same time.
+
+## Guide to the files
+
+- `agent_bench/core.py`: what a task is, how the conditions change it and how it is graded.
+- `agent_bench/families/`: one module per family, plus the names and comparisons they share in `common.py`.
+- `agent_bench/agent.py`: runs any command line agent on the tasks through `agent-evals`.
+- `agent_bench/__main__.py`: the command line and the report.
+- `tests/`: checks that every task can be solved and that wrong work never passes.
+
+To add a family, write a module in `agent_bench/families/` and list it in `FAMILIES` in its `__init__.py`.
 
 ## Rules for changing it
 
@@ -119,6 +129,7 @@ They check that every task can be solved, that doing nothing always fails, and t
 - Writing style, taste and open-ended research aren't covered, since code can't score them.
 - There's one turn per task. Conversations and memory aren't tested.
 - `code` has five functions and `proofread` has 28 sentences to draw from, so new seeds add less there.
+- `agent-evals` isn't on PyPI yet, so `pyproject.toml` installs it from a fixed commit on GitHub.
 - Needs macOS or Linux.
 
 ## Contributing
