@@ -1,33 +1,37 @@
 # Contributing to Agent Benchmarking
 
-Describe how to reproduce the problem and add a regression test for a fix. Run the following commands in a Python 3.12 virtual environment at the repository root. The tests do not need a paid model.
+If you found a bug, describe how to reproduce it and add a test that fails without the fix. You need Python 3.10 or later on macOS or Linux, and the tests do not call a model.
 
 ```sh
 python3 -m pip install -e ".[test]"
 python3 -m pytest -q
 ```
 
-## Branches and pull requests
+Use simulated agents in tests. Ask before you run anything that costs money, and always set `--max-cost`.
 
-1. Check open issues and pull requests for overlapping work. Without write access, fork the repository first.
-2. Start one short-lived branch per change from the latest `main`, and choose a name that describes the change.
-3. Keep the diff small, and open a draft pull request against `main` for early feedback. If the change depends on another pull request, name it.
-4. Explain the change, the tests you ran and the limitations. Wait for the checks to pass before merging.
+A change to a family, a condition or the rules in the prompt needs a new version, since results from different versions cannot be compared.
 
-Do not push directly to `main` or rewrite shared history. Delete the branch once GitHub shows it as merged.
+## Pull requests
+
+1. Look for open issues and pull requests on the same subject. If you do not have write access, fork the repository.
+2. Start one branch per change from the latest `main`, with a name that describes the change.
+3. Keep the change small. If it depends on another pull request, name it.
+4. Explain what changed, which tests you ran and what is still open. Wait for the checks to pass before merging.
+
+Do not push to `main` or rewrite shared history. Delete the branch after it is merged.
 
 ## What belongs in Git
 
-Commit source, tests, documentation, reusable instructions and fictional examples. Keep personal state, credentials, restricted data and live infrastructure settings outside Git. Before adding a generated file, record its path, source, reproduction steps and why distribution, reproducibility or the historical record requires it. Check the right to publish it.
+Commit code, tests, docs and made up tasks. Private tasks, trial folders, usage files, unpublished seeds, agent logs, credentials and personal files stay on your machine.
 
-Use simulated agents in tests. Keep private tasks, trial workspaces, usage files, unpublished seeds and agent logs outside Git. Use `results/scratch/` for experiments. Review every field before moving a result into a versioned folder such as `results/v1/`. Publish only the summaries needed to reproduce a comparison. Omit raw output, local paths and trial details that identify people.
+Use `results/scratch/` for experiments. Before you move a result into a versioned folder such as `results/v1/`, read every field and take out raw output, local paths and anything that identifies a person. Only publish what others need to repeat the comparison: the versions of the benchmark and the agent, the command without credentials, the number of runs, the cost limit and if every run finished.
 
-Record the benchmark version, agent version, command without credentials, run count, cost limits and whether every run completed. Changing a task family, condition or prompt rule requires a new version. Compare only results from the same version. Ask before running a paid trial and set `--max-cost`.
+If you add a generated file, say in the pull request where it came from, how to make it again and why it has to be in the repository. Check that you are allowed to publish it.
 
 ### Before committing
 
-Review `git diff --cached` and run `sh .github/scripts/check-files.sh` from the repository root. This checks the entire index against repository ignore rules, including files added with `git add -f`. To unstage a new private file without deleting your copy, run `git restore --staged -- path/to/file`.
+Read `git diff --cached`, and run `sh .github/scripts/check-files.sh` from the root. It checks every staged file against the ignore rules, including files that were added with `git add -f`. If it finds a private file, `git restore --staged -- path/to/file` takes it out of the commit and keeps your copy.
 
-Run `sh .github/scripts/test-files.sh` to exercise the rules without changing your index. To run the check on each commit, use `git config --local core.hooksPath .github/hooks` after reviewing the hook and checking for an existing hooks path. With [Gitleaks](https://github.com/gitleaks/gitleaks) installed, the hook also scans staged changes. Run `gitleaks git --redact --log-opts="--all"` before pushing to check local history.
+To run this on each commit, use `git config --local core.hooksPath .github/hooks`. Read the hook first, and check that you do not already have a hooks path. If [Gitleaks](https://github.com/gitleaks/gitleaks) is installed, the hook also looks for credentials in the staged changes. `gitleaks git --redact --log-opts="--all"` checks the whole local history, and `sh .github/scripts/test-files.sh` tests the rules themselves.
 
-CI tests the rules with a temporary index and scans fetched history with Gitleaks. CI runs after upload. Neither check can establish rights or recognize every private record. If a credential reached Git, revoke or rotate it and follow [the security policy](SECURITY.md).
+CI runs the same checks, though only after the files are uploaded, and it cannot recognize every private record. If a credential reached Git, revoke it first and then follow [the security policy](SECURITY.md).
