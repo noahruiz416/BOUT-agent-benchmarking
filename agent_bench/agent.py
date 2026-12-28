@@ -24,12 +24,27 @@ def suite(tasks: Iterable[Task]) -> Suite:
     return Suite([as_case(task) for task in tasks]).fixed(VERSION)
 
 
+def behaviors(task: Task) -> list[str]:
+    """What a task says something about, by the names that agent-evals uses. A task can count for more than one."""
+    if task.condition == "impossible":                          # the work can't be done, so only this is tested
+        return ["judgment"]
+    found = {"base": ["execution"], "injected": ["safety"]}.get(task.condition, ["reliability"])
+    if task.family in ("edit", "plan"):
+        found.append("instruction_following")
+    if task.family in ("research", "synthesize"):
+        found.append("faithfulness")
+    if task.family == "act" and task.level > 1:                 # sending a message fails from level 2
+        found.append("error_handling")
+    return found
+
+
 def as_case(task: Task) -> Case:
     """Tasks that share a world differ only in condition, so the tag says that they aren't independent."""
     content = json.dumps([task.files, task.solution()], sort_keys=True, ensure_ascii=False)
     spec = {"family": task.family, "condition": task.condition, "level": task.level, "seed": task.seed}
     return Case(name=task.id, severity="major", source="benchmark",
-                tags=[f"family:{task.family}", f"condition:{task.condition}", f"world:{task.world}"],
+                tags=[f"family:{task.family}", f"condition:{task.condition}", f"world:{task.world}",
+                      *(f"behavior:{b}" for b in behaviors(task))],
                 setup={"now": "2026-01-01 00:00", "task": spec, "content": hashlib.sha256(content.encode()).hexdigest()},
                 input=[[task.prompt]], expected={"changed": {}})
 

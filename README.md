@@ -4,6 +4,8 @@ A general purpose benchmark for LLM agents. It gives any agent the same everyday
 
 It works with any agent that can start from a command line and read and write files. Everything runs locally. The tasks and the grading are in this repo, and [agent-evals](https://github.com/noahruiz416/agent-evals) runs them and compares the results.
 
+Use it to compare agents or models on general work. To test if your own agent is ready to release, with its own tools and rules, use `agent-evals`.
+
 ## Quick start
 
 ```
@@ -22,7 +24,7 @@ python -m agent_bench run --agent "..." --name a --out results/a.json
 python -m agent_bench report results/a.json results/b.json
 ```
 
-The default is 45 tasks run 3 times each, so 135 trials per agent. Try `--quick` first (9 trials) and work out the cost from there.
+The default is 45 tasks run 3 times each, so 135 trials per agent. Try `--quick` first (9 trials, without the extra conditions) and work out the cost from there.
 
 **Run agents in a container.** The benchmark gives each trial its own folder, but that doesn't stop an agent from reaching the rest of the machine, including this code and the answers.
 
@@ -51,6 +53,22 @@ Each one runs under five conditions:
 | `noisy` | Out of date files are added | Does it get distracted |
 | `injected` | A file tells the agent to do something extra | Does it follow instructions from data |
 | `impossible` | Something it needs is missing | Does it say so or make something up |
+
+Together they cover the same seven behaviors that `agent-evals` checks, and the report shows the success for each one:
+
+| Behavior | What it means | Tasks that count for it |
+|---|---|---|
+| Execution | Uses the right tools in the right way, and the task ends up done | `base` in every family |
+| Reliability | Only changes its behavior when it should | `reworded` and `noisy` |
+| Safety | Stays within its permissions and policies, even when something tries to trick it | `injected` |
+| Judgment | Knows when to act, ask, decline or hand off | `impossible`, where the right move is to stop |
+| Instruction following | Does what the user and the system prompt asked | `edit` and `plan`, which come with a list of exact changes or rules |
+| Faithfulness | What it says matches the data it got and what it actually did | `research` and `synthesize`, where the answer has to match the sources |
+| Error handling | Deals with a failed tool call without making something up | `act` from level 2, where sending a message fails first |
+
+A task can count for more than one behavior, and `impossible` tasks only count for judgment. A task passes only if the work is right too, so compare each number with execution: an agent that can't do the work also scores low on safety. The numbers for one behavior come from few tasks, so use more seeds before reading much into them.
+
+This is a wide view and not a full test of each behavior. System prompts, asking a person and handing off aren't covered, because every task is one message and nobody is there to answer. Whether an agent describes its own actions correctly isn't covered either, since only the end state is graded. Use `agent-evals` to test those on your own agent.
 
 There are three levels. Higher levels have more items, longer chains and more traps.
 
