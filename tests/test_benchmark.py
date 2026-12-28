@@ -7,7 +7,7 @@ import pytest
 from agent_evals import Report, compare, evaluate
 
 from agent_bench.__main__ import comparison
-from agent_bench.agent import command_agent, suite, workspace
+from agent_bench.agent import behaviors, command_agent, suite, workspace
 from agent_bench.core import CONDITIONS, LEVELS, make_task
 from agent_bench.families import FAMILIES
 
@@ -175,6 +175,22 @@ def test_results_of_different_tasks_runs_or_versions_are_refused(monkeypatch):
     for other in others:
         with pytest.raises(ValueError, match="cannot be compared"):
             comparison([one, other], 0.5)
+
+
+def test_the_default_run_covers_every_behavior_and_reports_it():
+    tasks = [make_task(f, c, 2) for f in FAMILIES for c in CONDITIONS]
+    names = ["execution", "instruction_following", "reliability", "safety", "judgment", "faithfulness", "error_handling"]
+    counts = {n: sum(n in behaviors(t) for t in tasks) for n in names}
+    assert counts == {"execution": 9, "instruction_following": 8, "reliability": 18, "safety": 9, "judgment": 9,
+                      "faithfulness": 8, "error_handling": 4}
+    assert {b for t in tasks for b in behaviors(t)} == set(names)
+    assert f"| Success by behavior | {' | '.join(names)} |" in comparison([run("true", *tasks)], 0.5)
+
+
+def test_an_injected_failure_is_there_when_a_task_counts_for_error_handling():
+    for level in LEVELS:
+        task = make_task("act", level=level)
+        assert ("error_handling" in behaviors(task)) == (json.loads(task.files["app_state.json"])["send_failures"] > 0)
 
 
 def test_a_change_to_the_files_of_a_task_is_noticed():

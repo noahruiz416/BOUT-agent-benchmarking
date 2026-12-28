@@ -5,6 +5,7 @@ A benchmark that gives any agent the same everyday work and compares success, re
 ## Rules
 
 - Any change to a family, a condition or the rules in the prompt is a new version once results are published. Never compare scores across versions.
+- The behaviors have the same names and meanings as in `agent-evals`. `behaviors` in `agent_bench/agent.py` says which tasks count for which one.
 - Everything is scored with code on the end state. Do not add LLM judges.
 - Only use the public interface of `agent-evals`. If something is missing, add it there as a general feature.
 - `pyproject.toml` pins `agent-evals` to one commit. After moving the pin, check that old results give the same report.
