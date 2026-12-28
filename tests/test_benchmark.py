@@ -133,8 +133,22 @@ def test_costs_and_limits():
     assert len(result["trials"]) == 2 and not result["complete"]
     assert "not ranked" in report([result])
     assert summarize(run("true", "free?", tasks, runs=1, timeout=10))["cost_per_success"] is None
-    with pytest.raises(SystemExit):
-        run("true", "silent", tasks, runs=1, timeout=10, max_cost=2)
+    assert "stopped at the cost limit" in report([result])
+
+
+@pytest.mark.parametrize("usage", ["", '{"cost": null}', '{"cost": "1.0"}', '{"cost": NaN}', '{"cost": -1}', '{"cost": true}'])
+def test_a_missing_cost_stops_the_run_and_keeps_what_was_paid_for(usage, tmp_path):
+    import subprocess, sys
+    count, out = tmp_path / "count", tmp_path / "a.json"
+    agent = (f"echo x >> '{count}'; if [ $(wc -l < '{count}') -lt 3 ]; then echo '{{\"cost\": 0.5}}' > $BENCH_USAGE; "
+             f"else echo '{usage}' > $BENCH_USAGE; fi")
+    done = subprocess.run([sys.executable, "-m", "agent_bench", "run", "--quick", "--runs", "1", "--max-cost", "5",
+                           "--name", "a", "--agent", agent, "--out", str(out)], capture_output=True, text=True)
+    saved = json.loads(out.read_text())
+    assert [r["cost"] for r in saved["trials"]] == [0.5, 0.5, None]
+    assert not saved["complete"] and done.returncode == 2 and "were saved" in done.stdout
+    assert "didn't report its cost, not ranked" in report([saved])
+    assert out.with_suffix(".logs.json").exists()
 
 
 def fake(name, wins, cost=0.1, runs=2):

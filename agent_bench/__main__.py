@@ -60,7 +60,11 @@ def main() -> int:
         args.out.with_suffix(".logs.json").write_text(json.dumps([x for x in logs if x["log"]], indent=2))
         args.out.write_text(json.dumps(result, indent=2))
         print("\n" + report([result]))
-        if any(r["status"] == "error" for r in result["trials"]):
+        missing_cost = args.max_cost is not None and any(
+            r["cost"] is None and r["status"] != "error" for r in result["trials"])
+        if missing_cost:
+            print("--max-cost needs the agent to report its cost in $BENCH_USAGE. The trials so far were saved.")
+        if missing_cost or any(r["status"] == "error" for r in result["trials"]):
             return 2
     return 0
 
