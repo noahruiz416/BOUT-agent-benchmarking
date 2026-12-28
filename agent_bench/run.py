@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import os
 import signal
 import subprocess
@@ -52,23 +53,29 @@ def run_trial(command: str, task: Task, timeout: float) -> dict:
             row.update({k: reported.get(k) for k in ("tokens_in", "tokens_out", "cost")})
         except (OSError, ValueError, AttributeError):
             pass
+        cost = row["cost"]                                  # anything but a real amount is unknown
+        if type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0:
+            row["cost"] = None
         row["log_tail"] = log.read_bytes()[-2000:].decode(errors="replace") if row["status"] != "pass" else ""
     return row
 
 
 def run(command: str, name: str, tasks: Iterable[Task], runs: int = 3, timeout: float = 600,
         max_cost: float | None = None, show=lambda row: None) -> dict:
-    tasks, trials, spent, complete = list(tasks), [], 0.0, True
+    tasks, trials, spent, stopped = list(tasks), [], 0.0, None
     for attempt in range(1, runs + 1):                      # whole suite each time, so a cut-off is spread evenly
         for task in tasks:
             if max_cost is not None and spent >= max_cost:
-                complete = False
+                stopped = "stopped at the cost limit"
+            if stopped:
                 break
             row = {**run_trial(command, task, timeout), "attempt": attempt}
             if max_cost is not None and row["cost"] is None and row["status"] != "error":
-                raise SystemExit("--max-cost needs the agent to report its cost in $BENCH_USAGE")
+                # the limit can't be kept without it, but the trials so far were paid for, so they are kept
+                stopped = f"stopped because {task.id} didn't report its cost"
             spent += row["cost"] or 0
             trials.append(row)
             show(row)
     return {"suite": {"version": VERSION, "tasks": sorted(t.id for t in tasks), "runs": runs}, "agent": name,
-            "date": dt.date.today().isoformat(), "timeout": timeout, "complete": complete, "trials": trials}
+            "date": dt.date.today().isoformat(), "timeout": timeout, "complete": not stopped,
+            "stopped": stopped, "trials": trials}

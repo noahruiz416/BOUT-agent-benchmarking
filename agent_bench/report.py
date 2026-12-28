@@ -60,7 +60,7 @@ def report(results: list[dict], minimum: float = 0.5) -> str:
     for s, r in sorted(pairs, key=lambda p: -p[0]["success"]):
         notes = []
         if not r["complete"]:
-            notes.append("stopped at the cost limit, not ranked")
+            notes.append(f"{r.get('stopped') or 'stopped early'}, not ranked")
         if s["errors"]:
             notes.append(f"{s['errors']} trials didn't start, not ranked")
         if s["success"] < minimum:

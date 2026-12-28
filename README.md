@@ -90,7 +90,7 @@ Have the agent, or a small wrapper around it, write this to the path in `$BENCH_
 {"tokens_in": 12000, "tokens_out": 900, "cost": 0.04}
 ```
 
-`--max-cost 5` then stops the run after about $5. A trial that's already running finishes, and a run that was cut short doesn't get ranked.
+`--max-cost 5` then stops the run after about $5. A trial that's already running finishes. If a trial doesn't report its cost, the run stops there, because the limit can't be kept without it. The trials so far are saved either way, and a run that was cut short doesn't get ranked.
 
 ## Rules for changing it
 
