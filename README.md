@@ -120,3 +120,7 @@ They check that every task can be solved, that doing nothing always fails, and t
 - There's one turn per task. Conversations and memory aren't tested.
 - `code` has five functions and `proofread` has 28 sentences to draw from, so new seeds add less there.
 - Needs macOS or Linux.
+
+## Contributing
+
+See the [contributor guide](CONTRIBUTING.md) for setup, examples and file checks. Follow [the security policy](SECURITY.md) for private reports.

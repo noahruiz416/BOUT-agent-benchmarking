@@ -34,6 +34,8 @@ Two proposals are also waiting for the owner: the 50% success rate that an agent
 
 ## Log
 
+**2026-12-28, Codex, `codex/open-source-readiness`.** Added file checks, credential scanning and a contributor guide to keep trial logs, scratch results and private workspaces out of Git. All 1142 tests passed locally, along with file checks, workflow lint and a simulated credential test. No paid model ran.
+
 **2026-12-28, Claude Code, `claude/lucid-bohr-hkyz7b`.** Moved the benchmark onto `agent-evals` and removed `run.py` and `report.py`. The tasks and the grading did not change. To check this, we ran a simulated agent with a mix of right answers, wrong answers, timeouts and failed starts on the old and the new code, for 540 trials over all levels. Every result, reason, cost and number in the report was the same.
 
 **2026-12-28, Claude Code, `claude/lucid-bohr-hkyz7b`.** Fixed `--max-cost`, which threw away every paid trial if a later one did not report its cost. A cost that is not a real amount, such as text or a negative number, now counts as unknown. The tasks and the scoring did not change. All 1,139 tests passed locally on Python 3.10 and 3.13.
