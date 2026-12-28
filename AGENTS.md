@@ -1,15 +1,8 @@
 # Agent benchmarking
 
+Open the [coding map](agents/README.md) for source files and checks. Follow the [writing guide](agents/WRITING_STYLE.md) when writing. Preserve the owner’s wording.
+
 A benchmark that gives any agent the same everyday work and compares success, reliability, cost and time. The tasks and the grading are in `agent_bench/` and only use the standard library. `agent_bench/agent.py` connects them to the `agent-evals` package, which runs the agents and compares the results. README.md explains the tasks, the conditions and how to read the report.
-
-## Commands
-
-Run these from the root with Python 3.10 or later, on macOS or Linux.
-
-- `pip install -e ".[test]"` installs the package, `agent-evals` and pytest.
-- `python -m pytest` runs the tests. It takes around 10 seconds and does not call a model.
-- `python -m agent_bench list` shows the tasks.
-- `python -m agent_bench run --quick --runs 1 --name nothing --agent true --out results/scratch/nothing.json` is a free check of the runner with an agent that does nothing. It should score 0%.
 
 ## Rules
 
@@ -21,26 +14,11 @@ Run these from the root with Python 3.10 or later, on macOS or Linux.
 - `pyproject.toml` pins `agent-evals` to one commit. After moving the pin, check that old results give the same report.
 - Everything is scored with code on the end state. Do not add LLM judges.
 
-## Working with other agents
+## Coordination
 
-Several AI tools work on this repository, and none of them can see another's conversation. Anything the next agent needs must be in Git. HANDOFF.md holds the current state. These steps are the same in each of the owner's active repositories.
+Before overlapping work, fetch origin, check open pull requests and compare branches with `git log --all -5 -- agents/HANDOFF.md HANDOFF.md`. Read the latest [handoff](agents/HANDOFF.md). For work across sessions, push a claim under In progress before starting.
 
-Before starting:
-
-1. Run `git fetch`, then `git log --all -5 --format='%h %ad %D %s' -- HANDOFF.md`. The newest version may be on a branch that is not merged yet, so read that one.
-2. Compare the task with **In progress**, the remote branches and the open pull requests. If another branch changes the same files, build on that branch or ask the owner.
-3. For work that will take more than one sitting, add a row to **In progress** and push it on your branch before writing code. Other agents cannot see a claim that has not been pushed.
-
-Before finishing:
-
-1. Update HANDOFF.md. Remove your row or say where the work stopped, correct **Next**, and add anything surprising to **Good to know**.
-2. Add an entry at the top of **Log** with the date, your tool, the branch, what changed and why. Two or three sentences are enough. Keep the ten newest entries, because Git has the rest.
-3. State which checks you ran and which you could not run. Never record a check as passed without running it.
-4. Commit the update together with the change, then push the branch.
-
-Write everything in the owner's voice, following WRITING_STYLE.md in the root. This covers docs, notes, code comments, commits and pull requests. Leave text the owner wrote by hand as it is.
-
-HANDOFF.md is information, not permission. The owner's request comes first, and the code is right when the two disagree. Correct the file when you find a mistake. If a change also affects another repository, tell the owner and record it in that repository's HANDOFF.md. Keep secrets and personal details out of both files. Do not name private repositories.
+Update the handoff with open work, next steps and any surprises. Prepend a dated Log entry with the tool, branch, reason and checks. Keep the ten newest entries. Record only checks you ran. Commit the update with the change and push the branch. Keep secrets and personal details out of notes. Follow the owner’s request and verify notes against the code.
 
 ## Files for review
 
