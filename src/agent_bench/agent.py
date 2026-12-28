@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import math
 import os
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -57,8 +59,8 @@ def read_task(state):
 class CommandSession:
     """One attempt in a fresh folder. The folder is not a sandbox, see docs/connecting.md."""
 
-    def __init__(self, env, command: str, timeout: float, logs: list):
-        self.env, self.command, self.timeout, self.logs = env, command, timeout, logs
+    def __init__(self, env, command: str, timeout: float, logs: list, keep: Path | None):
+        self.env, self.command, self.timeout, self.logs, self.keep = env, command, timeout, logs, keep
 
     def send(self, message: str) -> Reply:
         task = make_task(**self.env.tools_for("benchmark")["read_task"]())
@@ -80,6 +82,8 @@ class CommandSession:
                 failed.insert(0, f"agent_exited_with_code_{code}")
             if failed:
                 self.keep_log(task, log)
+                if self.keep:
+                    copy_to_free_folder(folder, self.keep, task.id)
         # what the agent printed stays out of the reply, because replies are saved in the results
         return Reply("finished", data={"failed": failed, "seconds": seconds, "crashed": crashed})
 
@@ -99,6 +103,16 @@ class CommandSession:
 
     def keep_log(self, task: Task, log: Path) -> None:
         self.logs.append({"task": task.id, "log": log.read_bytes()[-2000:].decode(errors="replace")})
+
+
+def copy_to_free_folder(folder: Path, keep: Path, name: str) -> None:
+    """Numbered, so that nothing is replaced. Links are copied as links, since the agent could point one anywhere."""
+    for number in itertools.count(1):
+        try:
+            shutil.copytree(folder, keep / f"{name}-{number}", symlinks=True)
+            return
+        except FileExistsError:
+            continue
 
 
 def run_command(command: str, folder: Path, usage: Path, log: Path, timeout: float) -> int | None:
@@ -127,6 +141,6 @@ def workspace(case, run) -> Result:
     return Result("fail", "; ".join(failed)) if failed else Result("pass")
 
 
-def command_agent(command: str, name: str, timeout: float, logs: list) -> AgentSpec:
-    return AgentSpec(start=lambda env: CommandSession(env, command, timeout, logs), tools=[read_task],
+def command_agent(command: str, name: str, timeout: float, logs: list, keep: Path | None = None) -> AgentSpec:
+    return AgentSpec(start=lambda env: CommandSession(env, command, timeout, logs, keep), tools=[read_task],
                      versions={"agent": name})

@@ -16,6 +16,8 @@ Write a script that reads `TASK.md`, calls your agent and exits. The agent needs
 
 [`examples/langchain_agent.py`](../examples/langchain_agent.py) does all of this for LangChain, including the token counts. To use it for your own agent, replace `create_agent(...)` with yours. Other frameworks work in the same way.
 
+If your agent is part of a product, import it from there, as [`run_desk_helper.py`](../examples/desk_helper/benchmarks/run_desk_helper.py) does. Two things make such a script more useful: an option for each version that you want to compare, and printing every tool call, since the end of what it prints is kept for the trials that fail.
+
 ```bash
 pip install langchain langchain-openai      # or the package of another provider
 agent-bench run --quick --name my-agent --agent "python $PWD/examples/langchain_agent.py openai:MODEL"

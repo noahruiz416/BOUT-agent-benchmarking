@@ -6,7 +6,7 @@ import pytest
 
 from agent_evals import Report, compare, evaluate
 
-from agent_bench.__main__ import comparison
+from agent_bench.__main__ import comparison, failures
 from agent_bench.agent import behaviors, command_agent, suite, workspace
 from agent_bench.core import CONDITIONS, LEVELS, make_task
 from agent_bench.families import FAMILIES
@@ -326,3 +326,20 @@ MODEL = Model()
     assert report.passed, (str(report), logs)
     record = report.cases[0].runs[0].run
     assert (record.total("tokens_in"), record.total("tokens_out"), record.total("cost")) == (40, 8, None)
+
+
+def test_the_files_of_failed_trials_can_be_kept(tmp_path):
+    task, keep = make_task("edit", "base", 1, 1), tmp_path / "trials"
+    evaluate(command_agent("echo hello > left.txt", "x", 60, [], keep), suite([task]), runs=2, checks=[workspace])
+    assert sorted(p.name for p in keep.iterdir()) == [f"{task.id}-1", f"{task.id}-2"]
+    assert (keep / f"{task.id}-1" / "left.txt").read_text() == "hello\n"
+    assert (keep / f"{task.id}-1" / "TASK.md").exists()
+
+
+def test_a_report_can_list_what_went_wrong():
+    task = make_task("edit", "base", 1, 1)
+    report = run("true", task)
+    text = failures([report, report])
+    assert f"  fail  {task.id}  answer_is_valid" in text and "(2):" in text
+    report.cases[0].runs.clear()
+    assert "every trial passed" in failures([report])

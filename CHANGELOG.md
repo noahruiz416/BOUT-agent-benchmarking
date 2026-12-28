@@ -2,6 +2,15 @@
 
 The package and the tasks have separate versions. Results can only be compared if the version of the tasks is the same.
 
+## Unreleased
+
+- Added a [sample product](examples/desk_helper) with an agent that works on files, a `benchmarks/` folder and a notebook.
+- Added [how it fits into your project](README.md#how-it-fits-into-your-project): install it as a command of its own, and keep only a script and the results.
+- Added `agent-bench run --keep FOLDER`, which keeps the files of failed trials.
+- Added `agent-bench report --failures`, which lists why trials failed.
+
+The tasks are the same, so earlier results can still be compared.
+
 ## 1.2.0 (tasks v1)
 
 - Added a LangChain example, for an agent that is a Python function and not a command.

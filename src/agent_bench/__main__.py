@@ -18,11 +18,29 @@ def numbers(text: str) -> list[int]:
     return [int(x) for x in text.split(",")]
 
 
+def names_of(reports: list[Report]) -> list[str]:
+    names = [next((r.run.versions["agent"] for c in report.cases for r in c.runs), "no trials") for report in reports]
+    return [f"{name} ({i})" if names.count(name) > 1 else name for i, name in enumerate(names, 1)]
+
+
 def comparison(reports: list[Report], minimum: float) -> str:
     """The tables. Runs of one world aren't independent, so the 95% CI is a bootstrap that resamples whole worlds."""
-    names = [next((r.run.versions["agent"] for c in report.cases for r in c.runs), "no trials") for report in reports]
-    names = [f"{name} ({i})" if names.count(name) > 1 else name for i, name in enumerate(names, 1)]
-    return compare(reports, names, minimum=minimum, group="world").table()
+    return compare(reports, names_of(reports), minimum=minimum, group="world").table()
+
+
+def trial_line(case, result) -> str:
+    problem = result.first_problem()
+    return f"{result.status:5} {case.name}  {problem[1].reason[:120] if problem else ''}".rstrip()
+
+
+def failures(reports: list[Report]) -> str:
+    """Each trial that did not pass, and why."""
+    lines = []
+    for name, report in zip(names_of(reports), reports):
+        lines += ["", f"{name}:", *(f"  {trial_line(c.case, r)}" for c in report.cases for r in c.runs if r.status != "pass")]
+        if lines[-1] == f"{name}:":
+            lines.append("  every trial passed")
+    return "\n".join(lines)
 
 
 def main() -> int:
@@ -57,10 +75,12 @@ def parse() -> argparse.Namespace:
     go.add_argument("--max-cost", type=float, help="stop after spending this much, in dollars")
     go.add_argument("--parallel", type=int, default=1, help="trials at the same time (default: 1)")
     go.add_argument("--out", type=Path, help="where to save the results (default: results/NAME.json)")
+    go.add_argument("--keep", type=Path, metavar="FOLDER", help="copy the files of each failed trial to this folder")
     go.set_defaults(do=run_command)
     show = commands.add_parser("report", help="compare saved results")
     show.add_argument("results", type=Path, nargs="+")
     show.add_argument("--minimum", type=float, default=0.5, help="success rate needed to be ranked (default: 0.5)")
+    show.add_argument("--failures", action="store_true", help="also list each trial that failed, and why")
     show.set_defaults(do=report_command)
     return parser.parse_args()
 
@@ -88,7 +108,10 @@ def write_command(args: argparse.Namespace) -> int:
 
 
 def report_command(args: argparse.Namespace) -> int:
-    print(comparison([Report.load(p) for p in args.results], args.minimum))
+    reports = [Report.load(p) for p in args.results]
+    print(comparison(reports, args.minimum))
+    if args.failures:
+        print(failures(reports))
     return 0
 
 
@@ -101,13 +124,12 @@ def run_command(args: argparse.Namespace) -> int:
             raise ValueError(f"{args.out} exists already. Use another --name, or replace it with --out {args.out}")
 
     def show_trial(case, result) -> None:
-        problem = result.first_problem()
-        print(f"{result.status:5} {case.name}  {problem[1].reason[:120] if problem else ''}", flush=True)
+        print(trial_line(case, result), flush=True)
 
     print(f"{len(tasks)} tasks, {runs} trial{'s' * (runs != 1)} each: {len(tasks) * runs} trials", flush=True)
     logs: list = []
     # the agent has its own limit, so the one for the kit only catches a trial that can't be cleaned up
-    report = evaluate(command_agent(args.agent, args.name, args.timeout, logs), suite(tasks), runs=runs,
+    report = evaluate(command_agent(args.agent, args.name, args.timeout, logs, args.keep), suite(tasks), runs=runs,
                       timeout=args.timeout + 60, checks=[workspace], max_cost=args.max_cost, parallel=args.parallel,
                       on_run=show_trial)
     report.save(args.out)
@@ -116,6 +138,8 @@ def run_command(args: argparse.Namespace) -> int:
     log_file.write_text(json.dumps(logs, indent=2))
     print("\n" + comparison([report], 0.5))
     print(f"\nSaved in {args.out}. What the agent printed in failed trials is in {log_file}.")
+    if args.keep and args.keep.exists():
+        print(f"The files of the failed trials are in {args.keep}.")
     broke = sum(r.status == "error" for c in report.cases for r in c.runs)
     if broke:
         print(f"\nThe agent could not be tested in {broke} trials. If it did not start, {log_file} says why.", file=sys.stderr)

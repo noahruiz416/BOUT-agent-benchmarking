@@ -22,7 +22,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-langchain = ["langchain>=1"]
+langchain = ["langchain>=1", "langchain-openai>=1"]
+notebooks = ["ipykernel", "nbclient", "nbformat"]
 test = ["pytest"]
 
 [project.scripts]

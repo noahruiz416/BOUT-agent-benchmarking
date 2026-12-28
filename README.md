@@ -21,6 +21,8 @@ Is this the right tool?
 | Which agent or model does better at general work | This benchmark |
 | If your own agent does the right thing with its own tools and data | [agent-evals](https://github.com/noahruiz416/agent-evals), where you write the cases |
 
+**To see it used in a real project**, open the [walkthrough notebook](examples/desk_helper/walkthrough.ipynb). A small product uses the benchmark to find a mistake in its agent, and to decide if a new tool is worth it.
+
 There are no published scores, since version 1 of the tasks has not been run with a real agent yet.
 
 ## What You Need
@@ -60,6 +62,45 @@ pass  calculate-impossible-L2-s1
 ```
 
 After this come the tables, and the results are in `results/scripted.json`.
+
+## How It Fits Into Your Project
+
+**You do not clone this repository into yours, and it is not a dependency of your product.** Install it once as a command, with its own environment:
+
+```bash
+uv tool install git+https://github.com/noahruiz416/agent-benchmarking      # or pipx install
+```
+
+It only ever starts your agent as a command, so the two never share packages. All that goes in your repository is a small folder:
+
+```
+your-repo/
+├── your_product/                    does not know about the benchmark
+└── benchmarks/
+    ├── run_my_agent.py              hands TASK.md to your agent                commit
+    ├── results/NAME.json            to compare with later versions             commit
+    ├── results/NAME.logs.json       what your agent printed                    do not commit
+    └── trials/                      the files of failed trials                 do not commit
+```
+
+Run it from your repository, with the Python that has your product installed:
+
+```bash
+agent-bench run --quick --name new-prompt --out benchmarks/results/new-prompt.json --keep benchmarks/trials \
+    --agent "$PWD/.venv/bin/python $PWD/benchmarks/run_my_agent.py"
+```
+
+An agent that can run commands should do this in [a container](docs/connecting.md#a-container), with both of them installed there.
+
+| Question | Answer |
+| --- | --- |
+| When do I run it? | When you choose between models, prompts or sets of tools. It is too slow and costly for every commit |
+| How do I compare two versions? | Give your script an option for what is different, and run each version with its own `--name` |
+| Do I also need agent-evals? | For your own product, start there. It tests your tools, your data and your rules. This benchmark says how good the agent is at general work with files |
+| What if my agent cannot work with files? | Then this is the wrong tool. A support agent that only calls your API cannot do these tasks |
+| Why keep the results? | A result can be compared with later ones as long as the version of the tasks is the same, so you do not have to pay for the old version again |
+
+[`examples/desk_helper`](examples/desk_helper) is a project that is set up this way. Clone this repository only for its examples, or to work on the benchmark.
 
 ## Run Your Own Agent
 
@@ -180,7 +221,7 @@ There are also three levels. A higher level has more items, longer chains of ste
 | Command | What it does |
 | --- | --- |
 | `agent-bench run --name a --agent "..."` | Runs an agent, and saves the results in `results/a.json` |
-| `agent-bench report results/a.json results/b.json` | Compares saved results |
+| `agent-bench report results/a.json results/b.json` | Compares saved results. With `--failures`, it also lists why trials failed |
 | `agent-bench list` | Lists the tasks |
 | `agent-bench write look/ --levels 1` | Writes the tasks to a folder, so that you can read them |
 
@@ -190,6 +231,7 @@ These options are the most useful:
 - `--seeds 1,2,3` adds more problems, which makes the result more certain.
 - `--runs 5` sets how often each task runs. The default is 3, or 1 with `--quick`.
 - `--parallel 4` runs four trials at the same time.
+- `--keep trials/` keeps the files of each failed trial, so that you can look at what the agent did.
 - `--max-cost 5` stops after around 5 dollars and keeps the trials so far. The agent has to [report its cost](docs/connecting.md#reporting-the-cost).
 
 `run` exits with 0 when every trial finished, whatever the score. It exits with 2 if the run was cut short, or if the agent did not start or crashed every time.
@@ -198,6 +240,7 @@ These options are the most useful:
 
 | Guide | What it covers |
 | --- | --- |
+| [Walkthrough notebook](examples/desk_helper/walkthrough.ipynb) | A sample product, from the first check to a decision |
 | [Worked examples](docs/examples.md) | Why a trial failed, and if a difference is real |
 | [Connecting an agent](docs/connecting.md) | The command, the cost and an example for Claude Code |
 | [Reading a report](docs/reading-reports.md) | Each number, and the results by behavior |
