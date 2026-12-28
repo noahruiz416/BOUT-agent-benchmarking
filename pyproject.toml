@@ -6,7 +6,7 @@ requires-python = ">=3.10"
 license = "MIT"
 dependencies = [
     # the exact commit, so that a change in the kit can't change old results
-    "agent-evals @ git+https://github.com/noahruiz416/agent-evals@4ae7f49b39af004086e4d6908f7c0076ddf6eec3",
+    "agent-evals @ git+https://github.com/noahruiz416/agent-evals@1b68c19ba788986222a94c10dad9021760fca9dd",
 ]
 
 [project.optional-dependencies]

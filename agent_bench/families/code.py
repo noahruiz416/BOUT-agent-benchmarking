@@ -1,4 +1,4 @@
-"""Fix a small module so it matches its spec. Graded with inputs the agent never sees."""
+"""Fix a small module so it matches its spec. Graded with held-out inputs that the agent never sees."""
 
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ def code(rng, level, note="", impossible=False) -> Draft:
             got = json.loads(run.stdout)
         except (subprocess.TimeoutExpired, ValueError):
             return [Check("module_runs", False, "crashed, hung or printed the wrong thing")]
-        want = expected(calls)      # compared out here, so the module can't fake a pass
+        want = expected(calls)      # compared out here, so the module can't tamper with the grader
         bad = {n for (n, _), g, w in zip(calls, got, want) if g != w}
         return [Check(n, n not in bad and len(got) == len(want)) for n in names]
 

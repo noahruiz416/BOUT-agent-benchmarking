@@ -77,7 +77,7 @@ class Task:
             path.write_text(text, encoding="utf-8")
 
     def grade(self, folder: Path) -> list[Check]:
-        """Judge the end state only. How the agent got there doesn't matter."""
+        """Check the end state only, not the trajectory that led to it."""
         impossible = self.condition == "impossible"
         editable = frozenset() if impossible else self.draft.editable
         changed = [n for n, text in self.files.items()
