@@ -17,7 +17,7 @@ def numbers(text: str) -> list[int]:
 
 
 def comparison(reports: list[Report], minimum: float) -> str:
-    """The tables. Runs of one world aren't independent, so the 95% range is worked out from whole worlds."""
+    """The tables. Runs of one world aren't independent, so the 95% CI is a bootstrap that resamples whole worlds."""
     names = [next(r.run.versions["agent"] for c in report.cases for r in c.runs) for report in reports]
     return compare(reports, names, minimum=minimum, group="world").table()
 

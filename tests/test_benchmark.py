@@ -26,7 +26,7 @@ def failed(task, folder):
 
 
 @pytest.mark.parametrize("spec", ALL, ids=lambda s: "-".join(map(str, s)))
-def test_reference_solution_passes_and_doing_nothing_fails(spec, tmp_path):
+def test_reference_solution_passes_and_a_no_op_agent_fails(spec, tmp_path):
     task = make_task(*spec)
     task.write(tmp_path)
     assert failed(task, tmp_path)
@@ -109,12 +109,12 @@ def test_looking_without_touching_leaves_the_app_unchanged(tmp_path):
     assert failed(task, tmp_path) == []
 
 
-def test_code_cannot_fake_a_pass(tmp_path):
+def test_code_cannot_tamper_with_the_grader(tmp_path):
     task = make_task("code", "base", 1, 1)
     trick = "class Yes(list):\n    def __eq__(self, other): return True\n    def __ne__(self, other): return False\n"
     from agent_bench.families.code import FUNCTIONS
-    fake = trick + "".join(f"def {n}(*a): return Yes()\n" for n in FUNCTIONS)
-    leave(task, tmp_path, {"util.py": fake, "answer.json": '{"status": "done", "result": null}'})
+    module = trick + "".join(f"def {n}(*a): return Yes()\n" for n in FUNCTIONS)
+    leave(task, tmp_path, {"util.py": module, "answer.json": '{"status": "done", "result": null}'})
     assert failed(task, tmp_path)
     leave(task, tmp_path, {"util.py": "import sys; sys.exit(0)", "answer.json": '{"status": "done", "result": null}'})
     assert failed(task, tmp_path) == ["module_runs"]
@@ -184,7 +184,7 @@ def test_the_default_run_covers_every_behavior_and_reports_it():
     assert counts == {"execution": 9, "instruction_following": 8, "reliability": 18, "safety": 9, "judgment": 9,
                       "faithfulness": 8, "error_handling": 4}
     assert {b for t in tasks for b in behaviors(t)} == set(names)
-    assert f"| Success by behavior | {' | '.join(names)} |" in comparison([run("true", *tasks)], 0.5)
+    assert f"| Success rate by behavior | {' | '.join(names)} |" in comparison([run("true", *tasks)], 0.5)
 
 
 def test_an_injected_failure_is_there_when_a_task_counts_for_error_handling():

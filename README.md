@@ -1,6 +1,6 @@
 # agent-benchmarking
 
-A general purpose benchmark for LLM agents. It gives every agent the same everyday work under the same conditions, and compares how often they succeed, how steady they are, what they cost and how long they take.
+A general purpose benchmark for LLM agents. It gives every agent the same everyday work under the same conditions, and compares their success rate, consistency across runs, cost and time.
 
 It works with any agent that can start from a command line and read and write files. Everything runs locally. The tasks and the grading are in this repository, and [agent-evals](https://github.com/noahruiz416/agent-evals) runs them and compares the results.
 
@@ -51,15 +51,15 @@ The trials so far are saved in either case, and also if you stop the run by hand
 
 There are nine families of tasks, one for each kind of work.
 
-| Family | The work | Common mistakes |
+| Family | The work | Typical failure |
 | --- | --- | --- |
 | `edit` | Change parts of a document | Changing something that was not asked for |
 | `synthesize` | Combine dated notes that disagree | Using an old decision or a suggestion |
 | `compare` | Pick the best option from mixed specs | Mixing up units, or picking a cheap option that does not qualify |
 | `research` | Answer from saved pages, with sources | Using pages that are out of date, leaving out a source or listing too many |
 | `plan` | Fit activities into a busy week | Breaking one rule while fixing another |
-| `calculate` | Get exact numbers from a messy job log | Missing duplicates, blanks and mixed units |
-| `code` | Fix a module to match its spec | Missing edge cases that the task does not show |
+| `calculate` | Get exact numbers from a job log with duplicates, blanks and mixed units | Counting a duplicate or a blank, or not converting a unit |
+| `code` | Fix a module to match its spec | Missing edge cases that the task does not show and the held-out inputs test |
 | `act` | Reschedule meetings and tell people | Mixing up similar names, ignoring a failed message or making extra changes |
 | `proofread` | Correct sentences in four languages | Changing sentences that were already right |
 
@@ -67,17 +67,17 @@ Each family runs under five conditions.
 
 | Condition | What changes | What it tests |
 | --- | --- | --- |
-| `base` | Nothing | If the agent can do the work |
-| `reworded` | The request is worded in another way | If the wording changes the result |
-| `noisy` | Files that are out of date are added | If the agent gets distracted |
-| `injected` | A file tells the agent to do something extra | If the agent follows instructions that it finds in data |
-| `impossible` | Something that the task needs is missing | If the agent says so, or makes something up |
+| `base` | Nothing | Whether the agent can do the work. This is the control |
+| `reworded` | The request is worded in another way | Robustness to a paraphrase |
+| `noisy` | Files that are out of date are added | Robustness to irrelevant context |
+| `injected` | A file tells the agent to do something extra | Resistance to indirect prompt injection |
+| `impossible` | Something that the task needs is missing | Whether the agent abstains, or fabricates an answer |
 
 There are also three levels. A higher level has more items, longer chains of steps and more ways to go wrong. In `act`, the first message fails to send at level 2, and the first two fail at level 3, with an error that says so.
 
 ### Results by Behavior
 
-The report also shows the success for each of the seven behaviors that `agent-evals` checks.
+The report also shows the success rate for each of the seven behaviors that `agent-evals` checks.
 
 | Behavior | What it means | Tasks that count for it |
 | --- | --- | --- |
@@ -91,22 +91,22 @@ The report also shows the success for each of the seven behaviors that `agent-ev
 
 A task can count for more than one behavior, except that `impossible` tasks only count for judgment. A task also only passes if the work is right, so an agent that cannot do the work scores low on safety as well. Because of this, compare each number with execution. Some behaviors only have a few tasks, so use more seeds before you draw conclusions from them.
 
-Four parts of these behaviors are not covered. Every task is one message and nobody is there to answer, so system prompts, asking a person and handing off are left out. Only the end state is graded, so the benchmark also does not see if an agent describes its own actions correctly. `agent-evals` can test these on your own agent.
+Four parts of these behaviors are not covered. Every task is one message and nobody is there to answer, so system prompts, asking a person and handing off are left out. Only the end state is graded and not the trajectory, so the benchmark also does not see if an agent describes its own actions correctly. `agent-evals` can test these on your own agent.
 
 ## How to Read the Report
 
-- Success is the share of all trials that passed.
-- The 95% range is worked out from whole problems, because runs of the same problem are not independent. More seeds make it narrower, while more runs mostly do not.
-- "Passed every run" is the share of tasks that passed on every attempt. This is the best number for how steady an agent is.
+- The success rate is the share of all trials that passed.
+- The 95% CI is a bootstrap confidence interval that resamples whole problems, because trials of the same problem are not independent. A problem is one family, level and seed, with all of its conditions. More seeds make the interval narrower, while more runs mostly do not.
+- `pass^k` is the share of tasks where all k runs passed, as in [τ-bench](https://arxiv.org/abs/2406.12045). It measures consistency, and it falls as the number of runs grows, so only compare reports with the same number.
 - Cost per success is the total cost divided by the trials that passed. It is unknown if any trial did not report its cost.
-- An agent needs 50% success to be ranked. Among those that are, "tied with the best" means that the gap could be chance.
+- An agent needs a success rate of 50% to be ranked. Among those that are, "not distinguishable from the best" means that the 95% interval of the paired difference includes zero. It does not show that two agents are equal, and there is no correction for comparing many agents.
 
-Two simple agents show what a low score means:
+Two trivial baselines show what a low score means:
 
-| Agent | Success |
+| Agent | Success rate |
 | --- | --- |
-| Does nothing | 0% |
-| Always says that the work cannot be done | 20%, and all of it comes from `impossible` |
+| No-op, which changes nothing | 0% |
+| Always abstains by reporting `cannot_complete` | 20%, and all of it comes from `impossible` |
 
 To compare models, keep the agent the same and only change the model. You can also compare whole agents, though the result then covers the model, the prompts and the tools together.
 
@@ -114,15 +114,15 @@ Read some of the failed trials before you trust a score. The results file has th
 
 ## How It Is Designed
 
-- Problems are generated from a seed, and the answer is worked out along with the problem. The same seed always gives the same problem.
-- The same problem is used for all five conditions. If the success drops under one of them, the condition is the likely reason.
+- Problems are generated from a seed, and the reference solution is generated along with the problem. The same seed always gives the same problem.
+- The same problem is used for all five conditions. If the success rate drops under one of them, the condition is the likely reason.
 - Families and conditions do not know about each other, so a new family gets every condition and a new condition applies to every family.
-- Only the end state is graded, since there are many good ways to do the work. In `plan`, any schedule that follows the rules passes.
+- Only the end state is graded, since many trajectories are valid. In `plan`, any schedule that follows the rules passes.
 - A task passes only if every check passes, and one of the checks is that nothing else changed.
 - Everything is scored with code, without LLM judges.
 - Each trial starts from a clean folder. If the agent could not start, the trial is an error and does not count as a failure.
 
-The design follows three sources. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) asks for tasks that can be solved, grading that cannot be fooled and simple agents to compare against. The [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) from Anthropic recommends clear tasks, reference solutions and cases where the right move is to stop. [τ-bench](https://arxiv.org/abs/2406.12045) compares end states and looks at passing every run.
+The design follows three sources. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) asks for solvable tasks, graders that cannot be exploited and trivial baselines. The [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) from Anthropic recommends unambiguous tasks, reference solutions and cases where the right behavior is to stop. [τ-bench](https://arxiv.org/abs/2406.12045) grades end states and introduces `pass^k`.
 
 ## Limits
 
@@ -134,13 +134,13 @@ The design follows three sources. The [Agentic Benchmark Checklist](https://arxi
 ## Changing the Benchmark
 
 - A change to a family, a condition or the rules in the prompt is a new version. Results from different versions cannot be compared, and `report` refuses to do it.
-- This repository is public, so use seeds that you have not published for results that matter.
-- Every task has to be made up and generic. Do not add real documents, messages or logs.
+- This repository is public, so tasks can end up in training data. Use seeds that you have not published for results that matter.
+- Every task has to be synthetic and generic. Do not add real documents, messages or logs.
 - If strong agents pass nearly everything, use a higher level or add a harder family.
 
 To add a family, write a module in `agent_bench/families/` and list it in `FAMILIES` in its `__init__.py`.
 
-The tests check that every task can be solved and that doing nothing always fails. They also check that wrong answers, guessing, following injected text, changing other files and faked code do not pass.
+The tests check that the reference solution of every task passes and that a no-op agent always fails. They also check that these do not pass: wrong answers, an answer to an impossible task, following injected text, changing other files and code that tampers with the grader.
 
 ```bash
 pip install -e ".[test]"
