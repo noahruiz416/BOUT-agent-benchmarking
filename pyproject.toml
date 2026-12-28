@@ -1,23 +1,51 @@
 [project]
 name = "agent-bench"
-version = "1.0.0"
-description = "General purpose benchmark for LLM agents"
+dynamic = ["version"]
+description = "Compare AI agents on the same everyday work"
+readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+authors = [{ name = "Noah Ruiz" }]
+keywords = ["agents", "ai", "benchmark", "evaluation", "llm"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
 dependencies = [
     # the exact commit, so that a change in the kit can't change old results
-    "agent-evals @ git+https://github.com/noahruiz416/agent-evals@1b68c19ba788986222a94c10dad9021760fca9dd",
+    "agent-evals @ git+https://github.com/noahruiz416/agent-evals@a63441c2fa726fcc5ee7676d46d526d1436249b2",
 ]
 
 [project.optional-dependencies]
 test = ["pytest"]
 
+[project.scripts]
+agent-bench = "agent_bench.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/noahruiz416/agent-benchmarking"
+Documentation = "https://github.com/noahruiz416/agent-benchmarking/tree/main/docs"
+Changelog = "https://github.com/noahruiz416/agent-benchmarking/blob/main/CHANGELOG.md"
+Issues = "https://github.com/noahruiz416/agent-benchmarking/issues"
+
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-packages = ["agent_bench", "agent_bench.families"]
+[tool.setuptools.dynamic]
+version = { attr = "agent_bench.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+agent_bench = ["py.typed"]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
