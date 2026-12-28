@@ -34,6 +34,10 @@ Two proposals are also waiting for the owner: the 50% success rate that an agent
 
 ## Log
 
+**2026-12-28, Codex, `codex/refactor`.** Separated the calendar simulation and grader from the family registry. All 1,142 tests passed. Prompts, inputs, solutions and editable files matched the original for 405 generated tasks.
+
+**2026-12-28, Codex, `codex/organize-docs`.** Moved the contributor guide and security policy into `.github/` to keep the root clear. Checked links and staged files.
+
 **2026-12-28, Codex, `codex/agent-map`.** Grouped the handoff, writing guide and coding map in `agents/` so each task can start with the relevant files. Checked local links and staged files.
 
 **2026-12-28, Codex, `codex/open-source-readiness`.** Added file checks, credential scanning and a contributor guide to keep trial logs, scratch results and private workspaces out of Git. All 1142 tests passed locally, along with file checks, workflow lint and a simulated credential test. No paid model ran.

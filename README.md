@@ -123,4 +123,4 @@ They check that every task can be solved, that doing nothing always fails, and t
 
 ## Contributing
 
-See the [contributor guide](CONTRIBUTING.md) for setup, examples and file checks. Follow [the security policy](SECURITY.md) for private reports.
+See the [contributor guide](.github/CONTRIBUTING.md) for setup, examples and file checks. Follow [the security policy](.github/SECURITY.md) for private reports.
