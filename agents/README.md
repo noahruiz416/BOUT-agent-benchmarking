@@ -5,6 +5,7 @@ Read the [repository rules](../AGENTS.md), then choose the row for your change. 
 | Task | Start here |
 | --- | --- |
 | Task families | [`agent_bench/families.py`](../agent_bench/families.py), [`agent_bench/code_family.py`](../agent_bench/code_family.py) |
+| Calendar tasks and shared data | [`agent_bench/calendar_family.py`](../agent_bench/calendar_family.py), [`agent_bench/fixtures.py`](../agent_bench/fixtures.py) |
 | Scoring and trial setup | [`agent_bench/core.py`](../agent_bench/core.py) |
 | Runner integration | [`agent_bench/agent.py`](../agent_bench/agent.py), [`pyproject.toml`](../pyproject.toml) |
 | Regression tests | [`tests`](../tests) |
