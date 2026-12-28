@@ -1,5 +1,7 @@
 ## What changed and why
 
+<!-- Check the base and full diff. Link any issue or parent pull request and explain the merge order. -->
+
 ## Verification
 
 List the commands and results, including checks you skipped. Which benchmark version did you test, and did you remove raw agent output and private seeds?
