@@ -26,7 +26,7 @@ Two proposals are also waiting for the owner: the 50% success rate that an agent
 
 ## Good to know
 
-- The owner chose this benchmark over the smaller one in `bench.py` on `develop` on 2026-12-28. Start from this branch until it is merged into `main`, and do not build on or merge `develop`. That branch is still there, and only the owner decides if it is deleted.
+- The owner chose this benchmark over the smaller one in `bench.py` on `develop` on 2026-12-28. Start from `main`, and do not build on or merge `develop`. That branch is still there, and only the owner decides if it is deleted.
 - `code` has five functions and `proofread` has 28 sentences to draw from, so new seeds add less there.
 - An agent that always says that the work cannot be done scores 20%, and all of it comes from `impossible`.
 - With `--max-cost`, the run stops after a trial that does not report a usable cost, since the limit cannot be kept without it. The trials so far are saved, the run is not ranked and the exit code is 2. A wrapper should write its usage as it goes, so that a timeout does not cause this.
