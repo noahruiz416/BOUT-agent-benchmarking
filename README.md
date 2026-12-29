@@ -1,11 +1,13 @@
-# agent-benchmarking
+# BOUT: agent-benchmarking
 
 [![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-59636e)](CHANGELOG.md)
 [![Tasks v2](https://img.shields.io/badge/tasks-v2-59636e)](CHANGELOG.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6d28d9)](LICENSE)
 
-agent-benchmarking is a command line tool for comparing AI agents. It runs each agent on the same predetermined set of everyday office tasks. For example, an agent edits a document, plans a week or corrects a small Python module. Then the tool automatically grades the files that the agent wrote.
+BOUT (Benchmark Of Unified Tasks) is a command line tool for comparing AI agents. The name of the command is `agent-bench`.
+
+BOUT runs each agent on the same predetermined set of everyday office tasks. For example, an agent edits a document, plans a week or corrects a small Python module. Then the tool automatically grades the files that the agent wrote.
 
 The tool is for developers who must choose between models, prompts or agents.
 
@@ -13,7 +15,7 @@ The benchmark has nine kinds of work and five conditions, which gives 45 tasks. 
 
 ![A grid of nine kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
-The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/agent-evals/blob/main/docs/approach.md), which is to choose a model or an agent. It only measures general work with files. Next, use [agent-evals](https://github.com/noahruiz416/agent-evals) to test if your agent shows the correct behaviors with its own tools and data. This project is built on agent-evals.
+The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/agent-evals/blob/main/docs/approach.md), which is to choose a model or an agent. It only measures general work with files. Next, use [SPAR](https://github.com/noahruiz416/agent-evals) (`agent-evals`) to test if your agent shows the correct behaviors with its own tools and data. BOUT is built on SPAR.
 
 > [!NOTE]
 > There are no published scores yet. Only one small open model (Qwen3 4B) did the nine easy tasks of the quick run, and it did not pass any of them. The [sample project](examples/desk_helper/walkthrough.ipynb) shows these results.
