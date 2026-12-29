@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Callable
 
@@ -37,7 +38,11 @@ def continue_from(report: Report, trials: Trials, log_file: Path) -> None:
     for task, used in finished.items():
         trials.numbers[task] = iter([n for n in range(1, (report.runs or 0) + 1) if n not in used])
     if log_file.is_file():
-        logs = json.loads(log_file.read_text(encoding="utf-8"))
+        try:
+            logs = json.loads(log_file.read_text(encoding="utf-8"))
+        except ValueError:          # such as after a full disk. The results do not need the logs
+            print(f"warning: {log_file} is damaged, so the logs of the earlier trials are lost", file=sys.stderr)
+            return
         trials.logs += [log for log in logs if log["trial"] in finished.get(log["task"], ())]
 
 

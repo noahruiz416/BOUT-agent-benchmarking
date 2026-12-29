@@ -9,9 +9,9 @@ import re
 import shutil
 import signal
 import sys
-from contextlib import contextmanager
+import time
 from pathlib import Path
-from typing import Iterator
+from typing import Callable
 
 from agent_evals import Report, compare, evaluate
 
@@ -22,6 +22,7 @@ from .families import FAMILIES
 from .resume import continue_from, data_of, finish, load_unfinished, missing, number_of
 
 LOGS = ".logs.json"     # Git ignores files with this ending
+REPEATS = 5             # seconds in which another signal is a repeat of the first one
 
 
 def words(text: str) -> list[str]:
@@ -29,10 +30,9 @@ def words(text: str) -> list[str]:
 
 
 def numbers(text: str) -> list[int]:
-    try:
-        return [int(w) for w in words(text)]
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"{text!r} should be whole numbers with commas between them, such as 1,2") from None
+    if not all(w.isdecimal() for w in words(text)):     # a folder name such as edit-base-L1-s1 has no place for a minus
+        raise argparse.ArgumentTypeError(f"{text!r} should be whole numbers of 0 or more with commas between them, such as 1,2")
+    return [int(w) for w in words(text)]
 
 
 def count(number: int, what: str) -> str:
@@ -68,6 +68,8 @@ def failures(reports: list[Report]) -> str:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")   # a reason can have any character, also one that a terminal cannot show
     args = build_parser().parse_args()
     try:
         return args.do(args)
@@ -107,7 +109,7 @@ def build_parser() -> argparse.ArgumentParser:
     check.set_defaults(do=grade_command)
     show = commands.add_parser("report", help="compare saved results")
     show.add_argument("results", type=Path, nargs="+")
-    show.add_argument("--minimum", type=float, default=0.5, help="success rate needed to be ranked (default: 0.5)")
+    show.add_argument("--minimum", type=float, default=0.5, help="success rate needed to be ranked, from 0 to 1 (default: 0.5)")
     show.add_argument("--failures", action="store_true", help="also list each trial that failed, and why")
     show.set_defaults(do=report_command)
     return parser
@@ -150,12 +152,19 @@ def grade_command(args: argparse.Namespace) -> int:
 
 
 def report_command(args: argparse.Namespace) -> int:
+    if not 0 <= args.minimum <= 1:
+        raise ValueError(f"--minimum must be from 0 to 1, such as 0.8 for 80%, and not {args.minimum:g}")
     for path in args.results:
         if path.name.endswith(LOGS):
-            raise ValueError(f"{path} has what the agent printed. The results are in {path.name.removesuffix(LOGS)}.json")
+            name = path.name.removesuffix(LOGS)     # --out can have a name without .json
+            name += "" if path.with_name(name).is_file() else ".json"
+            raise ValueError(f"{path} has what the agent printed. The results are in {name}")
         if not path.is_file():
             raise ValueError(f"there is no file {path}. A run saves its results in results/NAME.json, or where --out says")
     reports = [Report.load(p) for p in args.results]
+    for path, report in zip(args.results, reports):
+        if not all(any(tag.startswith("world:") for tag in c.case.tags) for c in report.cases):
+            raise ValueError(f"{path} is not from agent-bench run. For other results of agent-evals, use agent-evals compare")
     print(comparison(reports, args.minimum))
     if args.failures:
         print("\n" + failures(reports))
@@ -171,7 +180,7 @@ def run_command(args: argparse.Namespace) -> int:
         raise ValueError(f"--{'timeout' if args.timeout <= 0 else 'max-cost'} must be more than 0")
     name = re.sub(r"[^\w.-]+", "-", args.name)
     out = place_for_results(args.out, name, args.resume)
-    log_file = out.with_suffix(LOGS)
+    log_file = out.with_name(out.name.removesuffix(".json") + LOGS)
     trials = Trials(args.agent, args.timeout, keep=args.keep / name if args.keep else None)
 
     plan, left = f"{count(len(tasks), 'task')}, {count(runs, 'trial')} each", len(tasks) * runs
@@ -192,9 +201,11 @@ def run_command(args: argparse.Namespace) -> int:
         return evaluate(trials.agent(args.name), suite(tasks), runs=runs, timeout=args.timeout + 60, checks=[workspace],
                         max_cost=max_cost, parallel=args.parallel, on_run=progress)
 
-    with stopping_cleanly():
+    trials_are_over = stop_cleanly_on_signals()
+    try:
         report = finish(earlier, tasks, args.max_cost, go) if args.resume else go(tasks, runs, args.max_cost)
-    if report.stopped:
+        trials_are_over()
+    finally:
         trials.stop()
     report.save(out)
     # what the agent printed can have names and paths from this machine, so it stays out of the results
@@ -236,18 +247,28 @@ class Progress:
             os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
 
 
-@contextmanager
-def stopping_cleanly() -> Iterator[None]:
-    """Stopping a container or closing the terminal works like ctrl-c, which saves the trials so far."""
-    before = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
-    for number, handler in before.items():
-        if handler != signal.SIG_IGN:           # nohup ignores it on purpose
-            signal.signal(number, signal.default_int_handler)
-    try:
-        yield
-    finally:
-        for number, handler in before.items():
-            signal.signal(number, handler)
+def stop_cleanly_on_signals() -> Callable[[], None]:
+    """Stopping a container or closing the terminal works like ctrl-c, which saves the trials so far.
+
+    A terminal that closes sends more than one signal, and a second one would end the save. So the signals of the next
+    few seconds do nothing. After this time, ctrl-c works again, for a save that hangs. The function that this returns
+    starts the same time without a signal. Call it when the trials are over.
+    """
+    quiet_until = 0.0
+
+    def be_quiet() -> None:
+        nonlocal quiet_until
+        quiet_until = time.monotonic() + REPEATS
+
+    def stop(number, frame) -> None:
+        if time.monotonic() >= quiet_until:
+            be_quiet()
+            raise KeyboardInterrupt
+
+    for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(number) != signal.SIG_IGN:      # nohup ignores it on purpose
+            signal.signal(number, stop)
+    return be_quiet
 
 
 def place_for_results(out: Path | None, name: str, resume: bool = False) -> Path:
@@ -255,6 +276,8 @@ def place_for_results(out: Path | None, name: str, resume: bool = False) -> Path
     path = out or Path("results", f"{name}.json")
     if path.is_dir():
         raise ValueError(f"{path} is a folder, and --out needs a file, such as {path / name}.json")
+    if path.name.endswith(LOGS):
+        raise ValueError(f"{path} has the ending of a log file, so use another name for --out, such as {name}.json")
     if path.exists() and not out and not resume:
         raise ValueError(f"{path} exists already. Use another --name, go on with --resume, or replace it with --out {path}")
     path.parent.mkdir(parents=True, exist_ok=True)

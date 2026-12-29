@@ -7,11 +7,12 @@ import json
 import math
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from itertools import count
 from pathlib import Path
@@ -20,7 +21,7 @@ from typing import Iterable, Iterator
 from agent_evals import AgentSpec, Case, KitError, Reply, Result, Suite, mock_tool
 
 from . import VERSION
-from .core import Task, make_task
+from .core import Task, kill, make_task
 
 NOT_STARTED = "agent_did_not_start"
 
@@ -71,6 +72,7 @@ class Trials:
     numbers: dict[str, Iterator[int]] = field(default_factory=dict) # the trial numbers that are still free, by task
     running: set[subprocess.Popen] = field(default_factory=set)
     stopped: bool = False
+    starting: threading.Lock = field(default_factory=threading.Lock)    # held while an agent starts
 
     def agent(self, name: str) -> AgentSpec:
         return AgentSpec(start=lambda env: CommandSession(env, self), tools=[read_task], versions={"agent": name})
@@ -78,8 +80,9 @@ class Trials:
     def stop(self) -> None:
         """Without this, agents that are still at work after ctrl-c would go on and cost money."""
         self.stopped = True
-        for process in list(self.running):
-            kill(process)
+        with self.starting:                                     # an agent that starts right now must also be in the list
+            for process in list(self.running):
+                kill(process)
 
 
 class CommandSession:
@@ -89,10 +92,18 @@ class CommandSession:
         self.env, self.trials = env, trials
 
     def send(self, message: str) -> Reply:
+        try:
+            return self.trial()
+        except PermissionError:                                 # the agent took away the access to its own folder
+            raise
+        except OSError as error:                                # such as a full disk
+            raise KitError(f"this machine could not do the trial: {error}") from error
+
+    def trial(self) -> Reply:
         task = make_task(**self.env.tools_for("benchmark")["read_task"]())
         trial = next(self.trials.numbers.setdefault(task.id, count(1)))
-        with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as side:
-            folder, usage, log = Path(work), Path(side, "usage.json"), Path(side, "log.txt")
+        with temporary_folder() as folder, temporary_folder() as side:
+            usage, log = side / "usage.json", side / "log.txt"
             task.write(folder)
             started = time.monotonic()
             code = run_in_shell(self.trials, folder, usage, log)
@@ -100,7 +111,7 @@ class CommandSession:
                 raise KitError("the run was stopped")
             seconds = round(time.monotonic() - started, 2)
             self.report_usage(usage)
-            answered = (folder / "answer.json").exists()
+            answered = os.path.exists(folder / "answer.json")        # Path.exists() can raise an error for a strange link
             if code in (126, 127) and not answered:             # the shell could not start the agent
                 self.keep_log(task, trial, log)
                 raise KitError(NOT_STARTED)
@@ -121,15 +132,31 @@ class CommandSession:
         try:
             reported = json.loads(usage.read_text())
             amounts = {k: reported.get(k) for k in ("tokens_in", "tokens_out", "cost")}
-        except (OSError, ValueError, AttributeError):
+            for name, value in amounts.items():                 # anything but a real amount is unknown
+                if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                    amounts[name] = None
+        except (OSError, ValueError, AttributeError, RecursionError, OverflowError):
             return
-        for name, value in amounts.items():                     # anything but a real amount is unknown
-            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
-                amounts[name] = None
         self.env.model_call("agent", "all calls", **amounts)
 
     def keep_log(self, task: Task, trial: int, log: Path) -> None:
-        self.trials.logs.append({"task": task.id, "trial": trial, "log": log.read_bytes()[-2000:].decode(errors="replace")})
+        try:
+            said = log.read_bytes()[-2000:].decode(errors="replace")
+        except OSError:                                         # the agent can delete it
+            said = ""
+        self.trials.logs.append({"task": task.id, "trial": trial, "log": said})
+
+
+@contextmanager
+def temporary_folder() -> Iterator[Path]:
+    """A process that the agent left behind can still write files, and a container can leave files of another user. The
+    folder then stays, because this must not change the result."""
+    folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    try:
+        yield Path(folder.name)
+    finally:
+        with suppress(OSError, RecursionError):     # Python 3.10 and 3.11 do not ignore every error
+            folder.cleanup()
 
 
 def keep_files(folder: Path, place: Path) -> None:
@@ -143,25 +170,20 @@ def keep_files(folder: Path, place: Path) -> None:
 def run_in_shell(trials: Trials, folder: Path, usage: Path, log: Path) -> int | None:
     """The exit code, or None if it ran out of time."""
     with log.open("wb") as out:
-        process = subprocess.Popen(trials.command, shell=True, cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=out,
-                                   start_new_session=True, env={**os.environ, "BENCH_USAGE": str(usage)})
-        trials.running.add(process)
+        with trials.starting:
+            if trials.stopped:
+                raise KitError("the run was stopped")
+            process = subprocess.Popen(trials.command, shell=True, cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+                                       start_new_session=True, env={**os.environ, "BENCH_USAGE": str(usage)})
+            trials.running.add(process)
         try:
-            return process.wait(0 if trials.stopped else trials.timeout)
+            return process.wait(trials.timeout)
         except subprocess.TimeoutExpired:
             return None
         finally:
-            kill(process)                                       # nothing keeps running after a trial
+            kill(process)                                       # what the agent started must not go on after a trial
             process.wait()
             trials.running.discard(process)
-
-
-def kill(process: subprocess.Popen) -> None:
-    """The agent and everything that it started."""
-    try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):               # it is gone. macOS says so with the second one
-        pass
 
 
 def workspace(case, run) -> Result:

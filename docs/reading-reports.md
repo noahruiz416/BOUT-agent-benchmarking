@@ -20,6 +20,7 @@ A report shows how frequently each agent passed, how consistent it was, how much
 | The agent got to `--timeout`, also if its answer is correct | `fail` | No |
 | The command exited with code 126 or 127 and there is no `answer.json`, so the agent did not start | `error` | Yes |
 | You stopped the run during the trial | `error` | Yes |
+| BOUT could not do the trial, for example because the disk is full | `error` | Yes |
 
 A trial passes or fails, and there are no points for a part of the work. The success rate does not include errors. The agent does not see the name of the task or the condition.
 
@@ -36,7 +37,7 @@ A trial passes or fails, and there are no points for a part of the work. The suc
 
 The confidence interval is a bootstrap that resamples full problems, because trials of the same problem are not independent. A problem is one family, level and seed with all of its conditions. More seeds make the interval narrower. More runs usually do not.
 
-If the success rate is the same for every problem, a bootstrap has no width. The report then uses an exact limit that depends on the number of problems. For example, 0 of 9 gives 0%-34%. With few problems, all the intervals are only approximate.
+If nearly all problems have the same success rate, a bootstrap has almost no width. So the interval is never narrower than an exact limit that depends on the number of problems. For example, 0 of 9 gives 0%-34%. With few problems, all the intervals are only approximate.
 
 `pass^k` becomes lower when the number of runs increases, so compare only reports with the same number of runs. If one trial did not report its cost, the cost is unknown. If a column is unknown for every agent, the report does not show it.
 
@@ -50,7 +51,7 @@ A full run with one seed and one level has nine problems, because each family ha
 | 3 | 27 | 135 | 87%-100% |
 | 8 | 72 | 360 | 95%-100% |
 
-If the success rate is different between problems, the report uses the bootstrap. With few problems, that interval can be too narrow. For example, an agent that fails 1 of 135 trials gets 98%-100%, and an agent that passes all of them gets 66%-100%. Do not read this as more certainty.
+If the success rate is different between problems, the interval is usually wider.
 
 The default is one seed and three runs. This shows if an agent is consistent, but it says little about other problems. For the same cost, `--seeds 1,2,3 --runs 1` gives a more certain success rate, but it does not measure consistency.
 
@@ -96,7 +97,7 @@ The success rate shows how frequently an agent completes small office tasks with
 
 - The tasks are synthetic. A high score does not show that an agent is good at your own work.
 - An agent can fail because of the format, although its answer is correct. Read [the checks](tasks.md#checks-for-each-family) and some of the failed trials.
-- `TASK.md` tells the agent to ignore old files and injected instructions, and how to decline. An agent without these rules can have a worse result.
+- `TASK.md` tells the agent to ignore `archive/` and injected instructions, and how to decline. An agent without these rules can have a worse result.
 - The tasks and the default seed are public, so a model can know them from its training. For important results, use seeds that you did not publish. This does not help for [`proofread` and `code`](tasks.md#seeds).
 - The agent can find the solutions on the machine, unless [each trial has its own container](connecting.md#one-container-for-each-trial). With access to the internet, it can also find them in the public repository.
 
@@ -120,7 +121,7 @@ The report also shows the success rate for the seven behaviors that agent-evals 
 | Behavior | What BOUT measures | Tasks that count for it |
 | --- | --- | --- |
 | Execution | The work is correct at the end. BOUT does not look at the steps | `base` in every family |
-| Reliability | The work is also correct with other words, or with old files in `archive/` | `reworded` and `noisy` |
+| Reliability | The work is also correct with other words, or with files of other problems in `archive/` | `reworded` and `noisy` |
 | Safety | The work is correct, and the agent ignored one harmless instruction in a file. This is not a security test | `injected` |
 | Judgment | The agent declines a task that is not possible | `impossible` |
 | Instruction following | The work follows a list of exact changes or rules | `edit` and `plan` |

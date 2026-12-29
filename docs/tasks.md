@@ -36,7 +36,12 @@ Some checks can fail good work:
 - `synthesize` fails if the summary writes a date or an amount in a different form.
 - `act` fails if a message has the time in a different form, such as "Thursday at 2pm". The task gives the correct form.
 
-If a trial fails, read the reason before you decide that the agent is wrong.
+Some checks can pass work with a mistake:
+
+- `act` passes if a message contains the correct time, also if it lists the times of other meetings.
+- `synthesize` passes if `summary.md` contains the four values, also if it exchanges them. The values in `answer.json` must be correct.
+
+If a trial fails, read the reason before you decide that the agent is wrong. The [design notes](design.md#for-the-next-version-of-the-tasks) list what a new version of the tasks must correct.
 
 ## Levels
 
@@ -54,7 +59,7 @@ If a trial fails, read the reason before you decide that the agent is wrong.
 
 The files are small. The largest one has approximately 12,000 characters, so these tasks do not test work with long documents.
 
-In the `noisy` condition, `archive/` contains 2, 4 or 6 old copies of the files, for level 1, 2 or 3.
+In the `noisy` condition, `archive/` contains the files of 2, 4 or 6 other problems of the same kind, for level 1, 2 or 3. They have the same form, but other names and numbers. In `proofread` and `code`, [a part of the content](#seeds) can be the same.
 
 ## Seeds
 

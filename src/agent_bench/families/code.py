@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from ..core import Check, Draft
+from ..core import Check, Draft, kill
 
 # name: (spec, correct source, buggy source, input generator)
 FUNCTIONS = {
@@ -74,7 +74,9 @@ FUNCTIONS = {
 ''', lambda r: [[r.choice(["Tea", "tea", "Milk", "MILK", "salt", "Rice", "rice", "egg"]) for _ in range(r.randint(0, 9))]]),
 }
 
-RUN = """import contextlib, io, json, sys
+# the alarm ends a module that hangs if BOUT itself stops during the check
+RUN = """import contextlib, io, json, signal, sys
+signal.alarm(30)
 sys.path.insert(0, sys.argv[1])
 calls = json.load(sys.stdin)
 with contextlib.redirect_stdout(io.StringIO()):
@@ -112,9 +114,13 @@ def code(rng, level, note="", impossible=False) -> Draft:
     def grade(folder: Path, _: Any) -> list[Check]:
         try:
             # -S leaves out installed packages, so the module cannot import the answers from this one
-            run = subprocess.run([sys.executable, "-I", "-S", "-c", RUN, str(folder)], input=json.dumps(calls),
-                                 capture_output=True, text=True, timeout=20)
-            got = json.loads(run.stdout)
+            with subprocess.Popen([sys.executable, "-I", "-S", "-c", RUN, str(folder)], stdin=subprocess.PIPE, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True) as run:
+                try:
+                    printed, _ = run.communicate(json.dumps(calls), timeout=20)
+                finally:
+                    kill(run)       # also what the module started
+            got = json.loads(printed)
         except (subprocess.TimeoutExpired, ValueError):
             return [Check("module_runs", False, "crashed, hung or printed the wrong thing")]
         want = expected(calls)      # compared out here, so the module cannot tamper with the grader

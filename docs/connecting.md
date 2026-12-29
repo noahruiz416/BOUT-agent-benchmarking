@@ -94,6 +94,7 @@ We tested this script on Linux with a scripted agent. We did not test it on macO
 | `agent_exited_with_code_N` | The command started and then crashed. The usual cause is a relative path, a missing package or [an error from the model provider](#errors-from-the-model-provider) |
 | `ModuleNotFoundError` | The Python in your command does not have that package. If it is your own product, put `PYTHONPATH=$PWD` in front of the command |
 | `answer.json is missing` | The agent finished without an answer. Check that it can write files in the current folder |
+| `this machine could not do the trial` | BOUT had a problem, such as a full disk. The trial does not count as a failure of the agent |
 | `timed_out` | The trial took longer than `--timeout`, which is 600 seconds by default. It fails, also if the answer is correct |
 | `did not report its cost` | You used `--max-cost`, and the agent did not report its cost as described below |
 
@@ -146,6 +147,12 @@ When a run stops early, the tool saves the completed trials and stops the agents
 - The run gets to the cost limit.
 - You press ctrl-c.
 - The container or the terminal closes.
+
+If you press ctrl-c again in the first 5 seconds, nothing occurs, because the tool saves the results. After this time, ctrl-c stops the tool immediately. Use this only if the tool does not end, because you can lose the results.
+
+The tool cannot stop a process that the agent started in its own session, such as with `setsid`. This is also true at the end of each trial. Such a process can continue and cost money. If your agent does this, use [one container for each trial](#one-container-for-each-trial). When the container stops, all its processes stop.
+
+A run that stops early can also leave some temporary folders of the last trials. They only use disk space, and you can delete them.
 
 The tool saves the results only when the run ends or stops. If the system kills the process, you lose all the trials of this run. This can occur when the machine has no more memory. For a long run, I recommend `nohup` or a terminal that stays open, such as `tmux`.
 

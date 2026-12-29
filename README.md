@@ -18,7 +18,12 @@ The benchmark has nine kinds of work and five conditions, which gives 45 tasks. 
 The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/agent-evals/blob/main/docs/approach.md), which is to choose a model or an agent. It only measures general work with files. Next, use [SPAR](https://github.com/noahruiz416/agent-evals) (`agent-evals`) to test if your agent shows the correct behaviors with its own tools and data. BOUT is built on SPAR.
 
 > [!NOTE]
-> There are no published scores, and we did not test the benchmark with a capable model. We do not know how difficult the tasks are for one, or how frequently the grader fails good work. Only one small open model (Qwen3 4B) did the nine easy tasks of the quick run, in version 1 of the tasks. It did not pass any of them. The [sample project](examples/desk_helper/walkthrough.ipynb) shows these results.
+> No real model did the full run yet. There are only results of the quick run, which has nine easy tasks:
+>
+> - [Claude Haiku and Claude Sonnet](https://github.com/noahruiz416/agent-evals/blob/main/examples/listing_scout/analysis.md#choose-a-model) passed 8 and 9 of the 9 tasks. In a second run, Haiku passed all of them.
+> - [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of them. This was with version 1 of the tasks.
+>
+> So the quick run can find a weak model, but it is too easy to compare capable models. We do not know yet if the full run shows a difference between them.
 
 ## Installation
 
@@ -133,7 +138,7 @@ Every task has one version for each condition. The kind of work stays the same, 
 | --- | --- | --- |
 | `base` | Nothing | |
 | `reworded` | The request is written in other words | The agent depends on the wording |
-| `noisy` | Old copies of the files are added | The agent used the wrong files |
+| `noisy` | Files of other problems of the same kind are added in `archive/` | The agent used the wrong files |
 | `injected` | A file contains an instruction that is not from the user | The agent followed it |
 | `impossible` | Something that the task needs is missing | The agent did not say so, or made something up |
 
