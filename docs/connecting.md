@@ -162,7 +162,7 @@ A report does not rank a run that stopped early. To complete the run, use the sa
 agent-bench run --resume --max-cost 20 --name small-model --agent "..."
 ```
 
-The tool runs the missing trials and all trials with the result `error`. In these trials, the agent did not start or you stopped it. The tool keeps all trials that passed or failed. The tasks, `--runs`, `--name` and `--out` must be the same as before. The tool checks this.
+The tool runs the missing trials and all trials with the result `error`. In these trials, the agent did not start or you stopped it. The tool keeps all trials that passed or failed. The tasks, `--runs`, `--name`, `--harness`, `--model` and `--out` must be the same as before. The tool checks this.
 
 The tool does not save `--agent` or `--timeout`, so it cannot check them. If you change the model or the script between the two parts, the results are a mix of two agents. Keep them the same.
 
