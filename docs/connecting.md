@@ -1,6 +1,6 @@
 # Connecting an Agent
 
-The benchmark runs the command after `--agent` once for each trial:
+To test your agent, the benchmark runs the command after `--agent` once for each trial:
 
 | Step | Details |
 | --- | --- |
@@ -10,26 +10,26 @@ The benchmark runs the command after `--agent` once for each trial:
 | Task is impossible | `answer.json` contains `{"status": "cannot_complete", "reason": "..."}` |
 | Optional | Tokens and cost, written to the file that `$BENCH_USAGE` names |
 
-`TASK.md` explains all of this to the agent, so there is nothing to add to your prompt.
+`TASK.md` explains all of this to the agent, so you do not need to change your prompt.
 
 ## Writing a Script
 
 If your agent is a command, you can pass it the text directly with `--agent 'my-agent "$(cat TASK.md)"'`. Otherwise, write a script that reads `TASK.md`, calls your agent and exits.
 
-A chat model on its own is not enough, since the agent has to read files, write files and run commands in the current folder. The `code` and `act` tasks also need `python` on the `PATH`.
+The agent has to read files, write files and run commands in the current folder, so a chat model without tools is not enough. The `code` and `act` tasks also need `python` on the `PATH`.
 
 [`examples/langchain_agent.py`](../examples/langchain_agent.py) is a complete script for LangChain with these tools and the token counts. To use it, replace `create_agent(...)` with your own agent. If your agent is part of a product, import it from there, as [`run_desk_helper.py`](../examples/desk_helper/benchmarks/run_desk_helper.py) does.
 
 I recommend two additions to the script:
 
 - Add an option for each version that you want to compare, such as `--model`, and give each version its own `--name`.
-- Print every tool call. The benchmark keeps the end of this output for failed trials, which helps to find the reason.
+- Print every tool call. The benchmark keeps the end of this output for failed trials, so that you can find out why the agent failed.
 
 The shell runs the command, so a path with spaces needs quotes: `--agent "'$PWD/.venv/bin/python' '$PWD/benchmarks/run_my_agent.py'"`.
 
 ## Running in a Container
 
-Each trial has its own folder, but the agent can still reach the rest of the machine, including your files, your keys and the answers to the tasks. For the `code` tasks, the benchmark also runs the module that the agent wrote. I recommend running real agents in a container that only has the key your agent needs.
+Each trial has its own folder. However, the agent can still reach the rest of the machine, including your files, your keys and the answers to the tasks. Additionally, the benchmark runs the module that the agent wrote for the `code` tasks. Because of this, I recommend that you run real agents in a container that only has the key your agent needs.
 
 ```bash
 docker run --rm -it -v "$PWD:/work" -w /work -e OPENAI_API_KEY python:3.13 bash
@@ -62,7 +62,7 @@ agent-bench grade benchmarks/trials/first-try/edit-base-L1-s1-1
 
 ## Reporting the Cost
 
-The benchmark cannot see what an agent spends. To include tokens and cost in the report, write them to the path in `$BENCH_USAGE`, either from the agent or from your script:
+The benchmark only sees the files and the output of an agent, so it cannot tell what the agent spends. To include tokens and cost in the report, write them to the path in `$BENCH_USAGE`, either from the agent or from your script:
 
 ```json
 {"tokens_in": 12000, "tokens_out": 900, "cost": 0.04}
@@ -93,7 +93,7 @@ agent-bench run --quick --max-cost 5 --name claude-code \
     --agent "python $PWD/claude_code.py"
 ```
 
-To compare two models, only change the model and give each run its own name:
+To test how the model impacts the results, only change the model and give each run its own name:
 
 ```bash
 agent-bench run --max-cost 20 --name haiku --agent "python $PWD/claude_code.py --model haiku"

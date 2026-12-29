@@ -5,13 +5,15 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6d28d9)](LICENSE)
 
-agent-benchmarking is a command line tool that compares AI agents on the same set of everyday office tasks, such as editing a document, planning a week or fixing a small Python module. It is for developers who are choosing between models, prompts or agents.
+agent-benchmarking is a command line tool for comparing AI agents. It runs each agent on the same predetermined set of everyday office tasks, such as editing a document, planning a week or fixing a small Python module, and then automatically grades the files that the agent leaves behind.
 
-The benchmark covers nine kinds of work under five conditions, which gives 45 tasks. Each task runs several times, and code checks the files that the agent leaves behind. The report shows the success rate, how consistent the agent was, what it cost and how long it took. The tasks and their solutions are included, so you only need a command that starts your agent.
+It is for developers who are choosing between models, prompts or agents.
+
+The benchmark covers nine kinds of work under five conditions, which gives 45 tasks. Each task runs several times, since a model can give a different answer to the same input, and the report shows the success rate, consistency, cost and time of each agent. The tasks and their solutions are included, so you only need a command that starts your agent.
 
 ![A grid of nine kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
-The benchmark measures general work with files. To test your own agent with its own tools and data, use [agent-evals](https://github.com/noahruiz416/agent-evals), which this project is built on.
+The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/agent-evals/blob/main/docs/approach.md), which is choosing a model or an agent. It only measures general work with files. After this, you can use [agent-evals](https://github.com/noahruiz416/agent-evals), which this project is built on, to test if your agent conducts the correct behaviors with its own tools and data.
 
 > [!NOTE]
 > There are no published scores yet. So far, only one small open model (Qwen3 4B) has been run, on the nine easy tasks of the quick run, and it did not pass any of them. The [sample project](examples/desk_helper/walkthrough.ipynb) shows these results.
@@ -24,14 +26,14 @@ You need macOS or Linux, Python 3.10 or later, git, and `python` on the `PATH`. 
 uv tool install git+https://github.com/noahruiz416/agent-benchmarking      # or: pipx install
 ```
 
-Your agent has to be able to read files, write files and run commands, so a support bot that only calls your own API cannot do these tasks.
+Your agent has to be able to read files, write files and run commands. Because of this, an agent that only calls your own API, such as a support bot, cannot do these tasks.
 
 > [!WARNING]
-> Each trial gets its own folder, but this does not stop an agent from reaching the rest of your machine. I recommend that you run real agents in [a container](docs/connecting.md#running-in-a-container).
+> Each trial gets its own folder. However, this does not isolate the agent from the rest of your machine, so I recommend that you run real agents in [a container](docs/connecting.md#running-in-a-container).
 
 ## Trying It Without a Model
 
-The repository has a scripted agent that solves the `calculate` tasks with rules, so this example is free and takes a few seconds:
+The repository has a scripted agent that solves the `calculate` tasks with a fixed set of rules instead of a model, so that you can test the setup for free in a few seconds:
 
 ```bash
 curl -O https://raw.githubusercontent.com/noahruiz416/agent-benchmarking/main/examples/log_agent.py
@@ -53,7 +55,7 @@ After the trials, the command prints the report and saves the results in `result
 
 ### 1. Write a script
 
-The benchmark starts your command in the folder of a task. The script reads `TASK.md` and passes the text to your agent. This file explains everything the agent has to do, so you do not need to change your prompt.
+The benchmark starts your command in the folder of each task. From here, the script reads `TASK.md` and passes the text to your agent. This file explains everything that the agent has to do, so you do not need to change your prompt.
 
 ```python
 from pathlib import Path
@@ -82,7 +84,7 @@ The last two can contain names and paths from your machine, so add `*.logs.json`
 
 ### 2. Check the setup
 
-The `--quick` option runs nine easy tasks once each:
+Before paying for a full run, use the `--quick` option to test the setup. It runs nine easy tasks once each:
 
 ```bash
 agent-bench run --quick --name first-try \
@@ -90,13 +92,13 @@ agent-bench run --quick --name first-try \
     --agent "$PWD/.venv/bin/python $PWD/benchmarks/run_my_agent.py"
 ```
 
-Use full paths, since the command runs in the folder of the task and not in yours. If your product is not installed as a package, write `--agent "PYTHONPATH=$PWD $PWD/.venv/bin/python ..."`.
+Use full paths, since the command runs in the folder of the task instead of your own. If your product is not installed as a package, write `--agent "PYTHONPATH=$PWD $PWD/.venv/bin/python ..."`.
 
-Each failed trial is printed with its reason. If every trial fails for the same reason, there is most likely [a problem with the setup](docs/connecting.md#common-problems). Nine trials are too few to say how good an agent is.
+Each failed trial is printed with its reason. If every trial fails for the same reason, there is most likely [a problem with the setup](docs/connecting.md#common-problems). However, nine trials are too few to tell how good an agent is.
 
 ### 3. Run the benchmark
 
-Leave out `--quick` to run all 45 tasks three times each:
+After the setup works, leave out `--quick` to run all 45 tasks three times each:
 
 ```bash
 agent-bench run --name small-model \
@@ -107,11 +109,11 @@ agent-bench run --name small-model \
 > [!IMPORTANT]
 > This is 135 trials, so expect it to cost at least 15 times as much as the quick run. If your agent [reports its cost](docs/connecting.md#reporting-the-cost), `--max-cost 20` stops the run after around 20 dollars.
 
-If a run ends early, the finished trials are saved. Use the same command with `--resume` to run only the trials that are missing.
+If a run ends early, the finished trials are saved, and you can use the same command with `--resume` to run only the trials that are missing.
 
 ### 4. Compare two versions
 
-Run the benchmark again after a change, such as another model, with a new `--name` and `--out`. Then compare the two files:
+To test how a change impacts your agent, such as switching to another model, run the benchmark again with a new `--name` and `--out`. Then compare the two files:
 
 ```bash
 agent-bench report benchmarks/results/small-model.json benchmarks/results/large-model.json
@@ -121,7 +123,7 @@ Results can be compared as long as the version of the tasks is the same, so you 
 
 ## Conditions
 
-Every task has one version for each condition:
+Every task has one version for each condition. In this way we can test how one change to the task impacts the agent, while the kind of work stays the same:
 
 | Condition | What changes | What a failure means |
 | --- | --- | --- |
@@ -135,7 +137,7 @@ The chart below compares two scripted agents that are equally good at the `calcu
 
 ![The careful agent passes all 40 trials. The trusting agent passes all 24 trials in base, reworded and noisy, and none of the 16 in injected and impossible](docs/images/conditions.svg)
 
-Both agents score 100% on `base`, so a benchmark with only this condition could not tell them apart. The [worked example](docs/examples.md) runs both of them and looks at a failed trial.
+We can see that both agents score 100% on `base`, so a benchmark with only this condition could not tell them apart. The [worked example](docs/examples.md) runs both of them and looks at a failed trial.
 
 ## Tasks
 
@@ -151,7 +153,7 @@ Both agents score 100% on `base`, so a benchmark with only this condition could 
 | `act` | Move meetings with a command line app and message the people in them |
 | `proofread` | Correct sentences in four languages and leave correct ones alone |
 
-The tasks are generated from a seed at three levels of difficulty. A higher level has more items and longer chains of steps. To read the tasks, use `agent-bench write look/ --levels 1`, which writes them to a folder. You can also do one by hand and check it with `agent-bench grade look/edit-base-L1-s1`.
+The tasks are generated from a seed at three levels of difficulty, where a higher level has more items and longer chains of steps. To read the tasks, use `agent-bench write look/ --levels 1`, which writes them to a folder. You can also do one by hand and check it with `agent-bench grade look/edit-base-L1-s1`.
 
 ## Command Line
 
