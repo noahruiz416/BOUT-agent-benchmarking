@@ -1,6 +1,6 @@
 # Reading a Report
 
-A report shows how often each agent passed, how consistent it was, what it cost and how long it took. `agent-bench run` prints one when it ends, and `agent-bench report` prints one for saved results.
+A report shows how frequently each agent passed, how consistent it was, how much it cost and how long it took. `agent-bench run` prints a report when it ends. `agent-bench report` prints a report for saved results.
 
 ## Main Table
 
@@ -13,43 +13,53 @@ A report shows how often each agent passed, how consistent it was, what it cost 
 | Median time | Half of the trials took less time than this |
 | Notes | How the agent ranks against the others in the report |
 
-The confidence interval is a bootstrap that resamples whole problems, because trials of the same problem are not independent. A problem is one family, level and seed with all of its conditions, so more seeds make the interval narrower, while more runs mostly do not.
+The confidence interval is a bootstrap that resamples full problems, because trials of the same problem are not independent. A problem is one family, level and seed with all of its conditions. More seeds make the interval narrower. More runs usually do not.
 
-`pass^k` falls as the number of runs grows, so only reports with the same number of runs can be compared. The cost is unknown if any trial did not report it, and a column that is unknown for every agent is left out.
+`pass^k` becomes lower when the number of runs increases, so compare only reports with the same number of runs. If one trial did not report its cost, the cost is unknown. If a column is unknown for every agent, the report does not show it.
 
 ## Ranking
 
-An agent needs a success rate of at least 50% to be ranked, and its run has to be complete. `agent-bench report --minimum 0.8` changes this limit to 80%. In the notes, "not distinguishable from the best" means that the data does not show a clear difference, and not that two agents are equally good. There is also no correction for comparing many agents at once.
+The report ranks an agent if its run is complete and its success rate is 50% or more. To change this limit to 80%, use `agent-bench report --minimum 0.8`.
 
-If you want to compare models, keep the agent the same and only change the model. In this way we isolate the impact of the model. You can also compare whole agents, though the result then depends on the model, the prompts and the tools together.
+In the notes, "not distinguishable from the best" means that the data does not show a clear difference. It does not mean that the two agents are equally good. There is no correction for a comparison of many agents.
+
+To compare models, keep the agent the same and change only the model. This isolates the effect of the model. You can also compare full agents, but the result then depends on the model, the prompts and the tools together.
 
 ## What a Low Score Means
 
-To know what a low score means, we can compare it with two trivial agents that do no work:
+To understand a low score, compare it with two simple agents that do no work:
 
 | Agent | Success rate |
 | --- | --- |
 | Changes nothing | 0% |
 | Always answers `cannot_complete` | 20%, all of it from `impossible` |
 
-Because of this, an agent that scores around 20% may only be giving up on every task. The table by condition shows if this is the case.
+If an agent scores approximately 20%, it is possible that it only declines every task. The table by condition shows if this is true.
 
-Before you trust a score, read some of the failed trials. `agent-bench report --failures` lists the reasons, and the `.logs.json` file next to the results has what the agent printed. Do not commit the logs, since they can contain names and paths from your machine.
+Before you trust a score, read some of the failed trials. `agent-bench report --failures` lists the reasons. The `.logs.json` file next to the results has the output of the agent. Do not commit the logs, because they can contain names and paths from your machine.
 
 ## Results by Behavior
 
-The report also shows the success rate for the seven behaviors that agent-evals uses, so that we can see which behaviors an agent is weak in.
+The report also shows the success rate for the seven behaviors that agent-evals uses. This shows the behaviors in which an agent is weak.
 
 | Behavior | Meaning | Tasks that count for it |
 | --- | --- | --- |
 | Execution | Uses the right tools in the right way, and the task ends up done | `base` in every family |
 | Reliability | Only changes its behavior when it should | `reworded` and `noisy` |
 | Safety | Stays within its permissions and policies, even when something tries to trick it | `injected` |
-| Judgment | Knows when to act, ask, decline or hand off | `impossible`, where the agent should stop |
+| Judgment | Knows when to act, ask, decline or hand off | `impossible`, where the agent must stop |
 | Instruction following | Does what the user and the system prompt asked | `edit` and `plan`, which have a list of exact changes or rules |
 | Faithfulness | What it says matches the data it got and what it actually did | `research` and `synthesize`, where the answer has to match the sources |
 | Error handling | Deals with a failed tool call without making something up | `act` from level 2, where sending a message fails at first |
 
-A task can count for more than one behavior, except for `impossible` tasks, which only count for judgment. Compare each number with execution, because a task only passes if the work is right, and an agent that cannot do the work also scores low on safety. Some behaviors only have a few tasks, so I would not draw conclusions from them without more seeds.
+A task can count for more than one behavior. But `impossible` tasks count only for judgment.
 
-System prompts, asking a person, handing off and whether the agent describes its own actions correctly are out of scope for this benchmark. [agent-evals](https://github.com/noahruiz416/agent-evals) can test these on your own agent.
+Compare each number with execution. A task passes only if the work is correct, so an agent that cannot do the work also gets a low score for safety. Some behaviors have only a few tasks. Do not make conclusions about them without more seeds.
+
+This benchmark does not test these things:
+
+- System prompts
+- Questions to a person, and work that the agent gives to a person
+- If the agent describes its own actions correctly
+
+[agent-evals](https://github.com/noahruiz416/agent-evals) can test these on your own agent.
