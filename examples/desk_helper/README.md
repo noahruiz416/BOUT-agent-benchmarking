@@ -1,6 +1,6 @@
 # Desk Helper
 
-A small product with an AI agent that works on the files in a folder. The benchmark is set up as in [the main README](../../README.md#install-it-do-not-clone-it).
+A small product with an AI agent that works on the files in a folder. The benchmark is set up as in [the main README](../../README.md#install-it-no-clone-needed).
 
 **Start with the [notebook](walkthrough.ipynb).** It uses real results to find a mistake in the assistant, and to see if its model is good enough. You can read it on GitHub with its output.
 
