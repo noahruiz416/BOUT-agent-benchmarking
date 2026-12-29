@@ -1,6 +1,6 @@
 # Reading a Report
 
-This page explains each number in a report and how far you can trust it.
+`agent-bench run` prints a report when it ends, and `agent-bench report` prints one for saved results.
 
 ## Main Table
 
@@ -13,13 +13,13 @@ This page explains each number in a report and how far you can trust it.
 | Median time | Half of the trials took less time than this |
 | Notes | How the agent ranks against the others in the report |
 
-The confidence interval is a bootstrap that resamples whole problems, because trials of the same problem are not independent. A problem is one family, level and seed with all of its conditions. Because of this, more seeds make the interval narrower, while more runs mostly do not.
+The confidence interval is a bootstrap that resamples whole problems, because trials of the same problem are not independent. A problem is one family, level and seed with all of its conditions, so more seeds make the interval narrower, while more runs mostly do not.
 
 `pass^k` falls as the number of runs grows, so only reports with the same number of runs can be compared. The cost is unknown if any trial did not report it, and a column that is unknown for every agent is left out.
 
 ## Ranking
 
-An agent needs a success rate of at least 50% to be ranked, and its run has to be complete. In the notes, "not distinguishable from the best" means that the data does not show a clear difference. It does not show that two agents are equally good. Additionally, there is no correction for comparing many agents at once.
+An agent needs a success rate of at least 50% to be ranked, and its run has to be complete. In the notes, "not distinguishable from the best" means that the data does not show a clear difference, and not that two agents are equally good. There is also no correction for comparing many agents at once.
 
 If you want to compare models, keep the agent the same and only change the model. You can also compare whole agents, though the result then depends on the model, the prompts and the tools together.
 
@@ -50,6 +50,6 @@ The report also shows the success rate for the seven behaviors that `agent-evals
 | Faithfulness | What it says matches the data it got and what it actually did | `research` and `synthesize`, where the answer has to match the sources |
 | Error handling | Deals with a failed tool call without making something up | `act` from level 2, where sending a message fails at first |
 
-A task can count for more than one behavior, except for `impossible` tasks, which only count for judgment. Further, a task only passes if the work is right, so an agent that cannot do the work also scores low on safety. Because of this, each number should be compared with execution. Some behaviors only have a few tasks, so I would not draw conclusions from them without more seeds.
+A task can count for more than one behavior, except for `impossible` tasks, which only count for judgment. Compare each number with execution, because a task only passes if the work is right, and an agent that cannot do the work also scores low on safety. Some behaviors only have a few tasks, so I would not draw conclusions from them without more seeds.
 
 System prompts, asking a person, handing off and whether the agent describes its own actions correctly are out of scope for this benchmark. [agent-evals](https://github.com/noahruiz416/agent-evals) can test these on your own agent.

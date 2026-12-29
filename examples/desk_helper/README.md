@@ -13,7 +13,7 @@ I recommend starting with the [notebook](walkthrough.ipynb). It uses saved resul
 
 ## How to Run the Project
 
-You need [uv](https://docs.astral.sh/uv/) and a model. The agent changes files, and with `--python` it also runs code that the model wrote. Because of this, use it in [a container](../../docs/connecting.md#running-in-a-container).
+You need [uv](https://docs.astral.sh/uv/) and a model. The agent changes files, and with `--python` it also runs code that the model wrote, so use it in [a container](../../docs/connecting.md#running-in-a-container).
 
 ```bash
 uv tool install git+https://github.com/noahruiz416/agent-benchmarking

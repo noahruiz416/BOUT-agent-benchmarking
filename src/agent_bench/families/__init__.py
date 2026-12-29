@@ -1,6 +1,6 @@
 """The kinds of work the benchmark covers, with one module per family.
 
-Each family builds a problem and its answer from a random generator, so there's no answer key to
+Each family builds a problem and its answer from a random generator, so there is no answer key to
 leak and the same seed always gives the same problem. Signature:
 
     family(rng, level, note, impossible) -> Draft

@@ -1,6 +1,6 @@
 # Connecting an Agent
 
-The benchmark runs the command after `--agent` once for each trial. This page describes what your command receives, what it has to leave behind and what to do when something goes wrong.
+The benchmark runs the command after `--agent` once for each trial:
 
 | Step | Details |
 | --- | --- |
@@ -29,7 +29,7 @@ The shell runs the command, so a path with spaces needs quotes: `--agent "'$PWD/
 
 ## Running in a Container
 
-Each trial has its own folder. However, this does not stop an agent from reaching the rest of the machine, including your files, your keys and the answers to the tasks. For the `code` tasks, the benchmark also runs the module that the agent wrote. Because of this, I recommend running real agents in a container that only has the key your agent needs.
+Each trial has its own folder, but the agent can still reach the rest of the machine, including your files, your keys and the answers to the tasks. For the `code` tasks, the benchmark also runs the module that the agent wrote. I recommend running real agents in a container that only has the key your agent needs.
 
 ```bash
 docker run --rm -it -v "$PWD:/work" -w /work -e OPENAI_API_KEY python:3.13 bash
@@ -86,7 +86,7 @@ Trials in which the agent did not start will run again, and all others are kept.
 
 ## Example: Claude Code
 
-[`examples/claude_code.py`](../examples/claude_code.py) runs Claude Code on a task and reports its tokens and cost. It has around 30 lines, so it can also be a starting point for other agents. First, copy the file into your project. Note that this example costs money.
+[`examples/claude_code.py`](../examples/claude_code.py) runs Claude Code on a task and reports its tokens and cost. It has around 30 lines, so it can also be a starting point for other agents. This example costs money. Copy the file into your project and run:
 
 ```bash
 agent-bench run --quick --max-cost 5 --name claude-code \

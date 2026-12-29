@@ -45,7 +45,7 @@ def names_of(reports: list[Report]) -> list[str]:
 
 
 def comparison(reports: list[Report], minimum: float = 0.5) -> str:
-    """The tables. Trials of one world aren't independent, so the 95% CI is a bootstrap that resamples whole worlds."""
+    """The tables. Trials of one world are not independent, so the 95% CI is a bootstrap that resamples whole worlds."""
     found = compare(reports, names_of(reports), minimum=minimum, group="world")
     if len(found.tables.get("level", {})) < 2:      # with one level, it only repeats the first table
         found.tables.pop("level", None)
@@ -175,7 +175,7 @@ def run_command(args: argparse.Namespace) -> int:
     trials = Trials(args.agent, args.timeout, keep=args.keep / name if args.keep else None)
 
     def go(tasks: list[Task], runs: int, max_cost: float | None) -> Report:
-        # the agent has its own limit, so the one for the kit only catches a trial that can't be cleaned up
+        # the agent has its own limit, so the one for the kit only catches a trial that cannot be cleaned up
         return evaluate(trials.agent(args.name), suite(tasks), runs=runs, timeout=args.timeout + 60, checks=[workspace],
                         max_cost=max_cost, parallel=args.parallel, on_run=progress)
 

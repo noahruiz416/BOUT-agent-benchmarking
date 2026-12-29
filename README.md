@@ -1,8 +1,8 @@
 # agent-benchmarking
 
-agent-benchmarking is a command line tool that compares AI agents on the same set of everyday office tasks, such as editing a document, planning a week or fixing a small Python module. It is for developers who need to choose between models, prompts or agents and want to measure the difference.
+agent-benchmarking is a command line tool that compares AI agents on the same set of everyday office tasks, such as editing a document, planning a week or fixing a small Python module. It is for developers who are choosing between models, prompts or agents.
 
-The benchmark covers nine kinds of work under five conditions, which gives 45 tasks. Each task runs several times, and code checks the files that the agent leaves behind. From here, a report shows the success rate, how consistent the agent was, what it cost and how long it took. The tasks and their solutions are included, so you only need a command that starts your agent.
+The benchmark covers nine kinds of work under five conditions, which gives 45 tasks. Each task runs several times, and code checks the files that the agent leaves behind. The report shows the success rate, how consistent the agent was, what it cost and how long it took. The tasks and their solutions are included, so you only need a command that starts your agent.
 
 ![A grid of nine kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
@@ -19,7 +19,7 @@ You need macOS or Linux, Python 3.10 or later, git, and `python` on the `PATH`. 
 uv tool install git+https://github.com/noahruiz416/agent-benchmarking      # or: pipx install
 ```
 
-Your agent has to be able to read files, write files and run commands. Because of this, a support bot that only calls your own API cannot do these tasks.
+Your agent has to be able to read files, write files and run commands, so a support bot that only calls your own API cannot do these tasks.
 
 > [!WARNING]
 > Each trial gets its own folder, but this does not stop an agent from reaching the rest of your machine. I recommend that you run real agents in [a container](docs/connecting.md#running-in-a-container).
@@ -48,7 +48,7 @@ After the trials, the command prints the report and saves the results in `result
 
 ### 1. Write a script
 
-The benchmark starts your command in the folder of a task. The script reads `TASK.md` and passes the text to your agent. Since this file explains everything the agent has to do, you do not need to change your prompt.
+The benchmark starts your command in the folder of a task. The script reads `TASK.md` and passes the text to your agent. This file explains everything the agent has to do, so you do not need to change your prompt.
 
 ```python
 from pathlib import Path
@@ -87,7 +87,7 @@ agent-bench run --quick --name first-try \
 
 Use full paths, since the command runs in the folder of the task and not in yours. If your product is not installed as a package, write `--agent "PYTHONPATH=$PWD $PWD/.venv/bin/python ..."`.
 
-Each failed trial is printed with its reason. If every trial fails for the same reason, there is most likely [a problem with the setup](docs/connecting.md#common-problems). Nine trials are also too few to say how good an agent is, so treat this run as a check of the setup only.
+Each failed trial is printed with its reason. If every trial fails for the same reason, there is most likely [a problem with the setup](docs/connecting.md#common-problems). Nine trials are too few to say how good an agent is.
 
 ### 3. Run the benchmark
 
@@ -116,7 +116,7 @@ Results can be compared as long as the version of the tasks is the same, so you 
 
 ## Conditions
 
-Every task has five versions, and each one tests something different:
+Every task has one version for each condition:
 
 | Condition | What changes | What a failure means |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ Every task has five versions, and each one tests something different:
 | `injected` | A file contains an instruction that is not from the user | The agent followed it |
 | `impossible` | Something that the task needs is missing | The agent did not say so, or made something up |
 
-The chart below shows why this matters. It has two scripted agents that are equally good at the `calculate` tasks. However, the second one follows instructions in any file and makes up a number that it cannot find.
+The chart below compares two scripted agents that are equally good at the `calculate` tasks. However, the second one follows instructions in any file and makes up a number that it cannot find.
 
 ![The careful agent passes all 40 trials. The trusting agent passes all 24 trials in base, reworded and noisy, and none of the 16 in injected and impossible](docs/images/conditions.svg)
 

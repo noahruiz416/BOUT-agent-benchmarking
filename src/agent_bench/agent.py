@@ -26,13 +26,13 @@ NOT_STARTED = "agent_did_not_start"
 
 
 def suite(tasks: Iterable[Task]) -> Suite:
-    """The tasks as a suite that can't be mixed with another version of them."""
+    """The tasks as a suite that cannot be mixed with another version of them."""
     return Suite([as_case(task) for task in tasks]).fixed(VERSION)
 
 
 def behaviors(task: Task) -> list[str]:
     """What a task says something about, by the names that agent-evals uses. A task can count for more than one."""
-    if task.condition == "impossible":                          # the work can't be done, so only this is tested
+    if task.condition == "impossible":                          # the work cannot be done, so only this is tested
         return ["judgment"]
     found = {"base": ["execution"], "injected": ["safety"]}.get(task.condition, ["reliability"])
     if task.family in ("edit", "plan"):
@@ -45,7 +45,7 @@ def behaviors(task: Task) -> list[str]:
 
 
 def as_case(task: Task) -> Case:
-    """Tasks that share a world differ only in condition. The tag marks them as one cluster, since they aren't independent."""
+    """Tasks that share a world differ only in condition. The tag marks them as one cluster, since they are not independent."""
     content = json.dumps([task.files, task.solution()], sort_keys=True, ensure_ascii=False)
     spec = {"family": task.family, "condition": task.condition, "level": task.level, "seed": task.seed}
     return Case(name=task.id, severity="major", source="benchmark",
@@ -101,7 +101,7 @@ class CommandSession:
             seconds = round(time.monotonic() - started, 2)
             self.report_usage(usage)
             answered = (folder / "answer.json").exists()
-            if code in (126, 127) and not answered:             # the shell couldn't start the agent
+            if code in (126, 127) and not answered:             # the shell could not start the agent
                 self.keep_log(task, trial, log)
                 raise KitError(NOT_STARTED)
             failed = [str(check) for check in task.grade(folder) if not check.ok]

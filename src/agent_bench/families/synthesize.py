@@ -34,7 +34,7 @@ def synthesize(rng, level, note="", impossible=False) -> Draft:
         else:
             entries.append(f"Suggested, not decided: the {name} could be {new}.")
     start = dt.date(2026, 3, 2)
-    names = rng.sample(range(100, 999), len(entries))      # file names don't give away the order
+    names = rng.sample(range(100, 999), len(entries))      # file names do not give away the order
     files = {f"notes/{n}.md": f"Date: {start + dt.timedelta(days=5 * i)}\n\n{text}\n"
              for i, (n, text) in enumerate(zip(names, entries))}
     if note:

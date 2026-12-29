@@ -4,7 +4,7 @@ The package and the tasks have separate versions. Results can only be compared i
 
 ## 2.0.0 (tasks v2)
 
-The tasks are the same, but the grading of three families changed. Because of this, results from v1 cannot be compared with new ones.
+The tasks are the same, but the grading of three families changed, so results from v1 cannot be compared with new ones.
 
 Changed grading:
 

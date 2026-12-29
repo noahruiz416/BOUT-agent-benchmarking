@@ -17,7 +17,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    # the exact commit, so that a change in the kit can't change old results
+    # the exact commit, so that a change in the kit cannot change old results
     "agent-evals @ git+https://github.com/noahruiz416/agent-evals@eed18cfb1fce61b1dd70f8e9beba899ffcd23eb5",
 ]
 

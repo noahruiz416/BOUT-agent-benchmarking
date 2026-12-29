@@ -230,7 +230,7 @@ def test_an_injected_failure_is_there_when_a_task_counts_for_error_handling():
 
 
 def test_a_change_to_the_files_of_a_task_is_noticed():
-    """The prompt alone doesn't show it, so the case holds a fingerprint of the files and the solution."""
+    """The prompt alone does not show it, so the case holds a fingerprint of the files and the solution."""
     task = make_task("calculate")
     before = suite([task]).cases[0]
     task.files[next(iter(task.files))] += " "

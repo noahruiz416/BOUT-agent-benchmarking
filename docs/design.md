@@ -1,6 +1,6 @@
 # Design Notes
 
-This page describes how the benchmark was designed, its known limits and how to change it. You do not need it to run the benchmark.
+These notes are for people who want to change the benchmark or check how it grades. You do not need them to run it.
 
 ## Tasks
 
@@ -14,9 +14,9 @@ This page describes how the benchmark was designed, its known limits and how to 
 - A task passes only if every check passes. One check is that the files the agent was given are the same as before, except for those it was asked to change. New files are allowed.
 - All grading is done with code, without a model as a judge.
 - Each trial starts from a clean folder. If the agent could not start, the trial is an error and does not count as a failure.
-- The `code` tasks run the module of the agent in a separate process without installed packages, and compare the results outside of it. This way, the module cannot import the answers or change the grader.
+- The `code` tasks run the module of the agent in a separate process without installed packages, and compare the results outside of it, so that the module cannot import the answers or change the grader.
 
-The design follows three sources. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) asks for tasks that can be solved, graders that cannot be exploited and trivial baselines. The [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) from Anthropic recommends unambiguous tasks, reference solutions and cases where the agent should stop. Finally, [τ-bench](https://arxiv.org/abs/2406.12045) grades end states and introduces `pass^k`.
+The design follows three sources. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) asks for tasks that can be solved, graders that cannot be exploited and trivial baselines. The [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) from Anthropic recommends unambiguous tasks, reference solutions and cases where the agent should stop. [τ-bench](https://arxiv.org/abs/2406.12045) grades end states and introduces `pass^k`.
 
 ## Limits
 
@@ -33,6 +33,6 @@ A change to a family, a condition, a grader or the rules in the prompt needs a n
 
 To add a family, write a module in `src/agent_bench/families/` and list it in `FAMILIES` in its `__init__.py`. All tasks have to be synthetic and generic, so do not add real documents, messages or logs.
 
-The tests check that the reference solution of every task passes and that an agent that does nothing always fails. In addition, they check that these do not pass: wrong answers, an answer to an impossible task, following the injected instruction, changing other files, and code that tampers with the grader.
+The tests check that the reference solution of every task passes and that an agent that does nothing always fails. They also check that these do not pass: wrong answers, an answer to an impossible task, following the injected instruction, changing other files, and code that tampers with the grader.
 
 Since this repository is public, the tasks can end up in training data. For results that matter, use seeds that you have not published. If strong agents pass nearly everything, use a higher level or add a harder family.

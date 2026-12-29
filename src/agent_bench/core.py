@@ -66,7 +66,7 @@ class Task:
 
     @property
     def world(self) -> str:
-        """Tasks that share a world differ only in condition, so they aren't independent."""
+        """Tasks that share a world differ only in condition, so they are not independent."""
         return f"{self.family}-L{self.level}-s{self.seed}"
 
     def solution(self) -> dict[str, str]:
