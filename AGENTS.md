@@ -1,9 +1,10 @@
 # Instructions for Coding Agents
 
-This benchmark gives all agents the same everyday tasks. It compares success, reliability, cost and time. The [README](README.md) explains the tasks and the conditions. The [design notes](docs/design.md) give the reasons for the design. The [contributor guide](.github/CONTRIBUTING.md) is about pull requests and the files that belong in Git.
+BOUT (Benchmark Of Unified Tasks) gives all agents the same everyday tasks. It compares success, reliability, cost and time. The [README](README.md) explains the tasks and the conditions. The [design notes](docs/design.md) give the reasons for the design. The [contributor guide](.github/CONTRIBUTING.md) is about pull requests and the files that belong in Git.
 
 ## Rules
 
+- BOUT is the name of the project. The repository keeps the name `agent-benchmarking`, and the package and the command keep the name `agent-bench`. Do not rename them.
 - A change to a family, a condition, a grader or the rules in the prompt is a new version of the tasks. Never compare scores from different versions.
 - The behaviors have the same names and meanings as in `agent-evals`. `behaviors` in `src/agent_bench/agent.py` shows which tasks count for each behavior.
 - Code scores the end state of every task. Do not add LLM judges.
