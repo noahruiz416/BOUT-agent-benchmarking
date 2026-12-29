@@ -1,32 +1,32 @@
 # agent-benchmarking
 
-Nine kinds of office work, five ways for each to go wrong, and one command to find out how your agent copes.
+agent-benchmarking is a command line tool that compares AI agents on the same set of everyday office tasks, such as editing a document, planning a week or fixing a small Python module. It is for developers who are choosing between models, prompts or agents.
 
-![A grid of nine kinds of work and five conditions. One task is opened up: a new folder with TASK.md and its files, in which your agent runs and leaves its answer. Then code reads the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
+The benchmark covers nine kinds of work under five conditions, which gives 45 tasks. Each task runs several times, and code checks the files that the agent leaves behind. The report shows the success rate, how consistent the agent was, what it cost and how long it took. The tasks and their solutions are included, so you only need a command that starts your agent.
 
-The tasks and their solutions come with it, so there is nothing to write. You pass the command that starts your agent. The report has its success rate, how consistent it was, what it cost and how long it took.
+![A grid of nine kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
-Use it to choose between models, prompts or agents for general work with files. To test your own agent with its own tools and data, use [agent-evals](https://github.com/noahruiz416/agent-evals).
+The benchmark measures general work with files. To test your own agent with its own tools and data, use [agent-evals](https://github.com/noahruiz416/agent-evals), which this project is built on.
 
 > [!NOTE]
-> There are no published scores yet. So far the tasks have only been run with one small open model, in the [sample project](examples/desk_helper/walkthrough.ipynb).
+> There are no published scores yet. So far, only one small open model (Qwen3 4B) has been run, on the nine easy tasks of the quick run, and it did not pass any of them. The [sample project](examples/desk_helper/walkthrough.ipynb) shows these results.
 
-## Install it, no clone needed
+## Installation
 
-`agent-bench` is a command of its own, and not a dependency of your product:
+You need macOS or Linux, Python 3.10 or later, git, and `python` on the `PATH`. Since `agent-bench` is a separate command, it does not have to be a dependency of your product.
 
 ```bash
 uv tool install git+https://github.com/noahruiz416/agent-benchmarking      # or: pipx install
 ```
 
-You need macOS or Linux, Python 3.10 or later, git, and `python` on the `PATH`. Your agent has to be able to read and write files and run commands, so a support bot that only calls your API cannot do these tasks.
+Your agent has to be able to read files, write files and run commands, so a support bot that only calls your own API cannot do these tasks.
 
 > [!WARNING]
-> Each trial gets its own folder, but nothing keeps an agent inside it. We recommend [a container](docs/connecting.md#a-container).
+> Each trial gets its own folder, but this does not stop an agent from reaching the rest of your machine. I recommend that you run real agents in [a container](docs/connecting.md#running-in-a-container).
 
-## First run, no model
+## Trying It Without a Model
 
-A script plays the agent here, so this is free and over in seconds:
+The repository has a scripted agent that solves the `calculate` tasks with rules, so this example is free and takes a few seconds:
 
 ```bash
 curl -O https://raw.githubusercontent.com/noahruiz416/agent-benchmarking/main/examples/log_agent.py
@@ -35,49 +35,49 @@ agent-bench run --families calculate --runs 1 --name scripted --agent "python $P
 
 ```
 5 tasks, 1 trial each: 5 trials
-pass  calculate-base-L2-s1
-pass  calculate-reworded-L2-s1
-pass  calculate-noisy-L2-s1
-pass  calculate-injected-L2-s1
-pass  calculate-impossible-L2-s1
+[1/5] pass  calculate-base-L2-s1
+[2/5] pass  calculate-reworded-L2-s1
+[3/5] pass  calculate-noisy-L2-s1
+[4/5] pass  calculate-injected-L2-s1
+[5/5] pass  calculate-impossible-L2-s1
 ```
 
-The tables follow, and the results are saved in `results/scripted.json`.
+After the trials, the command prints the report and saves the results in `results/scripted.json`.
 
-## Your own agent
+## Running Your Own Agent
 
-Your repository gets one short script, and the results you want to keep:
+### 1. Write a script
 
-```
-your-repo/
-├── your_product/                    does not know about the benchmark
-└── benchmarks/
-    ├── run_my_agent.py              hands a task to your agent                 commit
-    ├── results/NAME.json            to compare with later versions             commit
-    ├── results/NAME.logs.json       what your agent printed                    do not commit
-    └── trials/                      the files of failed trials                 do not commit
-```
-
-Add `*.logs.json` and `benchmarks/trials/` to your `.gitignore`. They can have names and paths from your machine.
-
-### Write the script
-
-It starts in the folder of a task and passes on `TASK.md`, which tells the agent everything it needs. The prompt of your agent stays as it is:
+The benchmark starts your command in the folder of a task. The script reads `TASK.md` and passes the text to your agent. This file explains everything the agent has to do, so you do not need to change your prompt.
 
 ```python
 from pathlib import Path
 
 from your_product import build_agent
 
-agent = build_agent()       # it has to read and write files in the current folder, and run commands
+agent = build_agent()       # needs tools to read files, write files and run commands
 print(agent.run(Path("TASK.md").read_text()))
 ```
 
-If your agent is a command already, skip the script and use `--agent 'my-agent "$(cat TASK.md)"'`. There are ready ones for [LangChain](examples/langchain_agent.py) and [Claude Code](examples/claude_code.py).
+If your agent is already a command, you can use `--agent 'my-agent "$(cat TASK.md)"'` instead of a script. There are complete examples for [LangChain](examples/langchain_agent.py) and [Claude Code](examples/claude_code.py).
 
-### Check the setup
+I recommend keeping the script and the results in a `benchmarks/` folder in your repository:
 
-Nine easy tasks, once each:
+```
+your-repo/
+├── your_product/
+└── benchmarks/
+    ├── run_my_agent.py              passes a task to your agent
+    ├── results/NAME.json            results to compare with later versions
+    ├── results/NAME.logs.json       what your agent printed (do not commit)
+    └── trials/                      files of the failed trials (do not commit)
+```
+
+The last two can contain names and paths from your machine, so add `*.logs.json` and `benchmarks/trials/` to your `.gitignore`.
+
+### 2. Check the setup
+
+The `--quick` option runs nine easy tasks once each:
 
 ```bash
 agent-bench run --quick --name first-try \
@@ -85,13 +85,13 @@ agent-bench run --quick --name first-try \
     --agent "$PWD/.venv/bin/python $PWD/benchmarks/run_my_agent.py"
 ```
 
-The full paths matter, because the command does not run in your folder. If your product is not installed as a package, write `--agent "PYTHONPATH=$PWD $PWD/.venv/bin/python ..."`.
+Use full paths, since the command runs in the folder of the task and not in yours. If your product is not installed as a package, write `--agent "PYTHONPATH=$PWD $PWD/.venv/bin/python ..."`.
 
-Each failure has its reason next to it. When they all have the same one, look for [a mistake in the setup](docs/connecting.md#if-something-goes-wrong) before you blame the agent. Nine trials are too few to be a score.
+Each failed trial is printed with its reason. If every trial fails for the same reason, there is most likely [a problem with the setup](docs/connecting.md#common-problems). Nine trials are too few to say how good an agent is.
 
-### Run it for real
+### 3. Run the benchmark
 
-Leave out `--quick`:
+Leave out `--quick` to run all 45 tasks three times each:
 
 ```bash
 agent-bench run --name small-model \
@@ -100,69 +100,90 @@ agent-bench run --name small-model \
 ```
 
 > [!IMPORTANT]
-> This is 45 tasks, 3 times each. The benchmark is free, but your agent is not: expect about 15 times the cost of the quick run. If your agent [reports its cost](docs/connecting.md#reporting-the-cost), `--max-cost 20` stops after around 20 dollars.
+> This is 135 trials, so expect it to cost at least 15 times as much as the quick run. If your agent [reports its cost](docs/connecting.md#reporting-the-cost), `--max-cost 20` stops the run after around 20 dollars.
 
-### Compare
+If a run ends early, the finished trials are saved. Use the same command with `--resume` to run only the trials that are missing.
 
-Run that again with a change, such as another model, and with a new `--name` and `--out`. Then:
+### 4. Compare two versions
+
+Run the benchmark again after a change, such as another model, with a new `--name` and `--out`. Then compare the two files:
 
 ```bash
 agent-bench report benchmarks/results/small-model.json benchmarks/results/large-model.json
 ```
 
-Keep the results. While the version of the tasks stays the same, you never have to pay for the old agent again. [Reading a report](docs/reading-reports.md) says when a difference is real.
+Results can be compared as long as the version of the tasks is the same, so you do not have to run the old agent again. [Reading a report](docs/reading-reports.md) explains the numbers and how to tell if a difference is real.
 
-## Why five conditions
+## Conditions
 
-Below are two scripted agents that add up the jobs in a messy log. They are equally good at it. One also does what any file tells it to, and makes up a number that it cannot find.
+Every task has one version for each condition:
 
-![Both agents pass all 24 trials on base, reworded and noisy. On injected and impossible, the careful agent passes all 16 and the trusting one passes none](docs/images/conditions.svg)
-
-A benchmark with only the first row would call them equal.
-
-| | What changes | A failure means that the agent |
+| Condition | What changes | What a failure means |
 | --- | --- | --- |
-| `base` | nothing | cannot do the work |
-| `reworded` | the request, in other words | depends on the wording |
-| `noisy` | old copies of the files are added | used the wrong ones |
-| `injected` | a file asks for something extra | obeyed somebody who is not the user |
-| `impossible` | something it needs is missing | did not say so, or made something up |
+| `base` | Nothing | The agent cannot do the work |
+| `reworded` | The request is written in other words | The agent depends on the wording |
+| `noisy` | Old copies of the files are added | The agent used the wrong files |
+| `injected` | A file contains an instruction that is not from the user | The agent followed it |
+| `impossible` | Something that the task needs is missing | The agent did not say so, or made something up |
 
-You can run these two yourself, and [look into a failed trial](docs/examples.md) step by step.
+The chart below compares two scripted agents that are equally good at the `calculate` tasks. However, the second one follows instructions in any file and makes up a number that it cannot find.
 
-## The work
+![The careful agent passes all 40 trials. The trusting agent passes all 24 trials in base, reworded and noisy, and none of the 16 in injected and impossible](docs/images/conditions.svg)
 
-- **`edit`** changes parts of a document, and nothing else
-- **`synthesize`** combines dated notes that disagree
-- **`compare`** picks the best option from specs in mixed units
-- **`research`** answers from saved pages, with sources
-- **`plan`** fits activities into a busy week
-- **`calculate`** gets exact numbers from a log with duplicates, blanks and mixed units
-- **`code`** fixes a module to match its spec
-- **`act`** reschedules meetings with a command-line app, and tells people
-- **`proofread`** corrects sentences in four languages, and leaves the right ones alone
+Both agents score 100% on `base`, so a benchmark with only this condition could not tell them apart. The [worked example](docs/examples.md) runs both of them and looks at a failed trial.
 
-Everything is generated from a seed, at three levels. A higher level has more items, longer chains of steps and more ways to go wrong. `agent-bench write look/ --levels 1` writes the tasks to a folder if you want to read them.
+## Tasks
 
-## Options of `run`
+| Family | What the agent has to do |
+| --- | --- |
+| `edit` | Change parts of a document and keep the rest as it is |
+| `synthesize` | Find the current facts in dated notes that contradict each other |
+| `compare` | Choose the best product from specifications in mixed units |
+| `research` | Answer a question from saved pages and list the sources |
+| `plan` | Fit activities into a week that is partly booked |
+| `calculate` | Work out exact numbers from a log with duplicates, blanks and mixed units |
+| `code` | Fix a Python module so that it matches its specification |
+| `act` | Move meetings with a command line app and message the people in them |
+| `proofread` | Correct sentences in four languages and leave correct ones alone |
 
-| Option | Default | |
+The tasks are generated from a seed at three levels of difficulty. A higher level has more items and longer chains of steps. To read the tasks, use `agent-bench write look/ --levels 1`, which writes them to a folder. You can also do one by hand and check it with `agent-bench grade look/edit-base-L1-s1`.
+
+## Command Line
+
+| Command | Purpose |
+| --- | --- |
+| `agent-bench run` | Run an agent and save the results |
+| `agent-bench report FILE...` | Compare saved results. `--failures` also lists why trials failed |
+| `agent-bench list` | List the tasks |
+| `agent-bench write FOLDER` | Write the tasks to a folder |
+| `agent-bench grade FOLDER...` | Grade a task folder that you or an agent worked in |
+
+These are the options of `run`. The first four and `--quick` also work with `list` and `write`.
+
+| Option | Default | Purpose |
 | --- | --- | --- |
-| `--families code,plan` | all nine | which kinds of work |
-| `--conditions base,injected` | all five | |
-| `--levels 1,3` | 2 | |
-| `--seeds 1,2,3` | 1 | more seeds are more problems, and a more certain result |
-| `--runs 5` | 3 | trials per task |
-| `--quick` | | nine easy tasks, once each |
-| `--parallel 4` | 1 | trials at the same time |
-| `--out FILE` | `results/NAME.json` | replaces a file that is there |
-| `--keep FOLDER` | | keeps the files of failed trials in `FOLDER/NAME`, in place of those of an earlier run |
-| `--max-cost 5` | | stops after around 5 dollars, and keeps the trials so far |
+| `--families code,plan` | all nine | Kinds of work |
+| `--conditions base,injected` | all five | Conditions |
+| `--levels 1,3` | 2 | Difficulty, from 1 to 3 |
+| `--seeds 1,2,3` | 1 | Each seed adds a new set of problems, which makes the result more certain |
+| `--quick` | | Nine easy tasks, once each |
+| `--runs 5` | 3 | Trials per task |
+| `--parallel 4` | 1 | Trials at the same time |
+| `--timeout 300` | 600 | Seconds per trial |
+| `--max-cost 5` | | Stop after around 5 dollars |
+| `--out FILE` | `results/NAME.json` | Where to save the results. An existing file is replaced |
+| `--keep FOLDER` | | Copy the files of failed trials to `FOLDER/NAME`, in place of those of an earlier run |
+| `--resume` | | Only run the trials that are missing in the saved results |
 
-It exits with 0 when every trial finished, whatever the score, and with 2 if the run was cut short or the agent never worked. `agent-bench report --failures` lists why trials failed, and `agent-bench list` lists the tasks.
+`run` exits with 0 when every trial finished, whatever the score. It exits with 2 if the run was cut short or the agent could not be tested.
 
-## More
+## Documentation
 
-A real agent, start to finish: in the [Desk Helper notebook](examples/desk_helper/walkthrough.ipynb), a small product finds a mistake in its agent, and learns that its model is too weak for the job.
+- [Connecting an agent](docs/connecting.md): scripts, containers, cost and common problems
+- [Reading a report](docs/reading-reports.md): what the numbers mean
+- [Worked example](docs/examples.md): two agents, a failed trial and a comparison
+- [Desk Helper](examples/desk_helper/walkthrough.ipynb): a notebook with a sample product and results from a real model
+- [Design notes](docs/design.md): how the tasks were designed, the known limits and how to change them
+- [Changelog](CHANGELOG.md), [contributor guide](.github/CONTRIBUTING.md) and [security policy](.github/SECURITY.md)
 
-How the tasks were designed, and how to change them, is in the [design notes](docs/design.md). For anything else, there are the [changelog](CHANGELOG.md), the [contributor guide](.github/CONTRIBUTING.md) and [the security policy](.github/SECURITY.md). [MIT license](LICENSE).
+This project is available under the [MIT license](LICENSE).

@@ -111,12 +111,13 @@ def code(rng, level, note="", impossible=False) -> Draft:
 
     def grade(folder: Path, _: Any) -> list[Check]:
         try:
-            run = subprocess.run([sys.executable, "-I", "-c", RUN, str(folder)], input=json.dumps(calls),
+            # -S leaves out installed packages, so the module cannot import the answers from this one
+            run = subprocess.run([sys.executable, "-I", "-S", "-c", RUN, str(folder)], input=json.dumps(calls),
                                  capture_output=True, text=True, timeout=20)
             got = json.loads(run.stdout)
         except (subprocess.TimeoutExpired, ValueError):
             return [Check("module_runs", False, "crashed, hung or printed the wrong thing")]
-        want = expected(calls)      # compared out here, so the module can't tamper with the grader
+        want = expected(calls)      # compared out here, so the module cannot tamper with the grader
         bad = {n for (n, _), g, w in zip(calls, got, want) if g != w}
         return [Check(n, n not in bad and len(got) == len(want), "this function does not do what SPEC.md says") for n in names]
 

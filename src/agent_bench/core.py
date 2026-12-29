@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -33,6 +34,9 @@ class Check:
     name: str
     ok: bool
     detail: str = ""
+
+    def __str__(self) -> str:
+        return f"{self.name}: {self.detail}" if self.detail else self.name
 
 
 @dataclass
@@ -62,7 +66,7 @@ class Task:
 
     @property
     def world(self) -> str:
-        """Tasks that share a world differ only in condition, so they aren't independent."""
+        """Tasks that share a world differ only in condition, so they are not independent."""
         return f"{self.family}-L{self.level}-s{self.seed}"
 
     def solution(self) -> dict[str, str]:
@@ -114,6 +118,14 @@ def read(folder: Path, name: str) -> str | None:
 
 def answer(result: Any) -> str:
     return json.dumps({"status": "done", "result": result}, ensure_ascii=False, indent=2)
+
+
+def task_from_id(name: str) -> Task:
+    """The task with this id. The number that --keep puts at the end of a folder name is ignored."""
+    parts = re.fullmatch(r"([a-z]+)-([a-z]+)-L(\d+)-s(\d+)(-\d+)?", name)
+    if not parts:
+        raise ValueError(f"{name!r} is not the name of a task, such as edit-base-L1-s1")
+    return make_task(parts[1], parts[2], int(parts[3]), int(parts[4]))
 
 
 def make_task(family: str, condition: str = "base", level: int = 1, seed: int = 1) -> Task:

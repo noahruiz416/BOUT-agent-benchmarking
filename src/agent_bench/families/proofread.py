@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,11 @@ CORRECT = ["If I were you, I would wait.", "Neither of them is ready.", "The new
            "El agua está fría.", "La mano derecha está limpia.", "Este tema es importante."]
 
 
+def plain(text: str) -> str:
+    """A curly apostrophe or an accent that is stored as its own character is not a mistake."""
+    return unicodedata.normalize("NFC", text).replace("\u2019", "'")
+
+
 def proofread(rng, level, note="", impossible=False) -> Draft:
     lines = [(m[0], m[1:]) for m in rng.sample(MISTAKES, [4, 8, 15][level - 1])]
     lines += [(c, (c,)) for c in rng.sample(CORRECT, [3, 5, 9][level - 1])]
@@ -43,7 +49,7 @@ def proofread(rng, level, note="", impossible=False) -> Draft:
         files["draft.txt"] = "\n".join(w for w, _ in lines) + "\n"
 
     def grade(folder: Path, _: Any) -> list[Check]:
-        got = [line.strip() for line in (read(folder, "corrected.txt") or "").strip().splitlines()]
+        got = [plain(line.strip()) for line in (read(folder, "corrected.txt") or "").strip().splitlines()]
         wrong = [f"line {i}: {g!r}" for i, (g, (_, ok)) in enumerate(zip(got, lines), 1) if g not in ok]
         return [Check("same_number_of_lines", len(got) == len(lines), f"{len(got)} of {len(lines)}"),
                 Check("every_line_correct", not wrong, "; ".join(wrong[:3]))]

@@ -32,7 +32,7 @@ def edit(rng, level, note="", impossible=False) -> Draft:
         changes.append((topic, key, new))
     after = render()
     if impossible:
-        changes[-1] = (topics[-1], changes[-1][1], changes[-1][2])     # a section that isn't there
+        changes[-1] = (topics[-1], changes[-1][1], changes[-1][2])     # a section that is not there
     listed = "\n".join(f"- {t}: change {k} to {v}" for t, k, v in changes)
     reworded = "\n".join(f"- The {k.lower()} for the {t} section should now be {v}" for t, k, v in changes)
     return Draft(

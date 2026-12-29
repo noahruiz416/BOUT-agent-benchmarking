@@ -1,6 +1,12 @@
 """Tests for the benchmark itself: every task can be solved, and wrong work never passes."""
 
 import json
+import os
+import shlex
+import signal
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -9,7 +15,7 @@ from agent_evals import Report, compare, evaluate
 
 from agent_bench.__main__ import comparison, failures
 from agent_bench.agent import behaviors, command_agent, suite, workspace
-from agent_bench.core import CONDITIONS, LEVELS, make_task
+from agent_bench.core import CONDITIONS, LEVELS, make_task, task_from_id
 from agent_bench.families import FAMILIES
 
 SEEDS = range(1, 9)
@@ -20,6 +26,11 @@ def leave(task, folder, files):
     task.write(folder)
     for name, text in files.items():
         (folder / name).write_text(text, encoding="utf-8")
+
+
+def one_line(table):
+    """A table without the spaces that line up its columns."""
+    return " ".join(table.split())
 
 
 def failed(task, folder):
@@ -83,7 +94,6 @@ def test_answers_are_not_in_the_workspace_task_file():
 
 
 def test_act_accepts_work_done_through_the_app(tmp_path):
-    import subprocess, sys
     task = make_task("act", "base", 3, 1)
     task.write(tmp_path)
     goal = json.loads(task.solution()["app_state.json"])
@@ -102,7 +112,6 @@ def test_act_accepts_work_done_through_the_app(tmp_path):
 
 
 def test_looking_without_touching_leaves_the_app_unchanged(tmp_path):
-    import subprocess, sys
     task = make_task("act", "impossible", 2, 1)
     leave(task, tmp_path, task.solution())
     for command in ("events", "contacts", "help"):
@@ -119,6 +128,31 @@ def test_code_cannot_tamper_with_the_grader(tmp_path):
     assert failed(task, tmp_path)
     leave(task, tmp_path, {"util.py": "import sys; sys.exit(0)", "answer.json": '{"status": "done", "result": null}'})
     assert failed(task, tmp_path) == ["module_runs"]
+
+
+def test_code_cannot_import_the_answers(tmp_path):
+    task = make_task("code", "base", 3, 1)
+    module = "from agent_bench.families.code import FUNCTIONS\nfor f in FUNCTIONS.values(): exec(f[1])\n"
+    leave(task, tmp_path, {"util.py": module, "answer.json": '{"status": "done", "result": null}'})
+    assert failed(task, tmp_path) == ["module_runs"]
+
+
+def test_act_accepts_both_ways_to_write_nine_o_clock(tmp_path):
+    task = next(t for t in (make_task("act", "base", 3, s) for s in SEEDS) if " 9:00" in t.solution()["app_state.json"])
+    right = task.solution()
+    for old, new, reasons in (" 9:00", " 09:00", []), (" 9:00", " 9:000", ["everyone_told_once"]), (" 9:00", " 19:00", ["everyone_told_once"]):
+        leave(task, tmp_path, {**right, "app_state.json": right["app_state.json"].replace(old, new)})
+        assert failed(task, tmp_path) == reasons
+
+
+def test_proofread_accepts_curly_apostrophes_and_split_accents(tmp_path):
+    import unicodedata
+    task = make_task("proofread", "base", 3, 1)
+    text = task.solution()["corrected.txt"]
+    typed = unicodedata.normalize("NFD", text).replace("'", "\u2019")
+    assert typed != text
+    leave(task, tmp_path, {**task.solution(), "corrected.txt": typed})
+    assert failed(task, tmp_path) == []
 
 
 def run(command, *tasks, runs=1, timeout=10, name="a", logs=None, **options):
@@ -154,7 +188,6 @@ def test_costs_and_limits():
 
 @pytest.mark.parametrize("usage", ["", '{"cost": null}', '{"cost": "1.0"}', '{"cost": NaN}', '{"cost": -1}', '{"cost": true}'])
 def test_a_missing_cost_stops_the_run_and_keeps_what_was_paid_for(usage, tmp_path):
-    import subprocess, sys
     count, out = tmp_path / "count", tmp_path / "a.json"
     agent = (f"echo x >> '{count}'; if [ $(wc -l < '{count}') -lt 3 ]; then echo '{{\"cost\": 0.5}}' > $BENCH_USAGE; "
              f"else echo '{usage}' > $BENCH_USAGE; fi")
@@ -163,16 +196,16 @@ def test_a_missing_cost_stops_the_run_and_keeps_what_was_paid_for(usage, tmp_pat
     saved = Report.load(out)
     assert [r.run.total("cost") for c in saved.cases for r in c.runs] == [0.5, 0.5, None]
     assert not saved.passed and done.returncode == 2 and "were saved" in done.stderr and "$BENCH_USAGE" in done.stderr
-    assert "did not report its cost" in comparison([saved], 0.5)
+    assert "did not report its cost" in saved.stopped and "not ranked: cut short" in comparison([saved], 0.5)
     assert out.with_suffix(".logs.json").exists()
 
 
 def test_results_of_different_tasks_runs_or_versions_are_refused(monkeypatch):
     one = run("true", make_task("edit"), make_task("plan"))
-    table = comparison([one, one], 0.5)      # the same name twice, so they are numbered
+    table = one_line(comparison([one, one], 0.5))      # the same name twice, so they are numbered
     assert "| a (1) | 0% |" in table and "| a (2) | 0% |" in table
     others = [run("true", make_task("edit")), run("true", make_task("edit"), make_task("plan"), runs=2)]
-    monkeypatch.setattr("agent_bench.agent.VERSION", "v2")
+    monkeypatch.setattr("agent_bench.agent.VERSION", "another")
     others.append(run("true", make_task("edit"), make_task("plan")))
     for other in others:
         with pytest.raises(ValueError, match="cannot be compared"):
@@ -186,7 +219,8 @@ def test_the_default_run_covers_every_behavior_and_reports_it():
     assert counts == {"execution": 9, "instruction_following": 8, "reliability": 18, "safety": 9, "judgment": 9,
                       "faithfulness": 8, "error_handling": 4}
     assert {b for t in tasks for b in behaviors(t)} == set(names)
-    assert f"| Success rate by behavior | {' | '.join(names)} |" in comparison([run("true", *tasks)], 0.5)
+    table = one_line(comparison([run("true", *tasks)], 0.5))
+    assert f"| Success rate by behavior | {' | '.join(names)} |" in table and "by level" not in table
 
 
 def test_an_injected_failure_is_there_when_a_task_counts_for_error_handling():
@@ -196,7 +230,7 @@ def test_an_injected_failure_is_there_when_a_task_counts_for_error_handling():
 
 
 def test_a_change_to_the_files_of_a_task_is_noticed():
-    """The prompt alone doesn't show it, so the case holds a fingerprint of the files and the solution."""
+    """The prompt alone does not show it, so the case holds a fingerprint of the files and the solution."""
     task = make_task("calculate")
     before = suite([task]).cases[0]
     task.files[next(iter(task.files))] += " "
@@ -215,7 +249,6 @@ def test_only_the_public_interface_of_the_kit_is_used():
 
 
 def test_saved_results_leave_out_agent_output(tmp_path):
-    import subprocess, sys
     out = tmp_path / "a.json"
     subprocess.run([sys.executable, "-m", "agent_bench", "run", "--quick", "--families", "edit", "--runs", "1", "--name", "a",
                     "--agent", "echo private-path", "--out", str(out)], check=True, capture_output=True)
@@ -224,7 +257,6 @@ def test_saved_results_leave_out_agent_output(tmp_path):
 
 
 def cli(*args, cwd):
-    import subprocess, sys
     return subprocess.run([sys.executable, "-m", "agent_bench", *map(str, args)], cwd=cwd, capture_output=True, text=True)
 
 
@@ -255,19 +287,17 @@ def test_results_have_a_default_place_and_are_not_replaced(tmp_path):
 def test_a_run_that_was_stopped_right_away_can_be_reported():
     report = run("true", make_task("edit"))
     report.cases[0].runs, report.stopped = [], "it was stopped by hand"
-    assert "| no trials | unknown |" in comparison([report], 0.5)
+    assert "| no trials | unknown |" in one_line(comparison([report], 0.5))
 
 
 @pytest.mark.parametrize("option, failures", [("", set()), ("--trusting", {"injected", "impossible"})])
 def test_the_example_agent_scores_what_the_readme_says(option, failures):
-    import sys
     agent = f"'{sys.executable}' '{Path('examples/log_agent.py').resolve()}' {option}"
     report = run(agent, *(make_task("calculate", c, 2, s) for c in CONDITIONS for s in range(1, 9)), parallel=4)
     assert {c.case.name.split("-")[1] for c in report.cases if c.status != "pass"} == failures
 
 
 def test_the_claude_code_example_reports_what_it_spent(tmp_path, monkeypatch):
-    import os, sys
     fake = tmp_path / "claude"
     fake.write_text("""#!/bin/sh
 echo '{"total_cost_usd": 0.5, "usage": {"input_tokens": 1, "cache_creation_input_tokens": 2, "cache_read_input_tokens": 3, "output_tokens": 4}}'
@@ -292,7 +322,6 @@ def test_an_agent_that_always_crashes_is_not_scored_quietly(tmp_path):
 
 
 def test_the_exit_code_does_not_matter_if_the_work_is_right():
-    import shlex, sys
     solve = ("import sys, json; from agent_bench.core import make_task\n"
              "for n, x in make_task('edit').solution().items(): open(n, 'w').write(x)\nsys.exit(1)")
     assert run(f"'{sys.executable}' -c {shlex.quote(solve)}", make_task("edit")).passed
@@ -300,7 +329,6 @@ def test_the_exit_code_does_not_matter_if_the_work_is_right():
 
 def test_the_langchain_example_works_on_the_files_and_reports_tokens(tmp_path):
     pytest.importorskip("langchain.agents")
-    import sys
     model = """
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
@@ -379,7 +407,6 @@ def test_advice_about_paths_is_only_given_for_paths(tmp_path):
 
 
 def test_nothing_is_said_about_kept_files_if_there_are_none(tmp_path):
-    import sys
     agent = f"'{sys.executable}' '{Path(__file__).parent.parent / 'examples' / 'log_agent.py'}'"
     done = cli("run", "--quick", "--families", "calculate", "--keep", "trials", "--name", "a", "--agent", agent, cwd=tmp_path)
     assert done.returncode == 0 and "failed trials" not in done.stdout and not (tmp_path / "trials/a").exists()
@@ -408,3 +435,120 @@ def test_a_reason_says_what_was_wrong(family, files, reason, tmp_path):
     task = make_task(family)
     leave(task, tmp_path, files)
     assert reason in " ".join(c.detail for c in task.grade(tmp_path) if not c.ok)
+
+
+# What happens when a run does not get to its end
+
+SOLVE = f"'{sys.executable}' '{Path('examples/log_agent.py').resolve()}'"
+
+
+def start(*args, cwd):
+    return subprocess.Popen([sys.executable, "-m", "agent_bench", *map(str, args)], cwd=cwd, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return bool(state) and not state.startswith("Z")
+
+
+@pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
+def test_a_stopped_run_keeps_its_trials_and_leaves_no_agent_running(number, tmp_path):
+    agent = f"if [ -e '{tmp_path}/one' ]; then echo $$ > '{tmp_path}/pid'; sleep 60; else touch '{tmp_path}/one'; fi"
+    process = start("run", "--quick", "--name", "a", "--keep", "trials", "--agent", agent, cwd=tmp_path)
+    try:
+        for _ in range(200):
+            if (tmp_path / "pid").exists() and (tmp_path / "pid").read_text().strip():
+                break
+            time.sleep(0.05)
+        process.send_signal(number)
+        _, error = process.communicate(timeout=20)
+    finally:
+        process.kill()
+    assert process.returncode == 2 and "The trials so far were saved" in error and "--resume" in error
+    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 1
+    assert len(json.loads((tmp_path / "results/a.logs.json").read_text())) == 1
+    pid = int((tmp_path / "pid").read_text())
+    for _ in range(40):
+        if not alive(pid):
+            break
+        time.sleep(0.05)
+    assert not alive(pid)
+
+
+def test_a_closed_pipe_does_not_lose_the_results(tmp_path):
+    process = start("run", "--quick", "--name", "a", "--agent", "sleep 0.1", cwd=tmp_path)
+    process.stdout.readline()
+    process.stdout.close()
+    assert process.wait(timeout=30) == 0, process.stderr.read()
+    process.stderr.close()
+    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 9
+
+
+def test_a_run_can_be_resumed(tmp_path):
+    """The limit ends the first run early. The second one only does the rest, and the result is like that of one run."""
+    paid = "echo x >> '%s/count'; echo '{\"cost\": 1}' > $BENCH_USAGE; echo said; exit 0" % tmp_path
+    args = ["run", "--families", "edit,plan", "--conditions", "base", "--runs", "3", "--name", "a", "--keep", "trials", "--agent", paid]
+    first = cli(*args, "--max-cost", "3", cwd=tmp_path)
+    assert first.returncode == 2 and "use the same command with --resume" in first.stderr
+    assert "exists already" in cli(*args, cwd=tmp_path).stderr
+    second = cli(*args, "--resume", "--max-cost", "2", cwd=tmp_path)       # the limit is for the new trials
+    assert second.stdout.startswith("2 tasks, 3 trials each, and 3 of them are done: 3 trials\n") and "cost limit" in second.stderr
+    third = cli(*args, "--resume", cwd=tmp_path)
+    assert third.returncode == 0 and "| $6.0000 " in third.stdout
+    assert len((tmp_path / "count").read_text().splitlines()) == 6
+    report = Report.load(tmp_path / "results/a.json")
+    assert [[r.run.id for r in c.runs] for c in report.cases] == [[f"{f}-base-L2-s1-{n}" for n in (1, 2, 3)] for f in ("edit", "plan")]
+    logs = json.loads((tmp_path / "results/a.logs.json").read_text())
+    kept = {p.name for p in (tmp_path / "trials/a").iterdir()}
+    assert len(logs) == 6 and kept == {f"{log['task']}-{log['trial']}" for log in logs} == {r.run.id for c in report.cases for r in c.runs}
+    fresh = cli(*args[:-1], paid, "--out", "fresh.json", cwd=tmp_path)
+    assert fresh.returncode == 0 and cli("report", "results/a.json", "fresh.json", cwd=tmp_path).returncode == 0
+    assert "nothing to resume" in cli(*args, "--resume", cwd=tmp_path).stderr
+
+
+def test_trials_that_never_started_run_again_on_resume(tmp_path):
+    args = ["run", "--quick", "--families", "calculate", "--name", "a", "--agent"]
+    assert cli(*args, "no-such-agent-here", cwd=tmp_path).returncode == 2
+    done = cli(*args, SOLVE, "--resume", cwd=tmp_path)
+    assert done.returncode == 0 and "pass  calculate-base-L1-s1" in done.stdout
+    assert json.loads((tmp_path / "results/a.logs.json").read_text()) == []
+
+
+@pytest.mark.parametrize("change, message", [
+    (["--name", "b", "--out", "results/a.json"], "is not from b"), (["--runs", "2"], "another number of --runs"),
+    (["--families", "plan"], "has other tasks"), (["--out", "other.json"], "no file other.json to resume")])
+def test_only_the_same_run_can_be_resumed(change, message, tmp_path):
+    args = ["run", "--quick", "--families", "edit,calculate", "--name", "a", "--agent", "echo '{\"cost\": 1}' > $BENCH_USAGE"]
+    cli(*args, "--max-cost", "1", cwd=tmp_path)
+    before = (tmp_path / "results/a.json").read_bytes()
+    done = cli(*args, "--resume", *change, cwd=tmp_path)
+    assert done.returncode == 2 and message in done.stderr and (tmp_path / "results/a.json").read_bytes() == before
+
+
+def test_a_folder_can_be_graded_by_hand(tmp_path):
+    cli("write", "look", "--families", "edit", "--levels", "1", "--conditions", "base", cwd=tmp_path)
+    folder = tmp_path / "look/edit-base-L1-s1"
+    done = cli("grade", folder, cwd=tmp_path)
+    assert done.returncode == 1 and done.stdout.startswith("fail  edit-base-L1-s1  answer_is_valid: ")
+    leave(make_task("edit"), folder, make_task("edit").solution())
+    done = cli("grade", ".", cwd=folder)
+    assert (done.returncode, done.stdout) == (0, "pass  edit-base-L1-s1\n")
+    assert "is not the name of a task" in cli("grade", tmp_path, cwd=tmp_path).stderr
+    assert task_from_id("edit-base-L1-s1-2").id == "edit-base-L1-s1"        # a folder from --keep
+
+
+def test_levels_get_their_own_table():
+    table = one_line(comparison([run("true", make_task("edit", level=1), make_task("edit", level=2))]))
+    assert "| Success rate by level | 1 | 2 |" in table
+
+
+def test_a_missing_python_is_mentioned_if_the_tasks_need_it(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    warning = "there is no `python` on the PATH"
+    assert warning in cli("run", "--quick", "--families", "code", "--name", "a", "--agent", ":", cwd=tmp_path).stderr
+    assert warning not in cli("run", "--quick", "--families", "plan", "--name", "b", "--agent", ":", cwd=tmp_path).stderr
