@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_bench import VERSION, __version__
 from agent_bench.__main__ import build_parser
 from agent_bench.core import CONDITIONS
 from agent_bench.families import FAMILIES
@@ -49,6 +50,11 @@ def test_links_lead_somewhere(file):
         goal = (file.parent / path).resolve() if path else file
         assert goal.exists(), f"{link} does not exist"
         assert not anchor or anchor in anchors(goal), f"{link} has no such heading"
+
+
+def test_the_badges_show_the_current_versions():
+    text = text_of(README)
+    assert f"badge/version-{__version__}-" in text and f"badge/tasks-{VERSION}-" in text
 
 
 def test_the_readme_lists_every_family_condition_command_and_option():
