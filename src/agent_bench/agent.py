@@ -117,9 +117,6 @@ class CommandSession:
         # what the agent printed stays out of the reply, because replies are saved in the results
         return Reply("finished", data={"failed": failed, "seconds": seconds, "crashed": crashed, "trial": trial})
 
-    def close(self) -> None:
-        pass
-
     def report_usage(self, usage: Path) -> None:
         try:
             reported = json.loads(usage.read_text())
@@ -174,7 +171,3 @@ def workspace(case, run) -> Result:
         return Result("n/a", "the workspace was not graded")
     failed = turn.data["failed"]
     return Result("fail", "; ".join(failed)) if failed else Result("pass")
-
-
-def command_agent(command: str, name: str, timeout: float, logs: list | None = None, keep: Path | None = None) -> AgentSpec:
-    return Trials(command, timeout, [] if logs is None else logs, keep).agent(name)

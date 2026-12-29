@@ -1,5 +1,10 @@
 # agent-benchmarking
 
+[![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-59636e)](CHANGELOG.md)
+[![Tasks v2](https://img.shields.io/badge/tasks-v2-59636e)](CHANGELOG.md)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-6d28d9)](LICENSE)
+
 agent-benchmarking is a command line tool that compares AI agents on the same set of everyday office tasks, such as editing a document, planning a week or fixing a small Python module. It is for developers who are choosing between models, prompts or agents.
 
 The benchmark covers nine kinds of work under five conditions, which gives 45 tasks. Each task runs several times, and code checks the files that the agent leaves behind. The report shows the success rate, how consistent the agent was, what it cost and how long it took. The tasks and their solutions are included, so you only need a command that starts your agent.

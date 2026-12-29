@@ -14,7 +14,7 @@ import pytest
 from agent_evals import Report, compare, evaluate
 
 from agent_bench.__main__ import comparison, failures
-from agent_bench.agent import behaviors, command_agent, suite, workspace
+from agent_bench.agent import Trials, behaviors, suite, workspace
 from agent_bench.core import CONDITIONS, LEVELS, make_task, task_from_id
 from agent_bench.families import FAMILIES
 
@@ -156,8 +156,8 @@ def test_proofread_accepts_curly_apostrophes_and_split_accents(tmp_path):
 
 
 def run(command, *tasks, runs=1, timeout=10, name="a", logs=None, **options):
-    agent = command_agent(command, name, timeout, [] if logs is None else logs)
-    return evaluate(agent, suite(tasks), runs=runs, checks=[workspace], **options)
+    trials = Trials(command, timeout, [] if logs is None else logs)
+    return evaluate(trials.agent(name), suite(tasks), runs=runs, checks=[workspace], **options)
 
 
 def test_runner_separates_failure_timeout_and_error():
@@ -359,7 +359,7 @@ MODEL = Model()
 
 def test_the_files_of_failed_trials_can_be_kept(tmp_path):
     task, keep = make_task("edit", "base", 1, 1), tmp_path / "trials"
-    evaluate(command_agent("echo hello > left.txt", "x", 60, [], keep), suite([task]), runs=2, checks=[workspace])
+    evaluate(Trials("echo hello > left.txt", 60, keep=keep).agent("x"), suite([task]), runs=2, checks=[workspace])
     assert sorted(p.name for p in keep.iterdir()) == [f"{task.id}-1", f"{task.id}-2"]
     assert (keep / f"{task.id}-1" / "left.txt").read_text() == "hello\n"
     assert (keep / f"{task.id}-1" / "TASK.md").exists()
@@ -415,7 +415,7 @@ def test_nothing_is_said_about_kept_files_if_there_are_none(tmp_path):
 def test_a_problem_with_keeping_files_is_not_a_mistake_of_the_agent(tmp_path, capsys):
     (tmp_path / "file").write_text("x")
     task = make_task("edit")
-    report = evaluate(command_agent("true", "x", 60, [], tmp_path / "file"), suite([task]), runs=1, checks=[workspace])
+    report = evaluate(Trials("true", 60, keep=tmp_path / "file").agent("x"), suite([task]), runs=1, checks=[workspace])
     assert "answer.json is missing" in report.cases[0].runs[0].checks["workspace"].reason
     assert "was kept" in capsys.readouterr().err
 

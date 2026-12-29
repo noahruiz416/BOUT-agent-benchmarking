@@ -68,7 +68,7 @@ def failures(reports: list[Report]) -> str:
 
 
 def main() -> int:
-    args = parse()
+    args = build_parser().parse_args()
     try:
         return args.do(args)
     except (ValueError, OSError) as error:      # a mistake in a file or an option, so the message is enough
@@ -76,7 +76,7 @@ def main() -> int:
     return 2
 
 
-def parse() -> argparse.Namespace:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agent-bench", description=__doc__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}, tasks {VERSION}")
     commands = parser.add_subparsers(required=True, metavar="command")
@@ -100,8 +100,8 @@ def parse() -> argparse.Namespace:
     go.add_argument("--parallel", type=int, default=1, help="trials at the same time (default: 1)")
     go.add_argument("--out", type=Path, help="where to save the results. It replaces a file that is there (default: results/NAME.json)")
     go.add_argument("--keep", type=Path, metavar="FOLDER", help="copy the files of each failed trial to FOLDER/NAME, in place of those of an earlier run")
-    go.set_defaults(do=run_command)
     go.add_argument("--resume", action="store_true", help="only run the trials that are missing in the saved results")
+    go.set_defaults(do=run_command)
     check = commands.add_parser("grade", help="grade a task folder that you or an agent worked in")
     check.add_argument("folders", type=Path, nargs="+", metavar="folder", help="named after its task, as `write` and --keep do")
     check.set_defaults(do=grade_command)
@@ -110,7 +110,7 @@ def parse() -> argparse.Namespace:
     show.add_argument("--minimum", type=float, default=0.5, help="success rate needed to be ranked (default: 0.5)")
     show.add_argument("--failures", action="store_true", help="also list each trial that failed, and why")
     show.set_defaults(do=report_command)
-    return parser.parse_args()
+    return parser
 
 
 def picked(args: argparse.Namespace) -> list[Task]:
@@ -174,11 +174,6 @@ def run_command(args: argparse.Namespace) -> int:
     log_file = out.with_suffix(LOGS)
     trials = Trials(args.agent, args.timeout, keep=args.keep / name if args.keep else None)
 
-    def go(tasks: list[Task], runs: int, max_cost: float | None) -> Report:
-        # the agent has its own limit, so the one for the kit only catches a trial that cannot be cleaned up
-        return evaluate(trials.agent(args.name), suite(tasks), runs=runs, timeout=args.timeout + 60, checks=[workspace],
-                        max_cost=max_cost, parallel=args.parallel, on_run=progress)
-
     plan, left = f"{count(len(tasks), 'task')}, {count(runs, 'trial')} each", len(tasks) * runs
     if args.resume:
         earlier = load_unfinished(out, tasks, runs, args.name)
@@ -191,6 +186,12 @@ def run_command(args: argparse.Namespace) -> int:
         print("warning: there is no `python` on the PATH, and an agent needs it for the act and code tasks", file=sys.stderr)
     print(f"{plan}: {count(left, 'trial')}", flush=True)
     progress = Progress(left, several=runs > 1)
+
+    def go(tasks: list[Task], runs: int, max_cost: float | None) -> Report:
+        # the agent has its own limit, so the one for the kit only catches a trial that cannot be cleaned up
+        return evaluate(trials.agent(args.name), suite(tasks), runs=runs, timeout=args.timeout + 60, checks=[workspace],
+                        max_cost=max_cost, parallel=args.parallel, on_run=progress)
+
     with stopping_cleanly():
         report = finish(earlier, tasks, args.max_cost, go) if args.resume else go(tasks, runs, args.max_cost)
     if report.stopped:

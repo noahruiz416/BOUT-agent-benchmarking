@@ -1,0 +1,107 @@
+"""The links in the docs work, and their tables and examples match what the command does."""
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from agent_bench import VERSION, __version__
+from agent_bench.__main__ import build_parser
+from agent_bench.core import CONDITIONS
+from agent_bench.families import FAMILIES
+
+ROOT = Path(__file__).parents[1]
+README, EXAMPLES = ROOT / "README.md", ROOT / "docs/examples.md"
+DESK = ROOT / "examples/desk_helper"
+DOCS = [README, ROOT / "AGENTS.md", ROOT / "CHANGELOG.md", *sorted((ROOT / "docs").glob("*.md")),
+        *sorted((ROOT / ".github").glob("*.md")), DESK / "README.md", DESK / "walkthrough.ipynb"]
+
+
+def text_of(file):
+    text = file.read_text(encoding="utf-8")
+    if file.suffix == ".ipynb":
+        return "\n\n".join("".join(c["source"]) for c in json.loads(text)["cells"] if c["cell_type"] == "markdown")
+    return text
+
+
+def without_code(text):
+    return re.sub(r"^```.*?^```", "", text, flags=re.MULTILINE | re.DOTALL)
+
+
+def anchors(file):
+    headings = re.findall(r"^#+ (.+)$", without_code(text_of(file)), flags=re.MULTILINE)
+    return {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in headings}
+
+
+def section(file, heading):
+    return text_of(file).split(f"\n## {heading}\n")[1].split("\n## ")[0]
+
+
+@pytest.mark.parametrize("file", DOCS, ids=lambda f: f.relative_to(ROOT).as_posix())
+def test_links_lead_somewhere(file):
+    for link in re.findall(r"\]\(([^)\s]+)\)", without_code(text_of(file))):
+        if link.startswith(("http://", "https://")):
+            continue
+        path, _, anchor = link.partition("#")
+        goal = (file.parent / path).resolve() if path else file
+        assert goal.exists(), f"{link} does not exist"
+        assert not anchor or anchor in anchors(goal), f"{link} has no such heading"
+
+
+def test_the_badges_show_the_current_versions():
+    text = text_of(README)
+    assert f"badge/version-{__version__}-" in text and f"badge/tasks-{VERSION}-" in text
+
+
+def test_the_readme_lists_every_family_condition_command_and_option():
+    first_cells = lambda text, pattern: re.findall(rf"^\| `{pattern}", text, flags=re.MULTILINE)
+    assert first_cells(section(README, "Tasks"), r"(\w+)`") == list(FAMILIES)
+    assert first_cells(section(README, "Conditions"), r"(\w+)`") == list(CONDITIONS)
+    commands = next(a.choices for a in build_parser()._actions if isinstance(a.choices, dict))
+    table = section(README, "Command Line")
+    assert set(first_cells(table, r"agent-bench (\w+)")) == set(commands)
+    options = {o for a in commands["run"]._actions for o in a.option_strings} - {"-h", "--help", "--agent", "--name"}
+    assert set(first_cells(table, r"(--[a-z-]+)")) == options      # the other two are in every example
+
+
+def run(folder, *args):
+    done = subprocess.run([sys.executable, "-m", "agent_bench", *args], cwd=folder, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def try_agent(folder, name, *options, trusting=False):
+    shutil.copy(ROOT / "examples/log_agent.py", folder)
+    agent = f"'{sys.executable}' '{folder / 'log_agent.py'}'{' --trusting' * trusting}"
+    return run(folder, "run", "--families", "calculate", "--runs", "1", "--name", name, *options, "--agent", agent)
+
+
+def rows(text):
+    """The cells of each table, by the first one."""
+    lines = [[cell.strip() for cell in line.strip("| \n").split("|")] for line in text.splitlines() if line.startswith("|")]
+    return {tuple(cells) for cells in lines if not set(cells[0]) <= {"-"}}
+
+
+def test_the_free_example_in_the_readme_shows_what_happens(tmp_path):
+    [shown] = re.findall(r"^```\n(5 tasks.*?)^```", text_of(README), flags=re.MULTILINE | re.DOTALL)
+    assert try_agent(tmp_path, "scripted").startswith(shown)
+
+
+def test_the_worked_example_shows_what_happens(tmp_path):
+    text = text_of(EXAMPLES)
+    [shown] = re.findall(r"^```\n(\[1/5\].*?)^```", text, flags=re.MULTILINE | re.DOTALL)
+    assert shown in try_agent(tmp_path, "one-problem", trusting=True)
+    try_agent(tmp_path, "one-problem-careful")
+    seeds = ("--seeds", "1,2,3,4,5,6,7,8")
+    try_agent(tmp_path, "careful", *seeds)
+    try_agent(tmp_path, "trusting", *seeds, trusting=True)
+    printed = "\n".join(run(tmp_path, "report", *(f"results/{n}.json" for n in names))
+                        for names in (("one-problem-careful", "one-problem"), ("careful", "trusting")))
+    # the docs leave out some of the columns, so each cell only has to be in the row of the same agent
+    found = [" ".join(line.split()) for line in printed.splitlines()]
+    for row in rows(text):
+        assert any(all(f"| {cell} |" in line for cell in row) for line in found if line.startswith(f"| {row[0]} |")), row

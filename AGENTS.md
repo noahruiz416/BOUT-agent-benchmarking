@@ -1,4 +1,4 @@
-# Instructions for coding agents
+# Instructions for Coding Agents
 
 This benchmark gives any agent the same everyday tasks and compares success, reliability, cost and time. The [README](README.md) explains the tasks and the conditions, and [docs/design.md](docs/design.md) explains the decisions behind them. The [contributor guide](.github/CONTRIBUTING.md) covers pull requests and what belongs in Git.
 
@@ -36,6 +36,6 @@ These rules cover the docs, docstrings, error messages, commits and pull request
 
 Run these from the root with Python 3.10 or later, on macOS or Linux. None of them call a model.
 
-- `pip install -e ".[test]"` installs the package, `agent-evals` and pytest. With `".[test,langchain,notebooks]"`, the LangChain examples and the notebook are tested as well.
-- `python -m pytest` runs the tests.
+- `pip install -e ".[test,lint]"` installs the package, `agent-evals`, pytest and ruff. With `".[test,lint,langchain,notebooks]"`, the LangChain examples and the notebook are tested as well.
+- `python -m pytest` and `ruff check .` have to pass.
 - `agent-bench run --quick --name nothing --agent true --out results/scratch/nothing.json` checks the runner with a no-op agent. It should score 0%.
