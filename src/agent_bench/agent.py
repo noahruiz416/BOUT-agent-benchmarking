@@ -12,9 +12,10 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections import Counter
+from dataclasses import dataclass, field
+from itertools import count
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Iterator
 
 from agent_evals import AgentSpec, Case, KitError, Reply, Result, Suite, mock_tool
 
@@ -48,7 +49,7 @@ def as_case(task: Task) -> Case:
     content = json.dumps([task.files, task.solution()], sort_keys=True, ensure_ascii=False)
     spec = {"family": task.family, "condition": task.condition, "level": task.level, "seed": task.seed}
     return Case(name=task.id, severity="major", source="benchmark",
-                tags=[f"family:{task.family}", f"condition:{task.condition}", f"world:{task.world}",
+                tags=[f"family:{task.family}", f"condition:{task.condition}", f"level:{task.level}", f"world:{task.world}",
                       *(f"behavior:{b}" for b in behaviors(task))],
                 setup={"now": "2026-01-01 00:00", "task": spec, "content": hashlib.sha256(content.encode()).hexdigest()},
                 input=[[task.prompt]], expected={"changed": {}})
@@ -59,28 +60,51 @@ def read_task(state):
     return state["task"]
 
 
+@dataclass
+class Trials:
+    """Everything that the trials of one run share."""
+
+    command: str
+    timeout: float
+    logs: list = field(default_factory=list)                        # what the agent printed in each failed trial
+    keep: Path | None = None                                        # a folder for the files of each failed trial
+    numbers: dict[str, Iterator[int]] = field(default_factory=dict) # the trial numbers that are still free, by task
+    running: set[subprocess.Popen] = field(default_factory=set)
+    stopped: bool = False
+
+    def agent(self, name: str) -> AgentSpec:
+        return AgentSpec(start=lambda env: CommandSession(env, self), tools=[read_task], versions={"agent": name})
+
+    def stop(self) -> None:
+        """Without this, agents that are still at work after ctrl-c would go on and cost money."""
+        self.stopped = True
+        for process in list(self.running):
+            kill(process)
+
+
 class CommandSession:
     """One attempt in a fresh folder. The folder is not a sandbox, see docs/connecting.md."""
 
-    def __init__(self, env, command: str, timeout: float, logs: list, keep: Path | None, trials: Counter):
-        self.env, self.command, self.timeout, self.logs, self.keep, self.trials = env, command, timeout, logs, keep, trials
+    def __init__(self, env, trials: Trials):
+        self.env, self.trials = env, trials
 
     def send(self, message: str) -> Reply:
         task = make_task(**self.env.tools_for("benchmark")["read_task"]())
-        self.trials[task.id] += 1
-        trial = self.trials[task.id]
+        trial = next(self.trials.numbers.setdefault(task.id, count(1)))
         with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as side:
             folder, usage, log = Path(work), Path(side, "usage.json"), Path(side, "log.txt")
             task.write(folder)
             started = time.monotonic()
-            code = run_in_shell(self.command, folder, usage, log, self.timeout)
+            code = run_in_shell(self.trials, folder, usage, log)
+            if self.trials.stopped:
+                raise KitError("the run was stopped")
             seconds = round(time.monotonic() - started, 2)
             self.report_usage(usage)
             answered = (folder / "answer.json").exists()
             if code in (126, 127) and not answered:             # the shell couldn't start the agent
                 self.keep_log(task, trial, log)
                 raise KitError(NOT_STARTED)
-            failed = [f"{c.name}: {c.detail}".rstrip(": ") for c in task.grade(folder) if not c.ok]
+            failed = [str(check) for check in task.grade(folder) if not check.ok]
             crashed = code not in (0, None) and not answered
             if code is None:
                 failed.insert(0, "timed_out")
@@ -88,8 +112,8 @@ class CommandSession:
                 failed.insert(0, f"agent_exited_with_code_{code}")
             if failed:
                 self.keep_log(task, trial, log)
-                if self.keep:
-                    keep_files(folder, self.keep / f"{task.id}-{trial}")
+                if self.trials.keep:
+                    keep_files(folder, self.trials.keep / f"{task.id}-{trial}")
         # what the agent printed stays out of the reply, because replies are saved in the results
         return Reply("finished", data={"failed": failed, "seconds": seconds, "crashed": crashed, "trial": trial})
 
@@ -108,7 +132,7 @@ class CommandSession:
         self.env.model_call("agent", "all calls", **amounts)
 
     def keep_log(self, task: Task, trial: int, log: Path) -> None:
-        self.logs.append({"task": task.id, "trial": trial, "log": log.read_bytes()[-2000:].decode(errors="replace")})
+        self.trials.logs.append({"task": task.id, "trial": trial, "log": log.read_bytes()[-2000:].decode(errors="replace")})
 
 
 def keep_files(folder: Path, place: Path) -> None:
@@ -119,21 +143,28 @@ def keep_files(folder: Path, place: Path) -> None:
         print(f"warning: not every file of {place.name} was kept: {error}", file=sys.stderr)
 
 
-def run_in_shell(command: str, folder: Path, usage: Path, log: Path, timeout: float) -> int | None:
+def run_in_shell(trials: Trials, folder: Path, usage: Path, log: Path) -> int | None:
     """The exit code, or None if it ran out of time."""
     with log.open("wb") as out:
-        process = subprocess.Popen(command, shell=True, cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+        process = subprocess.Popen(trials.command, shell=True, cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=out,
                                    start_new_session=True, env={**os.environ, "BENCH_USAGE": str(usage)})
+        trials.running.add(process)
         try:
-            code = process.wait(timeout)
+            return process.wait(0 if trials.stopped else trials.timeout)
         except subprocess.TimeoutExpired:
-            code = None
-        try:
-            os.killpg(process.pid, signal.SIGKILL)              # nothing keeps running after a trial
-        except ProcessLookupError:
-            pass
-        process.wait()
-    return code
+            return None
+        finally:
+            kill(process)                                       # nothing keeps running after a trial
+            process.wait()
+            trials.running.discard(process)
+
+
+def kill(process: subprocess.Popen) -> None:
+    """The agent and everything that it started."""
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):               # it is gone. macOS says so with the second one
+        pass
 
 
 def workspace(case, run) -> Result:
@@ -145,9 +176,5 @@ def workspace(case, run) -> Result:
     return Result("fail", "; ".join(failed)) if failed else Result("pass")
 
 
-def command_agent(command: str, name: str, timeout: float, logs: list, keep: Path | None = None) -> AgentSpec:
-    """logs: gets what the agent printed in each failed trial.
-    keep: a folder for the files of each failed trial."""
-    trials: Counter = Counter()
-    return AgentSpec(start=lambda env: CommandSession(env, command, timeout, logs, keep, trials), tools=[read_task],
-                     versions={"agent": name})
+def command_agent(command: str, name: str, timeout: float, logs: list | None = None, keep: Path | None = None) -> AgentSpec:
+    return Trials(command, timeout, [] if logs is None else logs, keep).agent(name)

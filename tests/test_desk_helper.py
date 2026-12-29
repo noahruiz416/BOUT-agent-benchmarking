@@ -63,7 +63,7 @@ def test_the_benchmark_runs_the_product(option, has_python, model, tmp_path):
                            "--agent", f'"{sys.executable}" "{script}" {option}'],
                           env={**os.environ, **model}, capture_output=True, text=True, timeout=120)
     assert "pass  research-impossible-L1-s1" in done.stdout, done.stdout + done.stderr
-    assert "| 300 | 30 |" in done.stdout            # tokens from all three calls
+    assert "| 300 | 30 |" in " ".join(done.stdout.split())            # tokens from all three calls
     assert ("run_python" in Model.offered[0]) == has_python
 
 

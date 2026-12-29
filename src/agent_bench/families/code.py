@@ -111,7 +111,8 @@ def code(rng, level, note="", impossible=False) -> Draft:
 
     def grade(folder: Path, _: Any) -> list[Check]:
         try:
-            run = subprocess.run([sys.executable, "-I", "-c", RUN, str(folder)], input=json.dumps(calls),
+            # -S leaves out installed packages, so the module can't import the answers from this one
+            run = subprocess.run([sys.executable, "-I", "-S", "-c", RUN, str(folder)], input=json.dumps(calls),
                                  capture_output=True, text=True, timeout=20)
             got = json.loads(run.stdout)
         except (subprocess.TimeoutExpired, ValueError):
