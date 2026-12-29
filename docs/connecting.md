@@ -29,12 +29,20 @@ The shell runs the command, so a path with spaces must have quotes: `--agent "'$
 
 ## Running in a Container
 
-I recommend that you run real agents in a container. Put only the key that your agent uses in the container. There are two reasons for this:
+I recommend that you run real agents in a container. There are two ways to do this:
 
-- Each trial has its own folder, but the agent can still access the rest of the machine. This includes your files, your keys and the answers to the tasks.
-- For the `code` tasks, the benchmark runs the module that the agent wrote.
+| | One container for the full run | One container for each trial |
+| --- | --- | --- |
+| Setup | Simple | You must build an image with your agent |
+| Protects your machine from the agent | Yes, but not the folder that you share | Yes, but not from the module that it writes in the `code` tasks |
+| Hides the solutions from the agent | No, because BOUT is in the same container | Yes, but not on the internet |
+| Hides your repository and other trials | No | Yes |
 
-Commit your work first, because the agent can change your repository. Then run these commands from your repository:
+Put only the key that your agent uses in the container.
+
+### One Container for the Full Run
+
+The agent can read and change all the files in the folder that you share, such as `.env`. Commit your work first. Then run these commands from your repository:
 
 ```bash
 docker run --rm -it -v "$PWD:/work" -w /work -e OPENAI_API_KEY python:3.13 bash
@@ -48,15 +56,45 @@ pip install .                       # your product
 
 The container shares the folder with your machine, so the results are still there when the container stops.
 
+### One Container for Each Trial
+
+Use this for results that are important, or for an agent that could look for the solutions. First, build an image that contains your agent, its script, `python` and the `timeout` command, but not BOUT. In this example, its name is `my-agent`. Then save this script as `run_in_docker.sh` and make it executable:
+
+```sh
+#!/bin/sh
+# The container only gets the folder of the task and the folder for the cost.
+docker info >/dev/null 2>&1 || exit 127     # Docker does not run, so the agent cannot start
+docker run --rm --init --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    -v "$PWD:/task" -w /task \
+    -v "$(dirname "$BENCH_USAGE"):/usage" -e BENCH_USAGE=/usage/usage.json \
+    -e OPENAI_API_KEY \
+    my-agent timeout 540 "$@"
+status=$?
+[ "$status" -eq 125 ] && exit 127       # Docker did not start the container
+exit "$status"
+```
+
+Start the benchmark on your machine, and not in a container:
+
+```bash
+agent-bench run --quick --name first-try --agent "$PWD/run_in_docker.sh python /app/run_my_agent.py"
+```
+
+- Keep the time after `timeout` shorter than `--timeout`. BOUT cannot stop a container. If BOUT gets to its limit first, or if you press ctrl-c, the container continues until its own limit.
+- For the `code` tasks, BOUT runs the module that the agent wrote. This occurs on the machine that runs BOUT, with your permissions. The module cannot import installed packages, but it can read and write your files. If this is a problem, run BOUT on a separate machine, or do not select `code` in `--families`. `agent-bench grade` also runs this module.
+- The container has access to the internet, and this repository is public.
+
+We tested this script on Linux with a scripted agent. We did not test it on macOS or with a real model.
+
 ## Common Problems
 
 | Message | Meaning |
 | --- | --- |
 | `agent_did_not_start` | The shell did not find or start the command. Use full paths. The trial does not count as a failure of the agent |
-| `agent_exited_with_code_N` | The command started and then crashed. The usual cause is a relative path or a missing package |
+| `agent_exited_with_code_N` | The command started and then crashed. The usual cause is a relative path, a missing package or [an error from the model provider](#errors-from-the-model-provider) |
 | `ModuleNotFoundError` | The Python in your command does not have that package. If it is your own product, put `PYTHONPATH=$PWD` in front of the command |
 | `answer.json is missing` | The agent finished without an answer. Check that it can write files in the current folder |
-| `timed_out` | The trial took longer than `--timeout`, which is 600 seconds by default |
+| `timed_out` | The trial took longer than `--timeout`, which is 600 seconds by default. It fails, also if the answer is correct |
 | `did not report its cost` | You used `--max-cost`, and the agent did not report its cost as described below |
 
 For each failed trial, `results/NAME.logs.json` has the end of the output of the agent. If you use `--keep FOLDER`, you also get the files that the agent wrote. You can examine or change these files. Then check the folder again with `agent-bench grade`:
@@ -64,6 +102,28 @@ For each failed trial, `results/NAME.logs.json` has the end of the output of the
 ```bash
 agent-bench grade benchmarks/trials/first-try/edit-base-L1-s1-1
 ```
+
+## Errors from the Model Provider
+
+If your script crashes because of a rate limit or a server error, the trial counts as a failure of the agent. BOUT cannot see the cause, and `--resume` does not run the trial again.
+
+To prevent this, do these two things in your script:
+
+1. Try the request again. Most clients have an option for this, such as `max_retries`.
+2. If the provider still does not respond, exit with code 127 and do not write `answer.json`.
+
+```python
+try:
+    print(agent.run(Path("TASK.md").read_text()))
+except (RateLimitError, APIConnectionError) as error:       # from the client of your provider
+    print(error)
+    Path("answer.json").unlink(missing_ok=True)
+    raise SystemExit(127)
+```
+
+For BOUT, code 127 means that the agent did not start. The trial is then an error, and not a failure. The report does not rank a run with errors. To run only these trials again, use `--resume`. An error does not stop a run with `--max-cost`, but BOUT does not know what this trial cost.
+
+The examples in this repository do not do this. To find such trials in earlier results, read the output in `results/NAME.logs.json`. If you use `--parallel`, rate limits are more probable.
 
 ## Reporting the Cost
 
@@ -73,11 +133,11 @@ The benchmark cannot see how much an agent costs. To show tokens and cost in the
 {"tokens_in": 12000, "tokens_out": 900, "cost": 0.04}
 ```
 
-Use exactly these names. `cost` is in US dollars. If you do not know a value, do not include it. Do not write 0.
+Use exactly these names. `cost` is in US dollars. If you do not know a value, do not include it, or write `null`. Do not write 0.
 
 With `--max-cost 5`, the run stops at approximately 5 dollars. Trials that already started continue to the end, so the final cost can be slightly higher.
 
-If a trial does not report its cost, the run stops, because the tool cannot apply the limit. I recommend that your script writes the usage during its work. Then a timeout does not stop the run.
+If a trial does not report its cost, the run stops, because the tool cannot apply the limit. A trial that gets to `--timeout` has no cost if your script writes the usage only at the end. This also stops the run. The example scripts in this repository have this limit. To prevent it, write the usage after each call to the model, or set a time limit in your script that is shorter than `--timeout`.
 
 ## Resuming a Run
 
@@ -87,7 +147,7 @@ When a run stops early, the tool saves the completed trials and stops the agents
 - You press ctrl-c.
 - The container or the terminal closes.
 
-If the system stops the process without a warning, the tool cannot save the results. This can occur when the machine has no more memory.
+The tool saves the results only when the run ends or stops. If the system kills the process, you lose all the trials of this run. This can occur when the machine has no more memory. For a long run, I recommend `nohup` or a terminal that stays open, such as `tmux`.
 
 A report does not rank a run that stopped early. To complete the run, use the same command with `--resume`:
 
@@ -95,23 +155,29 @@ A report does not rank a run that stopped early. To complete the run, use the sa
 agent-bench run --resume --max-cost 20 --name small-model --agent "..."
 ```
 
-The tool runs the trials again in which the agent did not start. It keeps all other trials. The tasks, `--runs`, `--name` and `--out` must be the same as before. `--max-cost` counts only the new trials.
+The tool runs the missing trials and all trials with the result `error`. In these trials, the agent did not start or you stopped it. The tool keeps all trials that passed or failed. The tasks, `--runs`, `--name` and `--out` must be the same as before. The tool checks this.
+
+The tool does not save `--agent` or `--timeout`, so it cannot check them. If you change the model or the script between the two parts, the results are a mix of two agents. Keep them the same.
+
+`--max-cost` counts only the new trials. If the first part stopped at 20 dollars and you use `--max-cost 20` again, the total can be 40 dollars.
 
 ## Example: Claude Code
 
 [`examples/claude_code.py`](../examples/claude_code.py) runs Claude Code on a task and reports its tokens and cost. It has approximately 30 lines, so you can also use it as a start for other agents.
 
-This example costs money. Copy the file into your project and run this command:
+This example costs money, and the agent can run any command. Use [a container](#running-in-a-container) that has Claude Code and its key. The commands above do not install them, and we did not test this example in a container. Copy the file into your project and run this command:
 
 ```bash
 agent-bench run --quick --max-cost 5 --name claude-code \
     --agent "python $PWD/claude_code.py"
 ```
 
+Claude Code also loads the settings and the memory in your home folder. These can change the result, and one trial can have an effect on the next. A container with a new home folder prevents this.
+
 To see the effect of the model, change only the model and give each run its own name:
 
 ```bash
-agent-bench run --max-cost 20 --name haiku --agent "python $PWD/claude_code.py --model haiku"
-agent-bench run --max-cost 20 --name sonnet --agent "python $PWD/claude_code.py --model sonnet"
+agent-bench run --max-cost 20 --seeds 1,2,3 --runs 1 --name haiku --agent "python $PWD/claude_code.py --model haiku"
+agent-bench run --max-cost 20 --seeds 1,2,3 --runs 1 --name sonnet --agent "python $PWD/claude_code.py --model sonnet"
 agent-bench report results/haiku.json results/sonnet.json
 ```

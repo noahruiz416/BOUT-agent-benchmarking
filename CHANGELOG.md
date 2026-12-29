@@ -2,6 +2,16 @@
 
 The package and the tasks have separate versions. You can only compare results that have the same version of the tasks.
 
+## Unreleased (tasks v2)
+
+Only the documentation changed:
+
+- [Tasks](docs/tasks.md) is new. It lists what the grader checks, the size of each level and the content that seeds share.
+- [Reading a Report](docs/reading-reports.md) explains how a trial is graded, how the number of seeds changes the result and what a fair comparison is.
+- The docs did not say that errors from a model provider count as failures of the agent. They now show how to prevent this.
+- The docs suggested that a container hides the solutions from the agent. The container in the example did not do this. There is now a second example that does.
+- The notebook of the sample project did not say that an answer in a log was also incorrect.
+
 ## 2.0.0 (tasks v2)
 
 The tasks are the same, but the grading of three families changed. For this reason, you cannot compare results from v1 with new results.

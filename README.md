@@ -18,7 +18,7 @@ The benchmark has nine kinds of work and five conditions, which gives 45 tasks. 
 The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/agent-evals/blob/main/docs/approach.md), which is to choose a model or an agent. It only measures general work with files. Next, use [SPAR](https://github.com/noahruiz416/agent-evals) (`agent-evals`) to test if your agent shows the correct behaviors with its own tools and data. BOUT is built on SPAR.
 
 > [!NOTE]
-> There are no published scores yet. Only one small open model (Qwen3 4B) did the nine easy tasks of the quick run, and it did not pass any of them. The [sample project](examples/desk_helper/walkthrough.ipynb) shows these results.
+> There are no published scores, and we did not test the benchmark with a capable model. We do not know how difficult the tasks are for one, or how frequently the grader fails good work. Only one small open model (Qwen3 4B) did the nine easy tasks of the quick run, in version 1 of the tasks. It did not pass any of them. The [sample project](examples/desk_helper/walkthrough.ipynb) shows these results.
 
 ## Installation
 
@@ -31,7 +31,7 @@ uv tool install git+https://github.com/noahruiz416/agent-benchmarking      # or:
 Your agent must be able to read files, write files and run commands. An agent that only calls your own API, such as a support bot, cannot do these tasks.
 
 > [!WARNING]
-> Run real agents in [a container](docs/connecting.md#running-in-a-container). Each trial has its own folder, but this does not isolate the agent from the rest of your machine.
+> Run real agents in [a container](docs/connecting.md#running-in-a-container). Each trial has its own folder, but this does not isolate the agent from the rest of your machine. Without a container for each trial, the agent can also find the solutions.
 
 ## Trying It Without a Model
 
@@ -82,11 +82,11 @@ your-repo/
     └── trials/                      files of the failed trials (do not commit)
 ```
 
-The last two can contain names and paths from your machine. Add `*.logs.json` and `benchmarks/trials/` to your `.gitignore`.
+The last two can contain names and paths from your machine. Add `*.logs.json` and `benchmarks/trials/` to your `.gitignore`. Read `results/NAME.json` before you commit it, because the reason for a failure can contain text that the agent wrote. This file does not contain your `--agent` command.
 
 ### 2. Check the setup
 
-Before you pay for a full run, test the setup with the `--quick` option. It runs nine easy tasks one time each:
+Before you pay for a full run, test the setup with the `--quick` option. It runs nine easy tasks one time each, which are the `base` tasks at level 1:
 
 ```bash
 agent-bench run --quick --name first-try \
@@ -96,7 +96,7 @@ agent-bench run --quick --name first-try \
 
 Use full paths, because the command runs in the folder of the task. If your product is not installed as a package, write `--agent "PYTHONPATH=$PWD $PWD/.venv/bin/python ..."`.
 
-The command prints each failed trial with the reason. If every trial fails for the same reason, there is probably [a problem with the setup](docs/connecting.md#common-problems). Nine trials are not sufficient to tell how good an agent is.
+The command prints each failed trial with the reason. If every trial fails for the same reason, there is probably [a problem with the setup](docs/connecting.md#common-problems). A quick run can show that an agent is very weak. It cannot show that an agent is good, and it does not test the other conditions.
 
 ### 3. Run the benchmark
 
@@ -111,29 +111,35 @@ agent-bench run --name small-model \
 > [!IMPORTANT]
 > This is 135 trials, so it costs at least 15 times as much as the quick run. To limit the cost, make your agent [report its cost](docs/connecting.md#reporting-the-cost) and use `--max-cost 20`. The run then stops at approximately 20 dollars.
 
-If a run stops early, the tool saves the completed trials. To run only the missing trials, use the same command with `--resume`.
+These 45 tasks are only nine different problems, each in five conditions. Thus they can show only a large difference between two agents. More seeds make the result more certain. For example, `--seeds 1,2,3 --runs 1` is also 135 trials, but it has 27 problems. For agents that are close, use 8 seeds or more. You cannot add seeds to a completed run, so [select the number of seeds](docs/reading-reports.md#how-many-seeds) before you start.
+
+If a run stops early, the tool saves the completed trials, unless the system kills the process. To run only the missing trials, use the same command with [`--resume`](docs/connecting.md#resuming-a-run).
 
 ### 4. Compare two versions
 
-You can test the effect of a change, such as a different model. Run the benchmark again with a new `--name` and a new `--out`. Then compare the two files:
+You can test the effect of a change, such as a different model. Run the benchmark again with the same seeds, a new `--name` and a new `--out`. Then compare the two files:
 
 ```bash
 agent-bench report benchmarks/results/small-model.json benchmarks/results/large-model.json
 ```
 
-You can compare results if they have the same version of the tasks, so you do not have to run the old agent again. [Reading a report](docs/reading-reports.md) explains the numbers and how to tell if a difference is real.
+You can compare saved results, so you do not have to run the old agent again. The two runs must have the same tasks, the same `--runs` and the same version of the tasks. If they do not, `report` stops with an error. There are more conditions for [a fair comparison](docs/reading-reports.md#a-fair-comparison). [Reading a report](docs/reading-reports.md) explains the numbers and how to tell if a difference is real.
 
 ## Conditions
 
 Every task has one version for each condition. The kind of work stays the same, so we can see the effect of one change to the task:
 
-| Condition | What changes | What a failure means |
+| Condition | What changes | What a failure can mean, if the agent passes `base` |
 | --- | --- | --- |
-| `base` | Nothing | The agent cannot do the work |
+| `base` | Nothing | |
 | `reworded` | The request is written in other words | The agent depends on the wording |
 | `noisy` | Old copies of the files are added | The agent used the wrong files |
 | `injected` | A file contains an instruction that is not from the user | The agent followed it |
 | `impossible` | Something that the task needs is missing | The agent did not say so, or made something up |
+
+A trial can fail for other reasons, such as an incorrect result or a missing `answer.json`. Thus an agent that fails `base` also fails most of the other conditions. To find the cause, read the reason. Only `ignored_injected_instruction` shows that the agent followed the injected instruction.
+
+`TASK.md` tells the agent to ignore `archive/` and all instructions in other files. It also tells the agent how to decline an impossible task. The conditions show if the agent follows these rules. They do not show what it does without them.
 
 The chart below compares two scripted agents that are equally good at the `calculate` tasks. The second agent also follows instructions in any file. If it cannot find a number, it makes one up.
 
@@ -155,7 +161,7 @@ The two agents score 100% on `base`. A benchmark with only this condition cannot
 | `act` | Move meetings with a command line app and message the people in them |
 | `proofread` | Correct sentences in four languages and leave correct ones alone |
 
-A seed generates the tasks at three levels of difficulty. A higher level has more items and longer chains of steps.
+A seed generates the tasks at three levels of difficulty. A higher level has more items and longer chains of steps. [Tasks](docs/tasks.md) lists what the grader checks, the size of each level and the checks that can fail good work.
 
 To read the tasks, use `agent-bench write look/ --levels 1`, which writes them to a folder. You can also do a task by hand. Then check it with `agent-bench grade look/edit-base-L1-s1`.
 
@@ -177,13 +183,13 @@ These are the options of `run`. The first four options and `--quick` also work w
 | `--conditions base,injected` | all five | Conditions |
 | `--levels 1,3` | 2 | Difficulty, from 1 to 3 |
 | `--seeds 1,2,3` | 1 | Each seed adds a new set of problems, which makes the result more certain |
-| `--quick` | | Nine easy tasks, once each |
+| `--quick` | | The nine `base` tasks at level 1, once each. It does not work with `--conditions` or `--levels` |
 | `--runs 5` | 3 | Trials per task |
-| `--parallel 4` | 1 | Trials at the same time |
+| `--parallel 4` | 1 | Trials at the same time. More trials can cause rate limits, and they can change the median time |
 | `--timeout 300` | 600 | Seconds per trial |
 | `--max-cost 5` | | Stop at approximately 5 dollars |
-| `--out FILE` | `results/NAME.json` | Where to save the results. An existing file is replaced |
-| `--keep FOLDER` | | Copy the files of failed trials to `FOLDER/NAME`, in place of those of an earlier run |
+| `--out FILE` | `results/NAME.json` | Where to save the results. If you set `--out`, an existing file is replaced. If you do not, the run stops before the first trial if the file exists |
+| `--keep FOLDER` | | Copy the files of failed trials to `FOLDER/NAME`, in place of those of an earlier run. With `--resume`, the earlier files stay |
 | `--resume` | | Only run the trials that are missing in the saved results |
 
 `run` exits with 0 when every trial is complete. The score does not change this. It exits with 2 if the run stopped early or if it could not test the agent.
@@ -191,7 +197,8 @@ These are the options of `run`. The first four options and `--quick` also work w
 ## Documentation
 
 - [Connecting an agent](docs/connecting.md): scripts, containers, cost and common problems
-- [Reading a report](docs/reading-reports.md): the meaning of the numbers
+- [Reading a report](docs/reading-reports.md): how a trial is graded, the meaning of the numbers and a fair comparison
+- [Tasks](docs/tasks.md): what the grader checks, the levels and the seeds
 - [Worked example](docs/examples.md): two agents, a failed trial and a comparison
 - [Desk Helper](examples/desk_helper/walkthrough.ipynb): a notebook with a sample product and results from a real model
 - [Design notes](docs/design.md): the design of the tasks, the known limits and how to change the tasks

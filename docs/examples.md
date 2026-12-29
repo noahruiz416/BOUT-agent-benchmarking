@@ -64,7 +64,7 @@ These are some of the columns:
 
 A result of 100% against 60% looks clear. But the two agents only worked on versions of one problem. The wide intervals show that this is not sufficient to tell the agents apart.
 
-To get more problems, run the two agents again with `--seeds 1,2,3,4,5,6,7,8`. Use the names `careful` and `trusting`. The report now finds a significant difference:
+To get more problems, run the two agents again with `--seeds 1,2,3,4,5,6,7,8`. Use the names `careful` and `trusting`. The report now finds a significant difference. The two intervals overlap, but [the test compares the agents problem by problem](reading-reports.md#ranking):
 
 | Name | Success rate | 95% CI | Notes |
 | --- | --- | --- | --- |
