@@ -77,7 +77,7 @@ The intervals in the main table can overlap although the difference is significa
 
 "Not distinguishable from the best" means that the data does not show a clear difference. It does not mean that the two agents are equally good. There is no correction for a comparison of many agents.
 
-To compare models, keep the agent the same and change only the model. This isolates the effect of the model. You can also compare full agents, but the result then depends on the model, the prompts and the tools together.
+To compare models, keep the harness the same and change only the model. To compare harnesses, keep the model the same. You can also compare full agents, but the result then depends on the model, the prompts and the tools together. If you used `--harness` and `--model`, the report shows [which of them is different](connecting.md#comparing-harnesses).
 
 ## A Fair Comparison
 

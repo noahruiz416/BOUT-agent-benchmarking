@@ -39,8 +39,12 @@ def count(number: int, what: str) -> str:
     return f"{number} {what}{'s' * (number != 1)}"
 
 
+def versions_of(report: Report) -> dict[str, str]:
+    return next((r.run.versions for c in report.cases for r in c.runs), {})
+
+
 def names_of(reports: list[Report]) -> list[str]:
-    names = [next((r.run.versions["agent"] for c in report.cases for r in c.runs), "no trials") for report in reports]
+    names = [versions_of(report).get("agent", "no trials") for report in reports]
     return [f"{name} ({i})" if names.count(name) > 1 else name for i, name in enumerate(names, 1)]
 
 
@@ -49,7 +53,24 @@ def comparison(reports: list[Report], minimum: float = 0.5) -> str:
     found = compare(reports, names_of(reports), minimum=minimum, group="world")
     if len(found.tables.get("level", {})) < 2:      # with one level, it only repeats the first table
         found.tables.pop("level", None)
-    return found.table()
+    return "\n\n".join(part for part in (found.table(), parts_of(reports)) if part)
+
+
+def parts_of(reports: list[Report]) -> str:
+    """The harness and the model of each agent, and which of them is different. It is empty if no run recorded them."""
+    found = [(versions.get("harness"), versions.get("model")) for versions in map(versions_of, reports)]
+    if not any(map(any, found)):
+        return ""
+    lines = ["Harness and model, as given to `run`:", ""]
+    lines += [f"- {name}: harness {harness or 'unknown'}, model {model or 'unknown'}"
+              for name, (harness, model) in zip(names_of(reports), found)]
+    if len(reports) > 1 and all(map(all, found)):       # with an unknown part, nobody can say what a difference comes from
+        harnesses, models = (len(set(values)) > 1 for values in zip(*found))
+        if harnesses and models:
+            lines += ["", "Both the harness and the model are different. To see the effect of one, compare agents that share the other."]
+        elif harnesses or models:
+            lines += ["", f"Only the {'harness' if harnesses else 'model'} is different, so this report compares {'harnesses' if harnesses else 'models'}."]
+    return "\n".join(lines)
 
 
 def trial_line(case, result, several: bool, limit: int | None = None) -> str:
@@ -96,6 +117,8 @@ def build_parser() -> argparse.ArgumentParser:
     go = commands.add_parser("run", parents=[pick], help="run an agent")
     go.add_argument("--agent", required=True, help="command to run in the task folder")
     go.add_argument("--name", required=True, help="what to call it in the report")
+    go.add_argument("--harness", help="the program around the model, with its version, such as 'claude-code 2.1.0'. It is only recorded")
+    go.add_argument("--model", help="the model that the agent uses. It is only recorded")
     go.add_argument("--runs", type=int, help="trials per task (default: 3, or 1 with --quick)")
     go.add_argument("--timeout", type=float, default=600, help="seconds per trial (default: 600)")
     go.add_argument("--max-cost", type=float, help="stop after spending this much, in dollars")
@@ -181,11 +204,12 @@ def run_command(args: argparse.Namespace) -> int:
     name = re.sub(r"[^\w.-]+", "-", args.name)
     out = place_for_results(args.out, name, args.resume)
     log_file = out.with_name(out.name.removesuffix(".json") + LOGS)
+    parts = {part: value for part in ("harness", "model") if (value := getattr(args, part))}
     trials = Trials(args.agent, args.timeout, keep=args.keep / name if args.keep else None)
 
     plan, left = f"{count(len(tasks), 'task')}, {count(runs, 'trial')} each", len(tasks) * runs
     if args.resume:
-        earlier = load_unfinished(out, tasks, runs, args.name)
+        earlier = load_unfinished(out, tasks, runs, {"agent": args.name, **parts})
         continue_from(earlier, trials, log_file)
         left = sum(missing(earlier).values())
         plan += f", and {len(tasks) * runs - left} of them are done"
@@ -198,7 +222,7 @@ def run_command(args: argparse.Namespace) -> int:
 
     def go(tasks: list[Task], runs: int, max_cost: float | None) -> Report:
         # the agent has its own limit, so the one for the kit only catches a trial that cannot be cleaned up
-        return evaluate(trials.agent(args.name), suite(tasks), runs=runs, timeout=args.timeout + 60, checks=[workspace],
+        return evaluate(trials.agent(args.name, **parts), suite(tasks), runs=runs, timeout=args.timeout + 60, checks=[workspace],
                         max_cost=max_cost, parallel=args.parallel, on_run=progress)
 
     trials_are_over = stop_cleanly_on_signals()

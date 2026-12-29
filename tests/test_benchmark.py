@@ -215,9 +215,9 @@ def test_proofread_accepts_curly_apostrophes_and_split_accents(tmp_path):
     assert failed(task, tmp_path) == []
 
 
-def run(command, *tasks, runs=1, timeout=10, name="a", logs=None, **options):
+def run(command, *tasks, runs=1, timeout=10, name="a", logs=None, parts=None, **options):
     trials = Trials(command, timeout, [] if logs is None else logs)
-    return evaluate(trials.agent(name), suite(tasks), runs=runs, checks=[workspace], **options)
+    return evaluate(trials.agent(name, **(parts or {})), suite(tasks), runs=runs, checks=[workspace], **options)
 
 
 def test_runner_separates_failure_timeout_and_error():
@@ -414,6 +414,37 @@ def test_a_run_that_was_stopped_right_away_can_be_reported():
     report = run("true", make_task("edit"))
     report.cases[0].runs, report.stopped = [], "it was stopped by hand"
     assert "| no trials | unknown |" in one_line(comparison([report], 0.5))
+
+
+@pytest.mark.parametrize("second, line", [
+    ({"harness": "loop", "model": "m"}, "Only the harness is different, so this report compares harnesses."),
+    ({"harness": "cc 2", "model": "n"}, "Only the model is different, so this report compares models."),
+    ({"harness": "loop", "model": "n"}, "Both the harness and the model are different."),
+    ({"harness": "loop"}, None), ({}, None), ({"harness": "cc 2", "model": "m"}, None)])
+def test_a_report_says_if_the_harness_or_the_model_is_different(second, line):
+    reports = [run("true", make_task("edit"), name=name, parts=parts)
+               for name, parts in (("a", {"harness": "cc 2", "model": "m"}), ("b", second))]
+    text = comparison(reports)
+    assert "- a: harness cc 2, model m\n" in text
+    assert f"- b: harness {second.get('harness', 'unknown')}, model {second.get('model', 'unknown')}" in text
+    assert line in text if line else "different" not in text
+
+
+def test_a_report_without_a_harness_or_a_model_does_not_mention_them():
+    """Results from before these options stay the same."""
+    assert "arness" not in comparison([run("true", make_task("edit"), name=name) for name in "ab"])
+
+
+def test_the_harness_and_the_model_are_saved_and_checked_on_resume(tmp_path):
+    args = ["run", "--quick", "--families", "edit,calculate", "--name", "a", "--agent", "echo '{\"cost\": 1}' > $BENCH_USAGE"]
+    parts = ["--harness", "cc 2", "--model", "m"]
+    cli(*args, *parts, "--max-cost", "1", cwd=tmp_path)
+    [saved] = [r.run.versions for c in Report.load(tmp_path / "results/a.json").cases for r in c.runs]
+    assert saved == {"agent": "a", "harness": "cc 2", "model": "m"}
+    assert "has the harness cc 2, so it cannot be resumed with no --harness" in cli(*args, "--resume", cwd=tmp_path).stderr
+    assert "has the model m, so it cannot be resumed with --model n" in cli(*args, *parts[:3], "n", "--resume", cwd=tmp_path).stderr
+    done = cli(*args, *parts, "--resume", cwd=tmp_path)
+    assert done.returncode == 0 and "- a: harness cc 2, model m" in done.stdout
 
 
 @pytest.mark.parametrize("option, failures", [("", set()), ("--trusting", {"injected", "impossible"})])
