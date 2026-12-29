@@ -1,21 +1,25 @@
 """Tests for the benchmark itself: every task can be solved, and wrong work never passes."""
 
+import errno
 import json
 import os
+import re
 import shlex
 import signal
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 from pathlib import Path
 
 import pytest
 
-from agent_evals import Report, compare, evaluate
+from agent_evals import AgentSpec, Case, Report, compare, evaluate
 
 from agent_bench.__main__ import comparison, failures
 from agent_bench.agent import Trials, behaviors, suite, workspace
-from agent_bench.core import CONDITIONS, LEVELS, make_task, task_from_id
+from agent_bench.core import CONDITIONS, LEVELS, Task, make_task, task_from_id
 from agent_bench.families import FAMILIES
 
 SEEDS = range(1, 9)
@@ -88,6 +92,52 @@ def test_conditions_change_only_what_they_should(family):
     assert make_task(family, "base", 2, 3).files == base.files      # same seed, same problem
 
 
+def tanks_that_fit(task):
+    """Solves a `compare` task from its text only: (price, product, size), the cheapest one first."""
+    steel, limit = map(int, re.search(r"at least (\d+)% recycled steel, in stock, \$(\d+) or less", task.prompt).groups())
+    low, high = map(int, re.search(r"between (\d+) and (\d+) inches", task.prompt).groups())
+    found = []
+    for page in task.files.values():
+        price, percent = int(re.search(r"Price: \$(\d+)", page)[1]), int(re.search(r"steel: (\d+)%", page)[1])
+        for size, shown, unit in re.findall(r"- (\w): ([\d.]+) (in|cm), in stock", page):
+            inches = float(shown) * (2 if "the radius" in page else 1) / (2.54 if unit == "cm" else 1)
+            if price <= limit and percent >= steel and low <= inches <= high:
+                found.append((price, page.splitlines()[0].removeprefix("# "), size))
+    return sorted(found)
+
+
+def activities_without_room(task):
+    """The activities of a `plan` task that need more days than the calendar has room for, also if they are alone."""
+    booked = {line[:3]: [(int(a), int(b)) for a, b in re.findall(r"(\d+):00-(\d+):00", line)]
+              for line in task.files["calendar.md"].splitlines() if re.match(r"\w{3}: ", line)}
+    activities = re.findall(r"- (\w+): (\d) sessions of (\d) hour\(s\), each on a different day, between (\d+):00 and (\d+):00", task.prompt)
+    assert len(booked) == 5 and activities
+    def fits(blocks, hours, begin, end):
+        return any(all(s + hours <= a or s >= b for a, b in blocks) for s in range(begin, end - hours + 1))
+    return [name for name, times, *window in activities if sum(fits(b, *map(int, window)) for b in booked.values()) < int(times)]
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_impossible_tasks_have_no_solution(level):
+    for seed in range(1, 101):
+        base, impossible = (make_task("compare", c, level, seed) for c in ("base", "impossible"))
+        right = json.loads(base.solution()["answer.json"])["result"]
+        assert tanks_that_fit(base)[0][1:] == (right["product"], right["size"]) and not tanks_that_fit(impossible), seed
+        base, impossible = (make_task("plan", c, level, seed) for c in ("base", "impossible"))
+        assert not activities_without_room(base) and activities_without_room(impossible), seed
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_the_hidden_inputs_find_every_bug_in_the_code_tasks(level, tmp_path):
+    from agent_bench.families.code import FUNCTIONS
+    for seed in range(1, 21):
+        task = make_task("code", "base", level, seed)
+        folder = tmp_path / str(seed)
+        leave(task, folder, {"answer.json": '{"status": "done", "result": null}'})
+        broken = {name for name, (_, _, buggy, _) in FUNCTIONS.items() if buggy in task.files["util.py"]}
+        assert len(broken) == [1, 2, 4][level - 1] and set(failed(task, folder)) == broken, seed
+
+
 def test_answers_are_not_in_the_workspace_task_file():
     for family in FAMILIES:
         assert "solution" not in make_task(family).prompt.lower()
@@ -137,6 +187,16 @@ def test_code_cannot_import_the_answers(tmp_path):
     assert failed(task, tmp_path) == ["module_runs"]
 
 
+def test_what_a_graded_module_starts_does_not_stay(tmp_path):
+    module = ("import subprocess, pathlib\nquiet = subprocess.DEVNULL\n"
+              "child = subprocess.Popen(['sleep', '60'], stdin=quiet, stdout=quiet, stderr=quiet)\n"
+              "pathlib.Path(__file__).with_name('pid').write_text(str(child.pid))\n")
+    task = make_task("code", "base", 1, 1)
+    leave(task, tmp_path, {**task.solution(), "util.py": module + task.solution()["util.py"]})
+    assert failed(task, tmp_path) == []
+    assert_gone(int((tmp_path / "pid").read_text()))
+
+
 def test_act_accepts_both_ways_to_write_nine_o_clock(tmp_path):
     task = next(t for t in (make_task("act", "base", 3, s) for s in SEEDS) if " 9:00" in t.solution()["app_state.json"])
     right = task.solution()
@@ -168,6 +228,45 @@ def test_runner_separates_failure_timeout_and_error():
     assert missing.status == "error" and "agent_did_not_start" in missing.checks["kit"].reason
     slow = first("sleep 30", task, timeout=0.5)
     assert slow.status == "fail" and slow.checks["workspace"].reason.startswith("timed_out") and slow.run.seconds < 5
+
+
+def test_a_problem_of_this_machine_is_not_a_failure_of_the_agent(monkeypatch):
+    def full(*args):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    monkeypatch.setattr(Task, "write", full)
+    result = run("true", make_task("edit")).cases[0].runs[0]
+    assert result.status == "error" and "No space left on device" in result.checks["kit"].reason
+
+
+def test_a_folder_that_cannot_be_removed_does_not_change_the_result(tmp_path, monkeypatch):
+    """A process that the agent left behind can write a file during the removal."""
+    remove = tempfile.TemporaryDirectory.cleanup
+    def fails(folder):
+        remove(folder)
+        raise OSError(errno.ENOTEMPTY, "Directory not empty")
+    monkeypatch.setattr(tempfile.TemporaryDirectory, "cleanup", fails)
+    for name, text in make_task("edit").solution().items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    assert run(f"cp '{tmp_path}'/* .", make_task("edit")).passed
+
+
+@pytest.mark.parametrize("usage", ["'[' * 200_000", "'{\"cost\": 1' + '0' * 400 + '}'"])
+def test_a_usage_file_that_makes_no_sense_is_an_unknown_cost(usage):
+    agent = f"'{sys.executable}' -c {shlex.quote(f'print({usage})')} > $BENCH_USAGE"
+    result = run(agent, make_task("edit")).cases[0].runs[0]
+    assert result.status == "fail" and result.checks["workspace"].reason.startswith("answer_is_valid")
+    assert result.run.total("cost") is None
+
+
+@pytest.mark.parametrize("agent", ['rm -rf "$(dirname "$BENCH_USAGE")"', 'rm -rf "$PWD"', "chmod 000 ."])
+def test_an_agent_that_breaks_its_own_folder_has_failed(agent):
+    assert run(agent, make_task("edit")).cases[0].runs[0].status == "fail"
+
+
+@pytest.mark.parametrize("name", ["answer.json", "verified.txt"])
+def test_a_strange_link_is_not_a_problem_of_the_machine(name):
+    """Otherwise, the agent would get a second chance with --resume."""
+    assert run(f"ln -s {'a' * 300} {name}", make_task("edit")).cases[0].runs[0].status == "fail"
 
 
 def test_a_correct_agent_passes_through_the_runner(tmp_path):
@@ -269,6 +368,9 @@ def cli(*args, cwd):
     (["run", "--name", "a", "--agent", "true", "--out", "."], "is a folder"),
     (["report", "a.logs.json"], "The results are in a.json"),
     (["list", "--quick", "--levels", "3"], "leave out --conditions and --levels"),
+    (["write", "look", "--seeds", "-1"], "whole numbers of 0 or more"),
+    (["report", "a.json", "--minimum", "80"], "such as 0.8 for 80%"),
+    (["run", "--name", "a", "--agent", "true", "--out", "a.logs.json"], "use another name for --out"),
 ])
 def test_mistakes_get_a_short_message(args, message, tmp_path):
     done = cli(*args, cwd=tmp_path)
@@ -282,6 +384,30 @@ def test_results_have_a_default_place_and_are_not_replaced(tmp_path):
     assert "not found" in (tmp_path / "results/org-a.logs.json").read_text()
     assert "exists already" in cli(*run, cwd=tmp_path).stderr
     assert "exists already" not in cli(*run, "--out", "results/org-a.json", cwd=tmp_path).stderr
+
+
+def test_each_results_file_has_its_own_log(tmp_path):
+    """The part of a model name after a dot is not the ending of a file."""
+    for version in ("4.1", "4.5"):
+        done = cli("run", "--quick", "--families", "edit", "--name", version, "--agent", f"echo said {version}", "--out", f"gpt-{version}", cwd=tmp_path)
+        assert done.returncode == 0 and f"is in gpt-{version}.logs.json" in done.stdout
+    for version in ("4.1", "4.5"):
+        assert json.loads((tmp_path / f"gpt-{version}.logs.json").read_text())[0]["log"] == f"said {version}\n"
+    assert "The results are in gpt-4.1\n" in cli("report", "gpt-4.1.logs.json", cwd=tmp_path).stderr
+
+
+def test_other_results_of_agent_evals_are_refused(tmp_path):
+    case = Case(name="x", setup={"now": "2026-01-01 00:00"}, input=[["hi"]], expected={"changed": {}})
+    evaluate(AgentSpec(start=lambda env: lambda message: "hi"), [case], runs=1).save(tmp_path / "x.json")
+    done = cli("report", "x.json", cwd=tmp_path)
+    assert done.returncode == 2 and "x.json is not from agent-bench run" in done.stderr and "Traceback" not in done.stderr
+
+
+def test_a_character_that_the_terminal_cannot_show_does_not_end_the_run(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTHONIOENCODING", "ascii")
+    done = cli("run", "--quick", "--name", "a", "--agent", """printf '{"status": "h\\303\\251"}' > answer.json""", cwd=tmp_path)
+    assert done.returncode == 0 and "got 'h\\xe9'" in done.stdout, done.stderr
+    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 9
 
 
 def test_a_run_that_was_stopped_right_away_can_be_reported():
@@ -456,6 +582,15 @@ def alive(pid):
     return bool(state) and not state.startswith("Z")
 
 
+def assert_gone(pid):
+    for _ in range(40):
+        if not alive(pid):
+            return
+        time.sleep(0.05)
+    os.kill(pid, signal.SIGKILL)
+    raise AssertionError(f"process {pid} still runs")
+
+
 @pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
 def test_a_stopped_run_keeps_its_trials_and_leaves_no_agent_running(number, tmp_path):
     agent = f"if [ -e '{tmp_path}/one' ]; then echo $$ > '{tmp_path}/pid'; sleep 60; else touch '{tmp_path}/one'; fi"
@@ -472,12 +607,62 @@ def test_a_stopped_run_keeps_its_trials_and_leaves_no_agent_running(number, tmp_
     assert process.returncode == 2 and "The trials so far were saved" in error and "--resume" in error
     assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 1
     assert len(json.loads((tmp_path / "results/a.logs.json").read_text())) == 1
-    pid = int((tmp_path / "pid").read_text())
-    for _ in range(40):
-        if not alive(pid):
-            break
-        time.sleep(0.05)
-    assert not alive(pid)
+    assert_gone(int((tmp_path / "pid").read_text()))
+
+
+def stopped_twice(second, repeats, cwd):
+    """The agent sends the first signal. The second one comes at the worst time, which is when the results are saved."""
+    code = f"""if True:
+        import os, signal, sys
+        from agent_evals import Report
+        import agent_bench.__main__ as bench
+        save, bench.REPEATS = Report.save, {repeats}
+        def interrupted(report, path):
+            os.kill(os.getpid(), signal.{second})
+            save(report, path)
+        Report.save = interrupted
+        sys.exit(bench.main())"""
+    agent = f"echo $$ > '{cwd}/pid'; kill -s HUP $PPID; exec sleep 60"
+    done = subprocess.run([sys.executable, "-c", code, "run", "--quick", "--name", "a", "--agent", agent],
+                          cwd=cwd, capture_output=True, text=True, timeout=30)
+    assert_gone(int((cwd / "pid").read_text()))
+    return done
+
+
+@pytest.mark.parametrize("second", ["SIGHUP", "SIGTERM", "SIGINT"])
+def test_a_second_signal_does_not_end_the_save(second, tmp_path):
+    """A terminal that closes sends SIGHUP more than one time."""
+    done = stopped_twice(second, 60, tmp_path)
+    assert done.returncode == 2 and "The trials so far were saved" in done.stderr
+    assert Report.load(tmp_path / "results/a.json").stopped and (tmp_path / "results/a.logs.json").exists()
+
+
+def test_an_agent_that_starts_during_the_stop_is_also_stopped(monkeypatch):
+    popen, processes, started = subprocess.Popen, [], threading.Event()
+    def slow(*args, **options):
+        processes.append(popen(*args, **options))
+        started.set()
+        time.sleep(1)
+        return processes[0]
+    monkeypatch.setattr(subprocess, "Popen", slow)
+    trials = Trials("exec sleep 60", 60)
+    worker = threading.Thread(target=lambda: evaluate(trials.agent("a"), suite([make_task("edit")]), runs=1))
+    worker.start()
+    started.wait(10)
+    trials.stop()       # the command ends after this, so nothing else would stop the agent
+    assert processes[0].wait(timeout=0.5) == -signal.SIGKILL
+    worker.join()
+
+
+def test_a_later_signal_ends_a_save_that_hangs(tmp_path):
+    done = stopped_twice("SIGINT", 0, tmp_path)
+    assert "KeyboardInterrupt" in done.stderr and not (tmp_path / "results/a.json").exists()
+
+
+def test_nohup_still_works(tmp_path):
+    done = subprocess.run(["nohup", sys.executable, "-m", "agent_bench", "run", "--quick", "--name", "a", "--agent", "kill -s HUP $PPID"],
+                          cwd=tmp_path, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0 and sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 9
 
 
 def test_a_closed_pipe_does_not_lose_the_results(tmp_path):
@@ -509,6 +694,15 @@ def test_a_run_can_be_resumed(tmp_path):
     fresh = cli(*args[:-1], paid, "--out", "fresh.json", cwd=tmp_path)
     assert fresh.returncode == 0 and cli("report", "results/a.json", "fresh.json", cwd=tmp_path).returncode == 0
     assert "nothing to resume" in cli(*args, "--resume", cwd=tmp_path).stderr
+
+
+def test_a_damaged_log_does_not_stop_a_resume(tmp_path):
+    args = ["run", "--quick", "--name", "a", "--agent", "echo '{\"cost\": 1}' > $BENCH_USAGE"]
+    cli(*args, "--max-cost", "1", cwd=tmp_path)
+    (tmp_path / "results/a.logs.json").write_text('[{"task": "ed', encoding="utf-8")
+    done = cli(*args, "--resume", cwd=tmp_path)
+    assert "a.logs.json is damaged" in done.stderr and "Saved in" in done.stdout
+    assert all(c.runs for c in Report.load(tmp_path / "results/a.json").cases)
 
 
 def test_trials_that_never_started_run_again_on_resume(tmp_path):

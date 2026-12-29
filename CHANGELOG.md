@@ -2,6 +2,43 @@
 
 The package and the tasks have separate versions. You can only compare results that have the same version of the tasks.
 
+## Unreleased (tasks v2)
+
+The tasks and the grading are the same, so you can still compare earlier results of v2.
+
+Fixed:
+
+- If you closed a terminal during a run, you could lose all results, and the agents continued to run. A terminal sends more than one signal, and the second one stopped the save. The tool now ignores signals for 5 seconds after the first one. Then ctrl-c works again.
+- If you stopped a run at the moment when an agent started, this agent continued to run. The tool now also stops it.
+- If the terminal could not show a character in a reason, the run stopped and you lost all results. The output now shows a code for this character, such as `\xe9`.
+- Some problems of the machine counted as failures of the agent. If the disk is full, the trial is now an error, and `--resume` runs it again. If a process that the agent left behind still writes files, the result of the trial stays the same.
+- A file with a very deep structure or a very large number in `$BENCH_USAGE` counted as a crash of the agent. The cost is now unknown.
+- Processes that the module of a `code` task started continued to run after the check. The tool now stops them.
+- Two runs with `--out results/gpt-4.1` and `--out results/gpt-4.5` wrote their logs to the same file. The log file now has the full name of the results file, such as `gpt-4.1.logs.json`. If you resume an older run that has such a name, the logs of its first part stay in the old file.
+- `--seeds -1` made a folder that `grade` did not accept. The tool now refuses negative numbers.
+- `report --minimum 80` marked every agent as below the minimum. The value must now be from 0 to 1.
+- `report` gave a traceback for results that are not from `agent-bench run`. It now gives a short message.
+- If the log file was damaged, for example by a full disk, `--resume` did not work. It now gives a warning and continues without the earlier logs.
+- If the disk was full at the end of a run with `--resume`, you lost the earlier results too. The earlier file now stays as it was.
+- The 95% interval was too narrow if nearly all problems had the same success rate. For example, 1 failure in 135 trials gave 98%-100%, but no failures gave 66%-100%. The success rates and the ranking are the same as before.
+- If two results have different tasks, `report` now says which tasks are different.
+
+Changed:
+
+- agent-evals moved to a newer version, which has the last three corrections above.
+- `run` refuses a name for `--out` that ends with `.logs.json`, because `report` cannot read such a file.
+
+Documentation:
+
+- The [design notes](docs/design.md#for-the-next-version-of-the-tasks) list five known mistakes in the tasks. They stay in v2, so that you can still compare results.
+- The docs said that `archive/` in the `noisy` condition has old copies of the files. It has the files of other problems of the same kind.
+- [Resuming a run](docs/connecting.md#resuming-a-run) explains which processes the tool cannot stop.
+- [Tasks](docs/tasks.md) is new. It lists what the grader checks, the size of each level and the content that seeds share.
+- [Reading a Report](docs/reading-reports.md) explains how a trial is graded, how the number of seeds changes the result and what a fair comparison is.
+- The docs did not say that errors from a model provider count as failures of the agent. They now show how to prevent this.
+- The docs suggested that a container hides the solutions from the agent. The container in the example did not do this. There is now a second example that does.
+- The notebook of the sample project did not say that an answer in a log was also incorrect.
+
 ## 2.0.0 (tasks v2)
 
 The tasks are the same, but the grading of three families changed. For this reason, you cannot compare results from v1 with new results.

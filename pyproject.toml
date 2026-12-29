@@ -18,7 +18,7 @@ classifiers = [
 ]
 dependencies = [
     # the exact commit, so that a change in the kit cannot change old results
-    "agent-evals @ git+https://github.com/noahruiz416/agent-evals@eed18cfb1fce61b1dd70f8e9beba899ffcd23eb5",
+    "agent-evals @ git+https://github.com/noahruiz416/agent-evals@9268ad78afc02ad20038a4843bf0e206b3ed4ee4",
 ]
 
 [project.optional-dependencies]
