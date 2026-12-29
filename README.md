@@ -13,7 +13,7 @@ The benchmark covers nine kinds of work under five conditions, which gives 45 ta
 
 ![A grid of nine kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
-The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/agent-evals#how-i-approach-evals), which is choosing a model or an agent. It only measures general work with files. After this, you can use [agent-evals](https://github.com/noahruiz416/agent-evals), which this project is built on, to test if your agent conducts the correct behaviors with its own tools and data.
+The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/agent-evals/blob/main/docs/approach.md), which is choosing a model or an agent. It only measures general work with files. After this, you can use [agent-evals](https://github.com/noahruiz416/agent-evals), which this project is built on, to test if your agent conducts the correct behaviors with its own tools and data.
 
 > [!NOTE]
 > There are no published scores yet. So far, only one small open model (Qwen3 4B) has been run, on the nine easy tasks of the quick run, and it did not pass any of them. The [sample project](examples/desk_helper/walkthrough.ipynb) shows these results.

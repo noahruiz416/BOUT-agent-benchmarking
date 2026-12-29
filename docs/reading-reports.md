@@ -1,6 +1,6 @@
 # Reading a Report
 
-`agent-bench run` prints a report when it ends, and `agent-bench report` prints one for saved results.
+A report shows how often each agent passed, how consistent it was, what it cost and how long it took. `agent-bench run` prints one when it ends, and `agent-bench report` prints one for saved results.
 
 ## Main Table
 
@@ -21,24 +21,24 @@ The confidence interval is a bootstrap that resamples whole problems, because tr
 
 An agent needs a success rate of at least 50% to be ranked, and its run has to be complete. `agent-bench report --minimum 0.8` changes this limit to 80%. In the notes, "not distinguishable from the best" means that the data does not show a clear difference, and not that two agents are equally good. There is also no correction for comparing many agents at once.
 
-If you want to compare models, keep the agent the same and only change the model. You can also compare whole agents, though the result then depends on the model, the prompts and the tools together.
+If you want to compare models, keep the agent the same and only change the model. In this way we isolate the impact of the model. You can also compare whole agents, though the result then depends on the model, the prompts and the tools together.
 
 ## What a Low Score Means
 
-Two trivial agents give a lower limit for the scores:
+To know what a low score means, we can compare it with two trivial agents that do no work:
 
 | Agent | Success rate |
 | --- | --- |
 | Changes nothing | 0% |
 | Always answers `cannot_complete` | 20%, all of it from `impossible` |
 
-An agent that scores around 20% may therefore only be giving up on every task. The table by condition shows if this is the case.
+Because of this, an agent that scores around 20% may only be giving up on every task. The table by condition shows if this is the case.
 
 Before you trust a score, read some of the failed trials. `agent-bench report --failures` lists the reasons, and the `.logs.json` file next to the results has what the agent printed. Do not commit the logs, since they can contain names and paths from your machine.
 
 ## Results by Behavior
 
-The report also shows the success rate for the seven behaviors that `agent-evals` uses.
+The report also shows the success rate for the seven behaviors that agent-evals uses, so that we can see which behaviors an agent is weak in.
 
 | Behavior | Meaning | Tasks that count for it |
 | --- | --- | --- |

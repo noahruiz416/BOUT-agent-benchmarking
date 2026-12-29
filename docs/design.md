@@ -1,11 +1,11 @@
 # Design Notes
 
-These notes are for people who want to change the benchmark or check how it grades. You do not need them to run it.
+These notes explain how the tasks were designed and how they are graded. They are for people who want to change the benchmark or check its grading, so you do not need them to run it.
 
 ## Tasks
 
 - Problems are generated from a seed together with their solution, so the same seed always gives the same problem.
-- The same problem is used for all five conditions. If the success rate drops under one of them, the condition is the likely reason.
+- The same problem is used for all five conditions. In this way we isolate the impact of each condition, so if the success rate drops under one of them, the condition is the likely reason.
 - Families and conditions are independent. A new family gets every condition, and a new condition applies to every family.
 
 ## Grading
