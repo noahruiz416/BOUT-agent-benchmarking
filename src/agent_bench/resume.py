@@ -14,7 +14,7 @@ from .agent import Trials, suite
 from .core import Task
 
 
-def load_unfinished(path: Path, tasks: list[Task], runs: int, name: str) -> Report:
+def load_unfinished(path: Path, tasks: list[Task], runs: int, versions: dict[str, str]) -> Report:
     """The saved results, without the trials in which the agent never started, so that those run again."""
     if not path.is_file():
         raise ValueError(f"there is no file {path} to resume")
@@ -23,8 +23,13 @@ def load_unfinished(path: Path, tasks: list[Task], runs: int, name: str) -> Repo
         raise ValueError(f"{path} is from tasks {report.suite_version}, and this is {VERSION}, so it needs a new run")
     if definitions(suite(tasks)) != definitions(c.case for c in report.cases) or report.runs != runs:
         raise ValueError(f"{path} has other tasks or another number of --runs, so it cannot be resumed with these options")
-    if any(r.run.versions.get("agent") != name for c in report.cases for r in c.runs):
-        raise ValueError(f"{path} is not from {name}, so it cannot be resumed with this --name")
+    for r in (r for c in report.cases for r in c.runs):
+        if r.run.versions.get("agent") != versions["agent"]:
+            raise ValueError(f"{path} is not from {versions['agent']}, so it cannot be resumed with this --name")
+        for part in ("harness", "model"):
+            if (saved := r.run.versions.get(part)) != versions.get(part):
+                raise ValueError(f"{path} has {f'the {part} {saved}' if saved else f'no {part}'}, so it cannot be resumed with "
+                                 f"{f'--{part} {versions[part]}' if part in versions else f'no --{part}'}")
     for case in report.cases:
         case.runs = [r for r in case.runs if r.status != "error"]
     if not missing(report):

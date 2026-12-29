@@ -9,7 +9,7 @@ BOUT (Benchmark Of Unified Tasks) is a command line tool for comparing AI agents
 
 BOUT runs each agent on the same predetermined set of everyday office tasks. For example, an agent edits a document, plans a week or corrects a small Python module. Then the tool automatically grades the files that the agent wrote.
 
-The tool is for developers who must choose between models, prompts or agents.
+The tool is for developers who must choose between models, harnesses, prompts or full agents. A harness is the program around the model, such as Claude Code or your own loop with tools.
 
 The benchmark has nine kinds of work and five conditions, which gives 45 tasks. Each task runs more than one time, because a model can give different answers to the same input. The report shows the success rate, consistency, cost and time of each agent. The benchmark includes the tasks and their solutions, so you only have to give a command that starts your agent.
 
@@ -189,6 +189,8 @@ These are the options of `run`. The first four options and `--quick` also work w
 | `--levels 1,3` | 2 | Difficulty, from 1 to 3 |
 | `--seeds 1,2,3` | 1 | Each seed adds a new set of problems, which makes the result more certain |
 | `--quick` | | The nine `base` tasks at level 1, once each. It does not work with `--conditions` or `--levels` |
+| `--harness "claude-code 2.1.0"` | | The harness and its version, for the report. See [comparing harnesses](docs/connecting.md#comparing-harnesses) |
+| `--model NAME` | | The model, for the report. This option does not select the model. Your `--agent` command must do that |
 | `--runs 5` | 3 | Trials per task |
 | `--parallel 4` | 1 | Trials at the same time. More trials can cause rate limits, and they can change the median time |
 | `--timeout 300` | 600 | Seconds per trial |

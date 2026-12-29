@@ -6,6 +6,11 @@ The package and the tasks have separate versions. You can only compare results t
 
 The tasks and the grading are the same, so you can still compare earlier results of v2.
 
+Added:
+
+- `run --harness` and `run --model` record the harness and the model of an agent. The report shows them and says if only one of them is different. `--resume` refuses other values. Reports of results without them stay the same.
+- [Comparing harnesses](docs/connecting.md#comparing-harnesses) explains how to compare two harnesses with the same model.
+
 Fixed:
 
 - If you closed a terminal during a run, you could lose all results, and the agents continued to run. A terminal sends more than one signal, and the second one stopped the save. The tool now ignores signals for 5 seconds after the first one. Then ctrl-c works again.

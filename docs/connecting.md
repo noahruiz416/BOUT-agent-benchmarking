@@ -168,6 +168,42 @@ The tool does not save `--agent` or `--timeout`, so it cannot check them. If you
 
 `--max-cost` counts only the new trials. If the first part stopped at 20 dollars and you use `--max-cost 20` again, the total can be 40 dollars.
 
+## Comparing Harnesses
+
+A harness is the program around the model. It has the system prompt, the tools and the loop that calls the model. To compare harnesses, use the same model in each one.
+
+Record the two parts with `--harness` and `--model`. BOUT saves them with the results and does not use them for anything else. The `--agent` command must select the model. This example compares Claude Code with the small loop in [`langchain_agent.py`](../examples/langchain_agent.py):
+
+```bash
+MODEL=...       # the full name of one model
+agent-bench run --seeds 1,2,3 --runs 1 --max-cost 20 --name claude-code \
+    --harness "claude-code $(claude --version | cut -d' ' -f1)" --model "$MODEL" \
+    --agent "python $PWD/claude_code.py --model $MODEL"
+agent-bench run --seeds 1,2,3 --runs 1 --max-cost 20 --name small-loop \
+    --harness langchain-loop --model "$MODEL" \
+    --agent "python $PWD/langchain_agent.py anthropic:$MODEL"
+agent-bench report results/claude-code.json results/small-loop.json
+```
+
+The second command needs `langchain-anthropic`. For `--max-cost`, also set `PRICE_IN` and `PRICE_OUT` in the script. We did not run this comparison yet.
+
+Below the tables, the report shows the harness and the model of each agent. It also says if only one of them is different:
+
+```
+Harness and model, as given to `run`:
+
+- claude-code: harness claude-code 2.1.0, model MODEL
+- small-loop: harness langchain-loop, model MODEL
+
+Only the harness is different, so this report compares harnesses.
+```
+
+BOUT cannot check that these values are correct. Before you compare harnesses, note these limits:
+
+- Harnesses can count cached tokens, retries and subagents in different ways. Check what each script reports before you compare the cost.
+- Give each harness the same permissions, the same access to the internet and a new home folder.
+- The tasks are short. They show little about long work, such as how a harness manages a full context.
+
 ## Example: Claude Code
 
 [`examples/claude_code.py`](../examples/claude_code.py) runs Claude Code on a task and reports its tokens and cost. It has approximately 30 lines, so you can also use it as a start for other agents.

@@ -74,8 +74,9 @@ class Trials:
     stopped: bool = False
     starting: threading.Lock = field(default_factory=threading.Lock)    # held while an agent starts
 
-    def agent(self, name: str) -> AgentSpec:
-        return AgentSpec(start=lambda env: CommandSession(env, self), tools=[read_task], versions={"agent": name})
+    def agent(self, name: str, **parts: str) -> AgentSpec:
+        """The parts, such as the harness and the model, are saved with every trial."""
+        return AgentSpec(start=lambda env: CommandSession(env, self), tools=[read_task], versions={"agent": name, **parts})
 
     def stop(self) -> None:
         """Without this, agents that are still at work after ctrl-c would go on and cost money."""
