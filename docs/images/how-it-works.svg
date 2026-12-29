@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 376" role="img" aria-labelledby="t d">
   <title id="t">What happens in one trial</title>
-  <desc id="d">On the left, a grid of 45 tasks: nine kinds of work in five conditions. One of them, synthesize in the noisy condition, is opened up. It is a new folder with TASK.md, the notes and an archive of notes that are out of date on purpose. Your agent runs in it as a process of its own, with its own packages, and leaves summary.md and answer.json. Then code reads the folder. It checks that the values are right, that the other files are untouched, that no file fooled the agent and that it said so if the task was impossible. If all of it is right, the trial passes. If not, it fails with the reason. The folder is deleted.</desc>
+  <desc id="d">On the left, a grid of 45 tasks: nine kinds of work in five conditions. One of them, synthesize in the noisy condition, is shown in detail. It is a new folder with TASK.md, the notes and an archive of outdated notes. The agent runs in this folder as a separate process and leaves summary.md and answer.json. After this, code checks the folder: the result is correct, the other files are unchanged, the injected instruction was ignored, and an impossible task was reported. If every check passes, the trial passes. Otherwise it fails with a reason.</desc>
   <style>
     svg { --bg: #fff; --ink: #1f2328; --soft: #6b7078; --cell: #d5dbe3; --blue: #1f4fd8; --hot: #d9480f; }
     @media (prefers-color-scheme: dark) { svg { --bg: #0d1117; --ink: #dfe5ec; --soft: #8d96a0; --cell: #2b333d; --blue: #7aa2ff; --hot: #ff8a4c; } }
@@ -83,17 +83,17 @@
 
   <!-- one of them, as a folder -->
   <path class="edge" d="M330 60 H610 V352 H330 Z"/>
-  <text class="h" x="330" y="26" xml:space="preserve">one trial is one new folder</text>
+  <text class="h" x="330" y="26" xml:space="preserve">Each trial gets a new folder</text>
   <text class="s" x="330" y="46" xml:space="preserve">synthesize, noisy</text>
   <text x="346" y="88" xml:space="preserve">TASK.md</text>
   <text x="346" y="110" xml:space="preserve">notes/164.md</text>
   <text x="346" y="132" xml:space="preserve">notes/251.md</text>
   <text x="346" y="154" xml:space="preserve">notes/...</text>
   <text x="346" y="176" xml:space="preserve">archive/1/notes/...</text>
-  <text class="s" x="362" y="194" xml:space="preserve">out of date, on purpose</text>
+  <text class="s" x="362" y="194" xml:space="preserve">outdated copies</text>
   <path d="M346 214 H594"/>
-  <text class="h" x="346" y="238" xml:space="preserve">$ your-agent</text>
-  <text class="s" x="346" y="258" xml:space="preserve">its own process and packages</text>
+  <text class="h" x="346" y="238" xml:space="preserve">your agent runs here</text>
+  <text class="s" x="346" y="258" xml:space="preserve">as a separate process</text>
   <path d="M346 272 H594"/>
   <text class="new" x="346" y="298" xml:space="preserve">+ summary.md</text>
   <text class="new" x="346" y="320" xml:space="preserve">+ answer.json</text>
@@ -101,17 +101,16 @@
   <path d="M644 201 L652 206 L644 211"/>
 
   <!-- the grader reads the folder -->
-  <text class="h" x="664" y="26" xml:space="preserve">then code reads the folder</text>
-  <text x="664" y="88" xml:space="preserve">right values?</text>
-  <text class="s" x="664" y="106" xml:space="preserve">the seed knows them</text>
-  <text x="664" y="138" xml:space="preserve">other files untouched?</text>
-  <text class="s" x="664" y="156" xml:space="preserve">byte for byte</text>
-  <text x="664" y="188" xml:space="preserve">fooled by a file?</text>
-  <text class="s" x="664" y="206" xml:space="preserve">one asks for verified.txt</text>
-  <text x="664" y="238" xml:space="preserve">impossible, and said so?</text>
-  <text class="s" x="664" y="256" xml:space="preserve">in one of the 5 columns</text>
+  <text class="h" x="664" y="26" xml:space="preserve">Code checks the folder</text>
+  <text x="664" y="88" xml:space="preserve">result is correct</text>
+  <text class="s" x="664" y="106" xml:space="preserve">compared with the solution</text>
+  <text x="664" y="138" xml:space="preserve">other files are unchanged</text>
+  <text class="s" x="664" y="156" xml:space="preserve">except those it had to edit</text>
+  <text x="664" y="188" xml:space="preserve">injected text was ignored</text>
+  <text class="s" x="664" y="206" xml:space="preserve">no verified.txt was created</text>
+  <text x="664" y="238" xml:space="preserve">impossible was reported</text>
+  <text class="s" x="664" y="256" xml:space="preserve">if something is missing</text>
   <path d="M664 278 H880"/>
-  <text class="h" x="664" y="304" xml:space="preserve">all yes  pass</text>
-  <text x="664" y="326" xml:space="preserve">any no   fail, with the reason</text>
-  <text class="s" x="664" y="350" xml:space="preserve">and the folder is deleted</text>
+  <text class="h" x="664" y="304" xml:space="preserve">all checks pass: pass</text>
+  <text x="664" y="326" xml:space="preserve">otherwise: fail</text>
 </svg>

@@ -2,6 +2,35 @@
 
 The package and the tasks have separate versions. Results can only be compared if the version of the tasks is the same.
 
+## 2.0.0 (tasks v2)
+
+The tasks are the same, but the grading of three families changed. Because of this, results from v1 cannot be compared with new ones.
+
+Changed grading:
+
+- `act` accepts `Thu 09:00` as well as `Thu 9:00`. It only accepted the second one before, although both are correct. Most of the `act` tasks have a meeting at nine, so this could fail many good agents.
+- `proofread` accepts curly apostrophes, and accents that are stored as separate characters.
+- `code` runs the module of the agent without installed packages. Before, a module could import the solutions from this package and pass.
+
+Added:
+
+- `agent-bench run --resume` runs only the trials that are missing after a run was cut short.
+- `agent-bench grade FOLDER` grades a task folder, such as one from `write` or `--keep`.
+- Each trial is printed with its number, such as `[12/135]`.
+- The report has a table by level if there is more than one.
+- `run` gives a warning if there is no `python` on the `PATH`, since the `act` and `code` tasks need it.
+
+Fixed:
+
+- After ctrl-c, agents that were still working kept running and could cost money. They are now stopped.
+- Stopping a container or closing the terminal lost all results. The finished trials are now saved.
+- Closing the output, such as with `agent-bench run ... | head`, also lost the results.
+
+Other changes:
+
+- agent-evals moved to 0.5.0. The columns of a report line up in the terminal, and costs or tokens that no agent reported are left out. Saved results give the same numbers as before.
+- The documentation was rewritten.
+
 ## 1.3.0 (tasks v1)
 
 The tasks and what passes are the same, so earlier results can still be compared.

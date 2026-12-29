@@ -1,19 +1,19 @@
 # Desk Helper
 
-A small product with an AI agent that works on the files in a folder. The benchmark is set up as in [the main README](../../README.md#install-it-no-clone-needed).
+Desk Helper is a small sample product: an AI agent that works on the files in a folder. It shows how to add agent-bench to a real project, with the folder layout from [the main README](../../README.md#running-your-own-agent).
 
-**Start with the [notebook](walkthrough.ipynb).** It uses real results to find a mistake in the assistant, and to see if its model is good enough. You can read it on GitHub with its output.
+I recommend starting with the [notebook](walkthrough.ipynb). It uses saved results from a real model to find a problem in the agent, and to see if the model is good enough for the product. You can read it on GitHub with its output.
 
-| | |
+| File | Purpose |
 | --- | --- |
-| `desk_helper/` | The product: a LangChain agent with tools for files and, as an option, for Python |
-| `benchmarks/run_desk_helper.py` | Lets agent-bench run the assistant |
-| `benchmarks/results/` | Saved results of four versions, from a small open model |
-| `pyproject.toml` | Does not list agent-bench, because that is a separate command |
+| `desk_helper/` | The product: a LangChain agent with tools for files and an optional tool for Python |
+| `benchmarks/run_desk_helper.py` | The script that passes a task to the agent |
+| `benchmarks/results/` | Saved results of four versions with a small open model |
+| `pyproject.toml` | The dependencies of the product. agent-bench is not one of them, because it is a separate command |
 
-## Run It
+## How to Run the Project
 
-You need [uv](https://docs.astral.sh/uv/) and a model. The assistant changes files, and with `--python` it runs code that the model wrote, so use it in [a container](../../docs/connecting.md#a-container).
+You need [uv](https://docs.astral.sh/uv/) and a model. The agent changes files, and with `--python` it also runs code that the model wrote. Because of this, use it in [a container](../../docs/connecting.md#running-in-a-container).
 
 ```bash
 uv tool install git+https://github.com/noahruiz416/agent-benchmarking
@@ -27,7 +27,11 @@ agent-bench run --quick --name my-model --out benchmarks/results/my-model.json -
     --agent "$PWD/.venv/bin/python $PWD/benchmarks/run_desk_helper.py"
 ```
 
-It also works with a local server that has the same interface as OpenAI, such as Ollama. That is free, but slow without a GPU: the 9 trials of one version took between 20 and 50 minutes in total on 4 CPU cores.
+The saved results are from version 1 of the tasks. Since the current version is 2, `agent-bench report` can compare them with each other but not with a new run.
+
+## Using a Local Model
+
+A local server with the same interface as OpenAI also works, such as Ollama. This is free, though it is slow without a GPU. On 4 CPU cores, the 9 trials of one version took between 20 and 50 minutes in total.
 
 ```bash
 ollama pull qwen3:4b
