@@ -5,7 +5,7 @@ These notes explain the design of the tasks and how the benchmark grades them. T
 ## Tasks
 
 - A seed generates each problem together with its solution. The same seed always gives the same problem.
-- All five conditions use the same problem, with [one exception](#for-the-next-version-of-the-tasks) in `synthesize`. This isolates the effect of each condition. If the success rate is lower for one condition, that condition is a possible cause. With few problems, the difference can also be chance.
+- All five conditions use the same problem, with [one exception](#for-the-next-version-of-the-tasks) in `synthesize`. This isolates the effect of each condition. If the success rate is lower for one condition, that condition is a possible cause. With few problems, the difference can also be chance. In `research`, the `impossible` task has the same facts without one or two that are necessary, and most pages have other file names.
 - Families and conditions are independent. A new family gets every condition, and a new condition applies to every family.
 
 ## Grading

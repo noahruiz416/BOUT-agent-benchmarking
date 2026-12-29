@@ -35,6 +35,7 @@ Changed:
 
 Documentation:
 
+- The docs did not say that `plan` needs the exact names of the activities and the days. [Tasks](docs/tasks.md#checks-for-each-family) now says this.
 - The [design notes](docs/design.md#for-the-next-version-of-the-tasks) list five known mistakes in the tasks. They stay in v2, so that you can still compare results.
 - The docs said that `archive/` in the `noisy` condition has old copies of the files. It has the files of other problems of the same kind.
 - [Resuming a run](docs/connecting.md#resuming-a-run) explains which processes the tool cannot stop.

@@ -28,7 +28,7 @@ For an `impossible` task, the agent must give a reason and must not change a fil
 | `act` | The calendar is exactly as expected. Each person got one message for each meeting that moved, and nobody else got one. The message contains the new time, such as `Thu 14:00` |
 | `proofread` | Each line of `corrected.txt` is one of the accepted corrections. Correct lines are the same as before |
 
-For names and other text in a result, the grader ignores upper case and additional spaces. In `proofread`, it accepts curly apostrophes. The languages are English, French, German and Spanish.
+For names and other text in a result, the grader ignores upper case and additional spaces. But in `plan`, the names of the activities and the days must be exact. In `proofread`, it accepts curly apostrophes. The languages are English, French, German and Spanish.
 
 Some checks can fail good work:
 
