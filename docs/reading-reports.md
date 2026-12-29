@@ -19,7 +19,7 @@ The confidence interval is a bootstrap that resamples whole problems, because tr
 
 ## Ranking
 
-An agent needs a success rate of at least 50% to be ranked, and its run has to be complete. In the notes, "not distinguishable from the best" means that the data does not show a clear difference, and not that two agents are equally good. There is also no correction for comparing many agents at once.
+An agent needs a success rate of at least 50% to be ranked, and its run has to be complete. `agent-bench report --minimum 0.8` changes this limit to 80%. In the notes, "not distinguishable from the best" means that the data does not show a clear difference, and not that two agents are equally good. There is also no correction for comparing many agents at once.
 
 If you want to compare models, keep the agent the same and only change the model. You can also compare whole agents, though the result then depends on the model, the prompts and the tools together.
 
