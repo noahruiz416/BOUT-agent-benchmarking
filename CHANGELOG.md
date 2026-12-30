@@ -8,6 +8,8 @@ The tasks and the grading are the same, so you can still compare earlier results
 
 Added:
 
+- `agent-bench init` writes a `benchmarks/` folder with a script to complete and a `.gitignore`. It also writes an `AGENTS.md` and a `CLAUDE.md`, which tell a coding agent how to connect your agent. It does not change files that exist, so you can also use it in a folder that you already have.
+- [Using a coding agent](docs/connecting.md#using-a-coding-agent) explains how to ask for the script and what to review.
 - `run --harness` and `run --model` record the harness and the model of an agent. The report shows them and says if only one of them is different. `--resume` refuses other values. Reports of results without them stay the same.
 - [Comparing harnesses](docs/connecting.md#comparing-harnesses) explains how to compare two harnesses with the same model.
 
@@ -30,7 +32,8 @@ Fixed:
 
 Changed:
 
-- agent-evals moved to a newer version, which has the last three corrections above.
+- agent-evals moved to a newer version, which has the last three corrections above. We compared six saved results before and after the last move, and the reports are the same.
+- The repository is now `BOUT-agent-benchmarking`, and the one of agent-evals is `SPAR-agent-evals`. The packages and the commands keep their names, and the old addresses still work.
 - `run` refuses a name for `--out` that ends with `.logs.json`, because `report` cannot read such a file.
 
 Documentation:

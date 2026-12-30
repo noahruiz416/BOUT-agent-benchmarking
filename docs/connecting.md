@@ -14,7 +14,9 @@ The benchmark runs the command after `--agent` one time for each trial:
 
 ## Writing a Script
 
-If your agent is a command, give it the text directly with `--agent 'my-agent "$(cat TASK.md)"'`. If it is not, write a script that reads `TASK.md`, calls your agent and exits.
+`agent-bench init` writes a script to complete in `benchmarks/run_my_agent.py`. Put the call to your agent in `run_agent`.
+
+If your agent is a command, you do not need a script. Give it the text directly with `--agent 'my-agent "$(cat TASK.md)"'`.
 
 The agent must read files, write files and run commands in the current folder. A chat model without tools cannot do this. For the `code` and `act` tasks, `python` must also be on the `PATH`.
 
@@ -26,6 +28,28 @@ I recommend that you add two things to the script:
 - A line that prints every tool call. For failed trials, the benchmark keeps the end of this output, so that you can find why the agent failed.
 
 The shell runs the command, so a path with spaces must have quotes: `--agent "'$PWD/.venv/bin/python' '$PWD/benchmarks/run_my_agent.py'"`.
+
+## Using a Coding Agent
+
+A coding agent such as Claude Code or Codex can write the script. `agent-bench init` writes `benchmarks/AGENTS.md`, and a `CLAUDE.md` that imports it. A coding agent in your project may not have these docs, so the file has the steps, the contract of the script, the commands and the rules. Then ask:
+
+```
+Connect our agent to agent-bench. Follow benchmarks/AGENTS.md. I want to compare two models.
+```
+
+The instructions tell the coding agent to ask before it starts a run, because a run costs money. This is an instruction and not a lock. If you want to be sure, limit the commands in the settings of your coding agent.
+
+Before you pay for a run, read the script and answer these questions:
+
+- Does it call the agent of your product, or a copy of it?
+- Does it give only `TASK.md` to the agent? Help for the tasks makes the score useless.
+- Does it report an unknown cost as `None`, and not as 0?
+
+If you already have a `benchmarks/` folder, `init` adds only the files that are missing. Some coding agents only read the instructions of the folder that they start in. To make sure that yours finds these, add this line to the `AGENTS.md` or `CLAUDE.md` in the root of your repository:
+
+```
+To connect or benchmark the agent, follow benchmarks/AGENTS.md.
+```
 
 ## Running in a Container
 
@@ -48,7 +72,7 @@ The agent can read and change all the files in the folder that you share, such a
 docker run --rm -it -v "$PWD:/work" -w /work -e OPENAI_API_KEY python:3.13 bash
 
 # in the container
-pip install pipx && pipx install git+https://github.com/noahruiz416/agent-benchmarking
+pip install pipx && pipx install git+https://github.com/noahruiz416/BOUT-agent-benchmarking
 pip install .                       # your product
 ~/.local/bin/agent-bench run --quick --name first-try --out benchmarks/results/first-try.json \
     --agent "python /work/benchmarks/run_my_agent.py"

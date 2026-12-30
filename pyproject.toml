@@ -18,7 +18,7 @@ classifiers = [
 ]
 dependencies = [
     # the exact commit, so that a change in the kit cannot change old results
-    "agent-evals @ git+https://github.com/noahruiz416/agent-evals@9268ad78afc02ad20038a4843bf0e206b3ed4ee4",
+    "agent-evals @ git+https://github.com/noahruiz416/SPAR-agent-evals@58d3174fd4ca78a890eb5ef8286c29de324b9cee",
 ]
 
 [project.optional-dependencies]
@@ -31,10 +31,10 @@ test = ["pytest"]
 agent-bench = "agent_bench.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/noahruiz416/agent-benchmarking"
-Documentation = "https://github.com/noahruiz416/agent-benchmarking/tree/main/docs"
-Changelog = "https://github.com/noahruiz416/agent-benchmarking/blob/main/CHANGELOG.md"
-Issues = "https://github.com/noahruiz416/agent-benchmarking/issues"
+Homepage = "https://github.com/noahruiz416/BOUT-agent-benchmarking"
+Documentation = "https://github.com/noahruiz416/BOUT-agent-benchmarking/tree/main/docs"
+Changelog = "https://github.com/noahruiz416/BOUT-agent-benchmarking/blob/main/CHANGELOG.md"
+Issues = "https://github.com/noahruiz416/BOUT-agent-benchmarking/issues"
 
 [build-system]
 requires = ["setuptools>=77"]
@@ -47,7 +47,7 @@ version = { attr = "agent_bench.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-agent_bench = ["py.typed"]
+agent_bench = ["py.typed", "instructions.md", "starter/*.py"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]

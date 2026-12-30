@@ -15,12 +15,12 @@ The benchmark has nine kinds of work and five conditions, which gives 45 tasks. 
 
 ![A grid of nine kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
-The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/agent-evals/blob/main/docs/approach.md), which is to choose a model or an agent. It only measures general work with files. Next, use [SPAR](https://github.com/noahruiz416/agent-evals) (`agent-evals`) to test if your agent shows the correct behaviors with its own tools and data. BOUT is built on SPAR.
+The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/SPAR-agent-evals/blob/main/docs/approach.md), which is to choose a model or an agent. It only measures general work with files. Next, use [SPAR](https://github.com/noahruiz416/SPAR-agent-evals) (`agent-evals`) to test if your agent shows the correct behaviors with its own tools and data. BOUT is built on SPAR.
 
 > [!NOTE]
 > No real model did the full run yet. There are only results of the quick run, which has nine easy tasks:
 >
-> - [Claude Haiku and Claude Sonnet](https://github.com/noahruiz416/agent-evals/blob/main/examples/listing_scout/analysis.md#choose-a-model) passed 8 and 9 of the 9 tasks. In a second run, Haiku passed all of them.
+> - [Claude Haiku and Claude Sonnet](https://github.com/noahruiz416/SPAR-agent-evals/blob/main/examples/listing_scout/analysis.md#choose-a-model) passed 8 and 9 of the 9 tasks. In a second run, Haiku passed all of them.
 > - [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of them. This was with version 1 of the tasks.
 >
 > So the quick run can find a weak model, but it is too easy to compare capable models. We do not know yet if the full run shows a difference between them.
@@ -30,7 +30,7 @@ The benchmark is the first part of [how I approach evals](https://github.com/noa
 You must have macOS or Linux, Python 3.10 or later, git, and `python` on the `PATH`. `agent-bench` is a separate command, so your product does not have to depend on it.
 
 ```bash
-uv tool install git+https://github.com/noahruiz416/agent-benchmarking      # or: pipx install
+uv tool install git+https://github.com/noahruiz416/BOUT-agent-benchmarking      # or: pipx install
 ```
 
 Your agent must be able to read files, write files and run commands. An agent that only calls your own API, such as a support bot, cannot do these tasks.
@@ -43,7 +43,7 @@ Your agent must be able to read files, write files and run commands. An agent th
 The repository has a scripted agent that does the `calculate` tasks. It follows fixed rules and does not use a model. You can use it to test the setup for free in a few seconds:
 
 ```bash
-curl -O https://raw.githubusercontent.com/noahruiz416/agent-benchmarking/main/examples/log_agent.py
+curl -O https://raw.githubusercontent.com/noahruiz416/BOUT-agent-benchmarking/main/examples/log_agent.py
 agent-bench run --families calculate --runs 1 --name scripted --agent "python $PWD/log_agent.py"
 ```
 
@@ -60,7 +60,23 @@ After the trials, the command prints the report and saves the results in `result
 
 ## Running Your Own Agent
 
+You can connect the agent yourself, or ask a coding agent such as Claude Code or Codex to do it.
+
 ### 1. Write a script
+
+Run this command in the root of your repository:
+
+```bash
+agent-bench init
+```
+
+It writes a `benchmarks/` folder with a script to complete, and does not change files that exist. The folder also has an `AGENTS.md` with the instructions for a coding agent, so you can ask in one sentence:
+
+```
+Connect our agent to agent-bench. Follow benchmarks/AGENTS.md.
+```
+
+[Using a coding agent](docs/connecting.md#using-a-coding-agent) explains what it does and what you must review.
 
 The benchmark starts your command in the folder of each task. The script reads `TASK.md` and gives the text to your agent. This file tells the agent everything that it must do, so you do not have to change your prompt.
 
@@ -75,19 +91,20 @@ print(agent.run(Path("TASK.md").read_text()))
 
 If your agent is already a command, you do not have to write a script. Use `--agent 'my-agent "$(cat TASK.md)"'`. There are complete examples for [LangChain](examples/langchain_agent.py) and [Claude Code](examples/claude_code.py).
 
-I recommend that you keep the script and the results in a `benchmarks/` folder in your repository:
+I recommend that you keep the script and the results in this folder:
 
 ```
 your-repo/
 ├── your_product/
 └── benchmarks/
     ├── run_my_agent.py              passes a task to your agent
+    ├── AGENTS.md, CLAUDE.md         instructions for a coding agent
     ├── results/NAME.json            results to compare with later versions
     ├── results/NAME.logs.json       what your agent printed (do not commit)
     └── trials/                      files of the failed trials (do not commit)
 ```
 
-The last two can contain names and paths from your machine. Add `*.logs.json` and `benchmarks/trials/` to your `.gitignore`. Read `results/NAME.json` before you commit it, because the reason for a failure can contain text that the agent wrote. This file does not contain your `--agent` command.
+The last two can contain names and paths from your machine. `init` writes a `.gitignore` for them. Read `results/NAME.json` before you commit it, because the reason for a failure can contain text that the agent wrote. This file does not contain your `--agent` command.
 
 ### 2. Check the setup
 
@@ -174,6 +191,7 @@ To read the tasks, use `agent-bench write look/ --levels 1`, which writes them t
 
 | Command | Purpose |
 | --- | --- |
+| `agent-bench init [FOLDER]` | Write a folder with a script for your agent and instructions for a coding agent. The default is `benchmarks` |
 | `agent-bench run` | Run an agent and save the results |
 | `agent-bench report FILE...` | Compare saved results. `--failures` also lists why trials failed |
 | `agent-bench list` | List the tasks |
@@ -203,7 +221,7 @@ These are the options of `run`. The first four options and `--quick` also work w
 
 ## Documentation
 
-- [Connecting an agent](docs/connecting.md): scripts, containers, cost and common problems
+- [Connecting an agent](docs/connecting.md): scripts, coding agents, containers, cost and common problems
 - [Reading a report](docs/reading-reports.md): how a trial is graded, the meaning of the numbers and a fair comparison
 - [Tasks](docs/tasks.md): what the grader checks, the levels and the seeds
 - [Worked example](docs/examples.md): two agents, a failed trial and a comparison

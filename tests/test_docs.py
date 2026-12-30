@@ -68,6 +68,14 @@ def test_the_readme_lists_every_family_condition_command_and_option():
     assert set(first_cells(table, r"(--[a-z-]+)")) == options      # the other two are in every example
 
 
+def test_the_instructions_for_a_coding_agent_only_use_what_exists():
+    text = (ROOT / "src/agent_bench/instructions.md").read_text(encoding="utf-8")
+    commands = next(a.choices for a in build_parser()._actions if isinstance(a.choices, dict))
+    assert set(re.findall(r"agent-bench ([a-z]+)", text)) <= set(commands)
+    known = {o for command in commands.values() for a in command._actions for o in a.option_strings}
+    assert set(re.findall(r"(?<![\w-])--[a-z-]+", text)) <= known
+
+
 def run(folder, *args):
     done = subprocess.run([sys.executable, "-m", "agent_bench", *args], cwd=folder, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr

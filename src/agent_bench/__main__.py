@@ -21,7 +21,9 @@ from .core import CONDITIONS, Task, make_task, task_from_id
 from .families import FAMILIES
 from .resume import continue_from, data_of, finish, load_unfinished, missing, number_of
 
+HERE = Path(__file__).parent
 LOGS = ".logs.json"     # Git ignores files with this ending
+PRIVATE = f"# What the agent printed and left behind can have names and paths from your machine\n*{LOGS}\ntrials/\n"
 REPEATS = 5             # seconds in which another signal is a repeat of the first one
 
 
@@ -109,6 +111,9 @@ def build_parser() -> argparse.ArgumentParser:
     pick.add_argument("--levels", type=numbers, help="how hard, from 1 to 3 (default: 2)")
     pick.add_argument("--seeds", type=numbers, default=[1], help="each seed is another set of problems (default: 1)")
     pick.add_argument("--quick", action="store_true", help="only 9 easy tasks, once each, to check the setup")
+    start = commands.add_parser("init", help="write a folder with a script for your agent, and instructions for a coding agent")
+    start.add_argument("folder", type=Path, nargs="?", default=Path("benchmarks"), help="default: benchmarks")
+    start.set_defaults(do=init_command)
     names = commands.add_parser("list", parents=[pick], help="show the tasks")
     names.set_defaults(do=list_command)
     write = commands.add_parser("write", parents=[pick], help="write tasks to a folder to look at")
@@ -147,6 +152,24 @@ def picked(args: argparse.Namespace) -> list[Task]:
     if not tasks:
         raise ValueError("these options pick no tasks")
     return tasks
+
+
+def init_command(args: argparse.Namespace) -> int:
+    """It never changes a file, so it can also add the instructions to a folder that somebody already uses."""
+    args.folder.mkdir(parents=True, exist_ok=True)
+    place = Path(os.path.relpath(args.folder)).as_posix()       # the commands put $PWD in front of it
+    script = (HERE / "starter" / "run_my_agent.py").read_text(encoding="utf-8")
+    instructions = (HERE / "instructions.md").read_text(encoding="utf-8").replace("FOLDER", place)
+    # Claude Code reads CLAUDE.md, and most others read AGENTS.md
+    for name, text in {"run_my_agent.py": script, "AGENTS.md": instructions, "CLAUDE.md": "@AGENTS.md\n", ".gitignore": PRIVATE}.items():
+        try:
+            with (args.folder / name).open("x", encoding="utf-8") as file:
+                file.write(text)
+            print(f"wrote {place}/{name}")
+        except FileExistsError:
+            print(f"kept  {place}/{name}, which exists already")
+    print(f"\nConnect your agent in {place}/run_my_agent.py. {place}/AGENTS.md tells a coding agent how to do this, so you can also ask yours.")
+    return 0
 
 
 def list_command(args: argparse.Namespace) -> int:
