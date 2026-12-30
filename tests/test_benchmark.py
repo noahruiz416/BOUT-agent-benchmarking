@@ -377,6 +377,44 @@ def test_mistakes_get_a_short_message(args, message, tmp_path):
     assert done.returncode == 2 and message in done.stderr and "Traceback" not in done.stderr
 
 
+def test_init_writes_a_script_that_works_once_an_agent_is_connected(tmp_path):
+    done = cli("init", cwd=tmp_path)
+    folder = tmp_path / "benchmarks"
+    assert done.returncode == 0 and {f.name for f in folder.iterdir()} == {"run_my_agent.py", "AGENTS.md", "CLAUDE.md", ".gitignore"}
+    script = folder / "run_my_agent.py"
+    run = ["run", "--families", "calculate", "--conditions", "base", "--runs", "1", "--max-cost", "1",
+           "--agent", f"{shlex.quote(sys.executable)} {shlex.quote(str(script))}"]
+    empty = cli(*run, "--name", "empty", cwd=tmp_path)
+    assert empty.returncode == 2 and "connect your agent in run_agent" in empty.stderr
+
+    solution = make_task("calculate", "base", 2, 1).solution()["answer.json"]
+    connected = script.read_text().replace('raise NotImplementedError("connect your agent in run_agent")',
+                                           f'Path("answer.json").write_text({solution!r}); return {{"cost": 0.25}}')
+    script.write_text(connected)
+    done = cli(*run, "--name", "connected", cwd=tmp_path)
+    assert done.returncode == 0 and "| 100%" in done.stdout and "$0.25" in done.stdout
+
+
+def test_init_does_not_change_files_that_exist(tmp_path):
+    folder = tmp_path / "bench"
+    folder.mkdir()
+    (folder / "run_my_agent.py").write_text("mine")
+    done = cli("init", folder, cwd=tmp_path)        # a full path, which must not be after $PWD in the commands
+    assert "kept  bench/run_my_agent.py" in done.stdout and "wrote bench/AGENTS.md" in done.stdout
+    assert (folder / "run_my_agent.py").read_text() == "mine"
+    assert "$PWD/bench/run_my_agent.py" in (folder / "AGENTS.md").read_text()
+    before = {f: f.read_text() for f in folder.iterdir()}
+    assert "wrote" not in cli("init", "bench", cwd=tmp_path).stdout and before == {f: f.read_text() for f in folder.iterdir()}
+
+
+def test_git_ignores_what_init_says_it_ignores(tmp_path):
+    cli("init", cwd=tmp_path)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    paths = ["benchmarks/results/a.logs.json", "benchmarks/trials/a/TASK.md", "benchmarks/results/a.json", "benchmarks/AGENTS.md"]
+    ignored = subprocess.run(["git", "check-ignore", *paths], cwd=tmp_path, capture_output=True, text=True).stdout
+    assert ignored.split() == paths[:2]
+
+
 def test_results_have_a_default_place_and_are_not_replaced(tmp_path):
     run = ["run", "--quick", "--families", "edit", "--runs", "1", "--name", "org/a", "--agent", "no-such-agent-here"]
     first = cli(*run, cwd=tmp_path)

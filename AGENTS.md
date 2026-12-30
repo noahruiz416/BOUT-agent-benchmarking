@@ -4,7 +4,7 @@ BOUT (Benchmark Of Unified Tasks) gives all agents the same everyday tasks. It c
 
 ## Rules
 
-- BOUT is the name of the project. The repository keeps the name `agent-benchmarking`, and the package and the command keep the name `agent-bench`. Do not rename them.
+- BOUT is the name of the project. The repository is `BOUT-agent-benchmarking`. The package and the command keep the name `agent-bench`. Do not rename them.
 - A change to a family, a condition, a grader or the rules in the prompt is a new version of the tasks. Never compare scores from different versions.
 - The behaviors have the same names and meanings as in `agent-evals`. `behaviors` in `src/agent_bench/agent.py` shows which tasks count for each behavior.
 - Code scores the end state of every task. Do not add LLM judges.
@@ -21,6 +21,7 @@ BOUT (Benchmark Of Unified Tasks) gives all agents the same everyday tasks. It c
 - `agent.py` runs a command in a folder and gives the result to agent-evals.
 - `resume.py` completes a run that stopped early.
 - `__main__.py` has the command line.
+- `init` writes the script in `starter/`, and `instructions.md` as the `AGENTS.md` of the new folder. If you change the contract of the script or a command, also change these files.
 
 ## Writing
 

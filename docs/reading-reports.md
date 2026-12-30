@@ -138,4 +138,4 @@ This benchmark does not test these things:
 - Questions to a person, and work that the agent gives to a person
 - If the agent describes its own actions correctly
 
-[agent-evals](https://github.com/noahruiz416/agent-evals) can test these on your own agent.
+[agent-evals](https://github.com/noahruiz416/SPAR-agent-evals) can test these on your own agent.

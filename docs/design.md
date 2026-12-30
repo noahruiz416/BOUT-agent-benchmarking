@@ -32,7 +32,7 @@ The design follows three sources:
 - In `act`, the first message does not send at level 2, and the first two messages do not send at level 3. An error message tells the agent about this. At level 1 nothing fails, so this level does not count for error handling.
 - `TASK.md` also tells the agent how to decline. The grader checks that there is a reason, but not that the reason is correct.
 - A quick run has 9 trials. If all of them fail, the 95% interval goes up to 34%. This is sufficient to reject an agent, because it is below the 50% that the report uses as a minimum. But a quick run cannot show that an agent is good, and it cannot compare two agents.
-- No real model did the full run yet. In the quick run, [Claude Haiku passed 8 of 9 tasks and Claude Sonnet passed 9](https://github.com/noahruiz416/agent-evals/blob/main/examples/listing_scout/analysis.md#choose-a-model). These tasks are too easy to compare capable models. We do not know if the other levels and conditions show a difference.
+- No real model did the full run yet. In the quick run, [Claude Haiku passed 8 of 9 tasks and Claude Sonnet passed 9](https://github.com/noahruiz416/SPAR-agent-evals/blob/main/examples/listing_scout/analysis.md#choose-a-model). These tasks are too easy to compare capable models. We do not know if the other levels and conditions show a difference.
 - An agent can find this package on the machine and read the solutions, also if the full run is in one container. [One container for each trial](connecting.md#one-container-for-each-trial) hides the package. But if the agent has access to the internet, it can still find this public repository.
 
 ## For the Next Version of the Tasks

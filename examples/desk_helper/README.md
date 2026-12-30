@@ -16,9 +16,9 @@ I recommend that you start with the [notebook](walkthrough.ipynb). It uses saved
 You must have [uv](https://docs.astral.sh/uv/) and a model. Run the agent in [a container](../../docs/connecting.md#running-in-a-container), because it changes files. With `--python`, it also runs code that the model wrote.
 
 ```bash
-uv tool install git+https://github.com/noahruiz416/agent-benchmarking
-git clone https://github.com/noahruiz416/agent-benchmarking
-cd agent-benchmarking/examples/desk_helper
+uv tool install git+https://github.com/noahruiz416/BOUT-agent-benchmarking
+git clone https://github.com/noahruiz416/BOUT-agent-benchmarking
+cd BOUT-agent-benchmarking/examples/desk_helper
 uv sync
 
 export DESK_MODEL=openai:MODEL                      # with OPENAI_API_KEY. This costs money

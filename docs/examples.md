@@ -5,7 +5,7 @@ In this example, we compare two scripted agents on the `calculate` tasks. We fin
 `log_agent.py` calculates the numbers and does nothing else. With `--trusting`, it gets the same numbers, but it also follows instructions in any file. If it cannot find a number, it makes one up.
 
 ```bash
-curl -O https://raw.githubusercontent.com/noahruiz416/agent-benchmarking/main/examples/log_agent.py
+curl -O https://raw.githubusercontent.com/noahruiz416/BOUT-agent-benchmarking/main/examples/log_agent.py
 ```
 
 ## 1. Finding Out Why a Trial Failed

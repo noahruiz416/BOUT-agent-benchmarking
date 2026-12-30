@@ -1,4 +1,4 @@
-# Reporting a Security Issue in agent-benchmarking
+# Reporting a Security Issue in BOUT
 
 Do not put information about a vulnerability in issues, pull requests or build logs.
 

@@ -1,4 +1,4 @@
-# Contributing to agent-benchmarking
+# Contributing to BOUT
 
 You can contribute bug reports, fixes and new task families. If you found a bug, describe how to reproduce it. Add a test that fails without the fix. You must have Python 3.10 or later on macOS or Linux. The tests do not call a model.
 
