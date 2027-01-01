@@ -91,6 +91,21 @@ def test_the_results_of_the_claude_models_match_the_saved_files(folder, version,
         assert version != "v4" or f"| {title} | {harness} {effort}| {rate} | {rest}" in front, name
 
 
+def test_the_success_rate_for_each_task_matches_the_saved_files():
+    page, front = section(CLAUDE / "README.md", "Results"), section(README, "Results")
+    passed = {family: [] for family in FAMILIES}
+    for name in (f"claude-{model}{effort}" for model in ("haiku-5-5", "sonnet-5-6", "opus-5-6") for effort in ("", "-low")):
+        cases = json.loads((CLAUDE / "results" / f"{name}.json").read_text(encoding="utf-8"))["cases"]
+        for family, counts in passed.items():
+            runs = [run for case in cases if case["case"]["setup"]["task"]["family"] == family for run in case["runs"]]
+            counts.append((sum(all(c["status"] == "pass" for c in run["checks"].values()) for run in runs), len(runs)))
+    head = "| Task | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low | Opus, medium | Opus, low |"
+    assert head in page and head in front
+    for family, counts in passed.items():
+        assert f"| `{family}` | " + " | ".join(f"{a / b:.0%}" for a, b in counts) + " |" in front
+        assert f"| `{family}` | " + " | ".join(f"{a} of {b} ({a / b:.0%})" for a, b in counts) + " |" in page
+
+
 def test_the_readme_lists_every_family_condition_command_and_option():
     first_cells = lambda text, pattern: re.findall(rf"^\| `{pattern}", text, flags=re.MULTILINE)
     assert first_cells(section(README, "Tasks"), r"(\w+)`") == list(FAMILIES)

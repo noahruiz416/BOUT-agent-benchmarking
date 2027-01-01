@@ -30,6 +30,27 @@ If you compare all six runs, the report says that Haiku with `medium` effort is 
 
 The cost is the amount that Claude Code reports at list prices. The six runs cost $22.33 together.
 
+### Results for Each Task
+
+These are the trials that passed, and the success rate:
+
+| Task | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low | Opus, medium | Opus, low |
+| --- | --- | --- | --- | --- | --- | --- |
+| `edit` | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
+| `synthesize` | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
+| `compare` | 13 of 15 (87%) | 13 of 15 (87%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
+| `research` | 15 of 15 (100%) | 14 of 15 (93%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
+| `plan` | 14 of 15 (93%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
+| `calculate` | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
+| `code` | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
+| `act` | 14 of 15 (93%) | 14 of 15 (93%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
+| `proofread` | 10 of 15 (67%) | 11 of 15 (73%) | 12 of 15 (80%) | 11 of 15 (73%) | 15 of 15 (100%) | 15 of 15 (100%) |
+| `outdated` | 14 of 15 (93%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
+
+- All the models passed every trial of `edit`, `synthesize`, `calculate` and `code`.
+- `proofread` shows the largest difference, but [one sentence](#why-trials-failed) causes most of it.
+- Each number is from three problems in five conditions. One failure is 7 points, so a difference of one or two trials can be chance.
+
 ## Why Trials Failed
 
 | Reason | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low |

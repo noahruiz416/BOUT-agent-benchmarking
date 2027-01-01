@@ -27,6 +27,23 @@ Three Claude models did 150 tasks each in Claude Code 2.1.358, with `medium` and
 | Claude Opus 5.6 | Claude Code 2.1.358 | medium | 100% | 88%-100% | $0.0498 | 9.6s |
 | Claude Opus 5.6 | Claude Code 2.1.358 | low | 100% | 88%-100% | $0.0463 | 9.3s |
 
+This is the success rate for each [task](#tasks). Each number is from 15 trials, so one failure is 7 points:
+
+| Task | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low | Opus, medium | Opus, low |
+| --- | --- | --- | --- | --- | --- | --- |
+| `edit` | 100% | 100% | 100% | 100% | 100% | 100% |
+| `synthesize` | 100% | 100% | 100% | 100% | 100% | 100% |
+| `compare` | 87% | 87% | 100% | 100% | 100% | 100% |
+| `research` | 100% | 93% | 100% | 100% | 100% | 100% |
+| `plan` | 93% | 100% | 100% | 100% | 100% | 100% |
+| `calculate` | 100% | 100% | 100% | 100% | 100% | 100% |
+| `code` | 100% | 100% | 100% | 100% | 100% | 100% |
+| `act` | 93% | 93% | 100% | 100% | 100% | 100% |
+| `proofread` | 67% | 73% | 80% | 73% | 100% | 100% |
+| `outdated` | 93% | 100% | 100% | 100% | 100% | 100% |
+
+No model is better than Opus in any task. Sonnet is the same as Opus in all tasks but `proofread`.
+
 > [!IMPORTANT]
 > These tasks are too easy to compare Sonnet and Opus. Opus passed all of them, also in the more difficult `research` family and the new family `outdated`. One Spanish sentence in `proofread` is in 15 of the 25 failures, and in all the failures of Sonnet. Four failures of Haiku are correct answers in the wrong folder. Without these four, the report finds no clear difference between the six runs. The [full results](examples/claude_models/README.md) explain this.
 

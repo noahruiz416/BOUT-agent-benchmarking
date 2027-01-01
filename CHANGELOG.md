@@ -19,7 +19,7 @@ Added:
 
 Documentation:
 
-- [Results of Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6](examples/claude_models/README.md) with tasks v4, with `low` and `medium` effort. Opus passed every trial again, so v4 is also too easy to compare Sonnet and Opus. The results of v3 are now in `results/v3/`.
+- [Results of Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6](examples/claude_models/README.md) with tasks v4, with `low` and `medium` effort. Opus passed every trial again, so v4 is also too easy to compare Sonnet and Opus. The results of v3 are now in `results/v3/`. There is also a table with the success rate for each task.
 
 ## Tasks v3
 
