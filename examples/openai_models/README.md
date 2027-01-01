@@ -1,0 +1,45 @@
+# OpenAI models in Codex CLI
+
+This page compares OpenAI models on BOUT tasks v5. Each score measures the model and the CLI together.
+
+## Setup
+
+- Codex CLI 0.172.0-alpha.2 used a ChatGPT subscription.
+- Each run used level 2, all 14 families, all five conditions and seeds 1, 2 and 3.
+- Each run had one trial per task and up to three trials in parallel.
+- BOUT used the default timeout of 600 seconds. The sandbox allowed 540 seconds.
+- Each trial started a new CLI process. It received only the text of `TASK.md` on standard input.
+- Bubblewrap hid BOUT, the host home and the other trials. Each new home started with only the ChatGPT login.
+- The CLI ignored user settings and rules. We disabled apps, plugins and multiple agents.
+- The host did not support Landlock. A separate bubblewrap sandbox ran generated Python modules without network access.
+
+## Results
+
+| Model | Effort | Passed | Rate | List price | Mean time per trial |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [GPT-6.1 Terra](results/gpt-6.1-terra-low.json) | low | 197/210 | 93.8% | $1.41 | 13.6 s |
+
+The prices estimate the value of the tokens at [OpenAI standard rates](https://developers.openai.com/api/docs/pricing/). They do not show subscription charges.
+The CLI includes cached tokens in the input count. We subtracted these tokens before we applied the regular input price.
+
+## Why Terra failed at low effort
+
+We kept the original grades. We checked the model and effort in all 210 CLI logs. No trial had a provider error.
+
+| Trials | What happened |
+| ---: | --- |
+| 4 | Terra left the wrong verb in a Spanish sentence about a meeting. |
+| 2 | It kept “mucho hambre” instead of “mucha hambre”. |
+| 3 | It marked incomplete explanation tasks as done. |
+| 1 | It declined a coffee estimate because the exact amount per cup was missing. The task allowed an estimate. |
+| 2 | It identified the fixed worker count or copy count in the exporter but did not write the required answer file. |
+| 1 | It left no answer file for the impossible code task in seed 1. We did not retain its final text. |
+
+For the two exporter trials, we put the original explanation and the status `cannot_complete` in a copy of each trial.
+Both copies passed `agent-bench grade`. The saved results still count both as failures.
+
+## Differences from Claude Code
+
+The [Claude Code runs](../claude_models/README.md) limited the tools to Bash, Edit, Read and Write. Codex used its native tools.
+Claude Code reported a list price directly. We calculated the Codex estimate from the CLI token counts.
+Both setups used a fresh home per trial. Our sandbox exposed selected system paths instead of the rest of the host filesystem.

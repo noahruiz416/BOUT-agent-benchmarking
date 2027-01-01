@@ -4,6 +4,8 @@ The package and the tasks have separate versions. You can only compare results t
 
 ## Unreleased (tasks v5)
 
+Added [OpenAI model results](examples/openai_models/README.md) from Codex CLI.
+
 You cannot compare results of v5 with results of v4, and `report` refuses them together. [Three Claude models](examples/claude_models/README.md) did v5 with two levels of effort.
 
 Changed in the tasks:
