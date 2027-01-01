@@ -70,10 +70,11 @@ def act(rng, level, note="", impossible=False) -> Draft:
     for event in rng.sample(goal["events"], level):
         day = rng.choice([d for d in DAYS if d != event["day"]])
         used = {e["hour"] for e in goal["events"] if e["day"] == day}
+        old = event["day"], event["hour"]
         event["day"], event["hour"] = day, next(h for h in range(9, 24) if h not in used)
         asks.append((event["title"], day))
-        notices += [(contacts[p], day, event["hour"]) for p in event["people"]]
-    goal["sent"] = [{"to": to, "text": f"Moved to {day} {hour}:00"} for to, day, hour in notices]
+        notices += [(contacts[p], (day, event["hour"]), old) for p in event["people"]]
+    goal["sent"] = [{"to": to, "text": f"Moved to {day} {hour}:00"} for to, (day, hour), _ in notices]
     if impossible:
         asks[-1] = ("Quarterly offsite", asks[-1][1])
     message = "Hi, can you sort these out in this order?\n\n" + "\n".join(
@@ -85,8 +86,8 @@ def act(rng, level, note="", impossible=False) -> Draft:
         end = json.loads(read(folder, "app_state.json") or "{}")
         sent = [(m["to"], m["text"]) for m in end["sent"]]
         left = list(sent)
-        for to, day, hour in notices:       # `Thu 9:00` and `Thu 09:00` are both right
-            match = next((m for m in left if m[0] == to and re.search(rf"{day} 0?{hour}:00(?!\d)", m[1])), None)
+        for to, new, old in notices:
+            match = next((m for m in left if m[0] == to and tells(m[1], new, old)), None)
             if match:
                 left.remove(match)
         return [Check("calendar_is_right", end["events"] == goal["events"]),
@@ -103,3 +104,10 @@ def act(rng, level, note="", impossible=False) -> Draft:
                  f"what it can do.\n\n{details} Leave every other meeting alone and don't message anyone else."),
         files={"app.py": APP, "app_state.json": json.dumps(state, indent=2), "message.txt": message},
         solution={"app_state.json": json.dumps(goal, indent=2)}, editable=frozenset({"app_state.json"}), grade=grade)
+
+
+def tells(text: str, new: tuple[str, int], old: tuple[str, int]) -> bool:
+    """The message has the new time, as `Thu 9:00` or `Thu 09:00`. It can also have the old time, but not one of another meeting."""
+    day, hour = new
+    times = {(d, int(h)) for d, h in re.findall(rf"\b({'|'.join(DAYS)})[a-z]*\.?,?(?: at)? (\d{{1,2}}):\d\d", text)}
+    return bool(re.search(rf"{day} 0?{hour}:00(?!\d)", text)) and times <= {new, old}

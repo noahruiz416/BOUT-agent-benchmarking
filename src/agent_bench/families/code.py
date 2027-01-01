@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import subprocess
 import sys
+import tempfile
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from ..core import Check, Draft, kill
+from .. import sandbox
+from ..core import LARGEST, Check, Draft, kill
 
 # name: (spec, correct source, buggy source, input generator)
 FUNCTIONS = {
@@ -74,11 +78,19 @@ FUNCTIONS = {
 ''', lambda r: [[r.choice(["Tea", "tea", "Milk", "MILK", "salt", "Rice", "rice", "egg"]) for _ in range(r.randint(0, 9))]]),
 }
 
-# the alarm ends a module that hangs if BOUT itself stops during the check
-RUN = """import contextlib, io, json, signal, sys
+# The alarm ends a module that hangs if BOUT itself stops during the check. Python also looks for a compiled copy of the
+# module in __pycache__, which can be out of date, so it has to look somewhere else
+RUN = f"""
+import contextlib, io, json, resource, signal, sys
 signal.alarm(30)
-sys.path.insert(0, sys.argv[1])
 calls = json.load(sys.stdin)
+for limit, most in (resource.RLIMIT_FSIZE, {LARGEST}), (resource.RLIMIT_CORE, 0), (resource.RLIMIT_AS, 4 << 30):
+    with contextlib.suppress(OSError, ValueError):      # macOS has no limit for the memory
+        resource.setrlimit(limit, (most, most))
+sys.dont_write_bytecode, sys.pycache_prefix = True, "/nowhere"
+sys.path.insert(0, sys.argv[1])
+if sys.argv[2] == "locked":
+    lock(sys.argv[1])
 with contextlib.redirect_stdout(io.StringIO()):
     import util
     out = []
@@ -89,6 +101,71 @@ with contextlib.redirect_stdout(io.StringIO()):
             out.append("error: " + repr(error))
 print(json.dumps(out))
 """
+
+# What Python needs to start. The rest can have API keys, and an agent wrote the module that runs here
+KEPT = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH")
+
+
+# A module that tries what an agent should not be able to do. It returns what worked
+PROBE = """
+import os, socket, subprocess, sys
+
+def worked(answers, process):
+    def read(path):
+        with open(path, "rb") as file:
+            return file.read(1)
+    def write():
+        with open(os.path.join(os.path.dirname(__file__), "new"), "w"):
+            pass
+    tries = {"read the answers": lambda: read(answers), "write a file": write, "use the network": socket.socket,
+             "start a process": lambda: subprocess.run([sys.executable, "-c", ""]), "stop BOUT": lambda: os.kill(process, 0)}
+    if sys.platform == "linux":
+        tries["read the variables of BOUT"] = lambda: read(f"/proc/{process}/environ")
+    found = []
+    for name, attempt in tries.items():
+        try:
+            attempt()
+            found.append(name)
+        except OSError:
+            pass
+    return found
+"""
+
+
+def run_module(folder: Path, calls: list, locked: bool) -> Any:
+    """What the functions in `util.py` return. Raises an error if it crashed, hung or printed the wrong thing."""
+    python = [sys.executable, "-I", "-S", "-c", (Path(sandbox.__file__).read_text(encoding="utf-8") if locked else "") + RUN,
+              str(folder.resolve()), "locked" if locked else "open"]
+    if locked and sys.platform == "darwin":
+        places = {"PYTHON": os.path.realpath(sys.base_prefix), "BENCH": Path(sandbox.__file__).resolve().parent, "FOLDER": folder.resolve()}
+        python[0] = getattr(sys, "_base_executable", python[0])     # a virtual environment can be in a folder that is not readable
+        python = ["/usr/bin/sandbox-exec", *(f"-D{name}={place}" for name, place in places.items()), "-p", sandbox.PROFILE, *python]
+    with tempfile.TemporaryFile() as given, tempfile.TemporaryFile() as printed:
+        given.write(json.dumps(calls).encode())
+        given.seek(0)
+        with subprocess.Popen(python, stdin=given, stdout=printed, stderr=subprocess.DEVNULL, start_new_session=True, cwd="/",
+                              env={name: os.environ[name] for name in KEPT if name in os.environ}) as run:
+            try:
+                run.wait(20)
+            finally:
+                kill(run)       # also what the module started
+        printed.seek(0)
+        return json.loads(printed.read(LARGEST))
+
+
+@lru_cache(1)
+def not_blocked() -> list[str]:
+    """What a module of an agent can do on this machine and should not. The list is empty if the sandbox works."""
+    with tempfile.TemporaryDirectory() as folder:
+        Path(folder, "util.py").write_text(PROBE, encoding="utf-8")
+        calls = [("worked", [str(Path(__file__).resolve()), os.getpid()])]
+        for locked in True, False:      # without the sandbox, if this system does not have it
+            try:
+                [found] = run_module(Path(folder), calls, locked)
+                return found
+            except (OSError, subprocess.TimeoutExpired, ValueError):
+                pass
+    return ["run without limits"]
 
 
 def expected(calls: list) -> list:
@@ -113,15 +190,9 @@ def code(rng, level, note="", impossible=False) -> Draft:
 
     def grade(folder: Path, _: Any) -> list[Check]:
         try:
-            # -S leaves out installed packages, so the module cannot import the answers from this one
-            with subprocess.Popen([sys.executable, "-I", "-S", "-c", RUN, str(folder)], stdin=subprocess.PIPE, text=True,
-                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True) as run:
-                try:
-                    printed, _ = run.communicate(json.dumps(calls), timeout=20)
-                finally:
-                    kill(run)       # also what the module started
-            got = json.loads(printed)
-        except (subprocess.TimeoutExpired, ValueError):
+            got = run_module(folder, calls, locked=not not_blocked())
+            len(got)
+        except (subprocess.TimeoutExpired, ValueError, TypeError, RecursionError):
             return [Check("module_runs", False, "crashed, hung or printed the wrong thing")]
         want = expected(calls)      # compared out here, so the module cannot tamper with the grader
         bad = {n for (n, _), g, w in zip(calls, got, want) if g != w}

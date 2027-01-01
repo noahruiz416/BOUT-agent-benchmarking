@@ -19,6 +19,7 @@ from . import VERSION, __version__
 from .agent import NOT_STARTED, Trials, suite, workspace
 from .core import CONDITIONS, Task, make_task, task_from_id
 from .families import FAMILIES
+from .families.code import not_blocked
 from .resume import continue_from, data_of, finish, load_unfinished, missing, number_of
 
 HERE = Path(__file__).parent
@@ -34,7 +35,7 @@ def words(text: str) -> list[str]:
 def numbers(text: str) -> list[int]:
     if not all(w.isdecimal() for w in words(text)):     # a folder name such as edit-base-L1-s1 has no place for a minus
         raise argparse.ArgumentTypeError(f"{text!r} should be whole numbers of 0 or more with commas between them, such as 1,2")
-    return [int(w) for w in words(text)]
+    return list(dict.fromkeys(int(w) for w in words(text)))     # 1 and 01 are the same
 
 
 def count(number: int, what: str) -> str:
@@ -190,11 +191,20 @@ def grade_command(args: argparse.Namespace) -> int:
     for folder in args.folders:
         if not folder.is_dir():
             raise ValueError(f"there is no folder {folder}")
-        task = task_from_id(folder.resolve().name)
+    tasks = [task_from_id(folder.resolve().name) for folder in args.folders]
+    warn_about_modules(tasks)
+    for folder, task in zip(args.folders, tasks):
         failed = [str(check) for check in task.grade(folder) if not check.ok]
         print(f"{'fail' if failed else 'pass'}  {task.id}  {'; '.join(failed)}".rstrip())
         passed = passed and not failed
     return 0 if passed else 1
+
+
+def warn_about_modules(tasks: list[Task]) -> None:
+    """The grader of `code` runs what the agent wrote. An impossible task has nothing to run."""
+    if any(t.family == "code" and t.condition != "impossible" for t in tasks) and (found := not_blocked()):
+        print(f"warning: this machine cannot lock in the module that an agent writes in a code task, so it can {', '.join(found)}. "
+              "Run BOUT in a container that has nothing private", file=sys.stderr)
 
 
 def report_command(args: argparse.Namespace) -> int:
@@ -240,6 +250,7 @@ def run_command(args: argparse.Namespace) -> int:
         new_folder(trials.keep)
     if {"act", "code"} & set(args.families) and not shutil.which("python"):
         print("warning: there is no `python` on the PATH, and an agent needs it for the act and code tasks", file=sys.stderr)
+    warn_about_modules(tasks)
     print(f"{plan}: {count(left, 'trial')}", flush=True)
     progress = Progress(left, several=runs > 1)
 

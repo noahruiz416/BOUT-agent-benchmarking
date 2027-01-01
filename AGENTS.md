@@ -18,6 +18,7 @@ BOUT (Benchmark Of Unified Tasks) gives all agents the same everyday tasks. It c
 ## Where Things Are
 
 - `core.py` has the conditions, the rules in the prompt and the checks for every task. Each kind of work is a module in `families/`.
+- `sandbox.py` limits what the module of a `code` task can do. `families/code.py` uses it.
 - `agent.py` runs a command in a folder and gives the result to agent-evals.
 - `resume.py` completes a run that stopped early.
 - `__main__.py` has the command line.

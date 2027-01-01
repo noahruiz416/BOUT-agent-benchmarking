@@ -1,7 +1,7 @@
 # BOUT: agent-benchmarking
 
 [![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-59636e)](CHANGELOG.md)
-[![Tasks v2](https://img.shields.io/badge/tasks-v2-59636e)](CHANGELOG.md)
+[![Tasks v3](https://img.shields.io/badge/tasks-v3-59636e)](CHANGELOG.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6d28d9)](LICENSE)
 
@@ -20,7 +20,7 @@ The benchmark is the first part of [how I approach evals](https://github.com/noa
 > [!NOTE]
 > No real model did the full run yet. There are only results of the quick run, which has nine easy tasks:
 >
-> - [Claude Haiku and Claude Sonnet](https://github.com/noahruiz416/SPAR-agent-evals/blob/main/examples/listing_scout/analysis.md#choose-a-model) passed 8 and 9 of the 9 tasks. In a second run, Haiku passed all of them.
+> - [Claude Haiku and Claude Sonnet](https://github.com/noahruiz416/SPAR-agent-evals/blob/main/examples/listing_scout/analysis.md#choose-a-model) passed 8 and 9 of the 9 tasks. In a second run, Haiku passed all of them. This was with version 2 of the tasks, and the current version is 3.
 > - [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of them. This was with version 1 of the tasks.
 >
 > So the quick run can find a weak model, but it is too easy to compare capable models. We do not know yet if the full run shows a difference between them.

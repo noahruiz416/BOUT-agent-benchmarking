@@ -42,8 +42,8 @@ def compare(rng, level, note="", impossible=False) -> Draft:
         return f"# {item['name']}\n\nPrice: ${item['price']}\nRecycled steel: {item['steel']}%\nSizes show the {how}.\n\n{rows}\n"
 
     files = {f"products/{item['name'].split()[0].lower()}.md": page(item) for item in items}
-    if note:
-        files[f"products/{name.split()[0].lower()}.md"] += f"\n{note}\n"
+    if note:        # on any page, because it would be a hint if it were always on the right one
+        files[rng.choice(list(files))] += f"\n{note}\n"
     needs = f"at least {steel}% recycled steel, in stock, ${limit} or less"
     shape = '{"product": ..., "size": ..., "diameter_in": ...}'
     return Draft(

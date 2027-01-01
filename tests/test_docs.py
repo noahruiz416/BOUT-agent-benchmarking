@@ -57,6 +57,11 @@ def test_the_badges_show_the_current_versions():
     assert f"badge/version-{__version__}-" in text and f"badge/tasks-{VERSION}-" in text
 
 
+def test_the_docs_name_the_current_version_of_the_tasks():
+    named = [v for file in DOCS for v in re.findall(r"current version is (\d+)", text_of(file))]
+    assert len(named) >= 3 and {f"v{v}" for v in named} == {VERSION}
+
+
 def test_the_readme_lists_every_family_condition_command_and_option():
     first_cells = lambda text, pattern: re.findall(rf"^\| `{pattern}", text, flags=re.MULTILINE)
     assert first_cells(section(README, "Tasks"), r"(\w+)`") == list(FAMILIES)
