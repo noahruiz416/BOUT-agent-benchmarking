@@ -2,6 +2,12 @@
 
 These notes explain the design of the tasks and how the benchmark grades them. They are for people who want to change the benchmark or check its grading. You do not have to read them to run the benchmark. [Reading a report](reading-reports.md#what-a-score-means) has the limits that are important for a decision.
 
+The design follows three sources:
+
+- The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) asks for tasks that an agent can solve, graders that an agent cannot exploit, and trivial baselines.
+- The [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) from Anthropic recommends clear tasks, reference solutions and cases in which the agent must stop.
+- [τ-bench](https://arxiv.org/abs/2406.12045) grades end states and introduces `pass^k`.
+
 ## Tasks
 
 - A seed generates each problem together with its solution. The same seed always gives the same problem.
@@ -35,12 +41,6 @@ It cannot write a file, start a process, use the network, send signals to other 
 Before the first check, BOUT tests the sandbox with a module that tries to do these things. If one of them works, `run` and `grade` show a warning that says what is possible. They then grade the module as well as they can, so run BOUT in a container that has nothing private.
 
 The sandbox is only for the module. It does not protect your machine from the agent, which needs [a container](connecting.md#running-in-a-container).
-
-The design follows three sources:
-
-- The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) asks for tasks that an agent can solve, graders that an agent cannot exploit, and trivial baselines.
-- The [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) from Anthropic recommends clear tasks, reference solutions and cases in which the agent must stop.
-- [τ-bench](https://arxiv.org/abs/2406.12045) grades end states and introduces `pass^k`.
 
 ## Limits
 

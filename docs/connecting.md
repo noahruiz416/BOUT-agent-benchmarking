@@ -105,7 +105,7 @@ agent-bench run --quick --name first-try --agent "$PWD/run_in_docker.sh python /
 ```
 
 - Keep the time after `timeout` shorter than `--timeout`. BOUT cannot stop a container. If BOUT gets to its limit first, or if you press ctrl-c, the container continues until its own limit.
-- For the `code` tasks, BOUT runs the module that the agent wrote. This occurs on the machine that runs BOUT, with your permissions. BOUT does not give it your environment variables or installed packages. But the module can read and write your files, and it can find such data if it looks for it. If this is a problem, run BOUT on a separate machine, or do not select `code` in `--families`. `agent-bench grade` also runs this module.
+- For the `code` tasks, BOUT runs the module that the agent wrote. This occurs on the machine that runs BOUT, in [a sandbox](design.md#the-sandbox-for-the-code-tasks). The module cannot read your private files, write files, start processes or use the network. If your machine has no sandbox, BOUT shows a warning. The module then runs with your permissions, so run BOUT on a separate machine, or do not select `code` in `--families`. `agent-bench grade` also runs this module.
 - The container has access to the internet, and this repository is public.
 
 We tested this script on Linux with a scripted agent. We did not test it on macOS or with a real model.
@@ -118,6 +118,7 @@ We tested this script on Linux with a scripted agent. We did not test it on macO
 | `agent_exited_with_code_N` | The command started and then crashed. The usual cause is a relative path, a missing package or [an error from the model provider](#errors-from-the-model-provider) |
 | `ModuleNotFoundError` | The Python in your command does not have that package. If it is your own product, put `PYTHONPATH=$PWD` in front of the command |
 | `answer.json is missing` | The agent finished without an answer. Check that it can write files in the current folder |
+| `this machine cannot lock in the module` | Your machine has no complete [sandbox](design.md#the-sandbox-for-the-code-tasks) for the `code` tasks. BOUT continues. Run it in a container that has nothing private |
 | `this machine could not do the trial` | BOUT had a problem, such as a full disk. The trial does not count as a failure of the agent |
 | `timed_out` | The trial took longer than `--timeout`, which is 600 seconds by default. It fails, also if the answer is correct |
 | `did not report its cost` | You used `--max-cost`, and the agent did not report its cost as described below |
