@@ -4,11 +4,16 @@ The package and the tasks have separate versions. You can only compare results t
 
 ## Unreleased (tasks v5)
 
-You cannot compare results of v5 with results of v4, and `report` refuses them together. No model did v5 yet.
+You cannot compare results of v5 with results of v4, and `report` refuses them together. [Three Claude models](examples/claude_models/README.md) did v5 with two levels of effort.
 
 Changed in the tasks:
 
 - Four new families for everyday work and study: `spanish`, `math`, `pay` and `explain`. A run now has 70 tasks, and a quick run has 14. The ten families of v4 did not change.
+
+Changed in the docs:
+
+- The docs have the same structure as those of [SPAR](https://github.com/noahruiz416/SPAR-agent-evals). The README is shorter. [Getting Started](docs/getting-started.md), [Commands](docs/commands.md) and [Conditions](docs/conditions.md) are new pages with text that was in the README.
+- `docs/reading-reports.md` is now [`docs/results.md`](docs/results.md), so old links to this page do not work.
 
 ## Tasks v4
 
@@ -90,7 +95,7 @@ Documentation:
 - The guide for containers said that the module of a `code` task can read and write your files. The sandbox prevents this. [Common problems](docs/connecting.md#common-problems) now has the warning for a machine without a sandbox.
 - The Desk Helper notebook showed a request from version 2 of the tasks. It now shows version 3.
 - [Tasks](docs/tasks.md) is new. It lists what the grader checks, the size of each level and the content that seeds share.
-- [Reading a Report](docs/reading-reports.md) explains how a trial is graded, how the number of seeds changes the result and what a fair comparison is.
+- [Reading Results](docs/results.md) explains how a trial is graded, how the number of seeds changes the result and what a fair comparison is.
 - The docs did not say that errors from a model provider count as failures of the agent. They now show how to prevent this.
 - The docs suggested that a container hides the solutions from the agent. The container in the example did not do this. There is now a second example that does.
 - The notebook of the sample project did not say that an answer in a log was also incorrect.

@@ -1,4 +1,4 @@
-# Reading a Report
+# Reading Results
 
 A report shows how frequently each agent passed, how consistent it was, how much it cost and how long it took. `agent-bench run` prints a report when it ends. `agent-bench report` prints a report for saved results.
 
@@ -93,7 +93,7 @@ A model provider can also change a model and keep its name. If the old result is
 
 ## What a Score Means
 
-The success rate shows how frequently an agent completes small office tasks with files and follows exact rules for the output. Before you use it for a decision, note these limits:
+The success rate shows how frequently an agent completes small everyday tasks with files and follows exact rules for the output. Before you use it for a decision, note these limits:
 
 - The tasks are synthetic. A high score does not show that an agent is good at your own work.
 - An agent can fail because of the format, although its answer is correct. Read [the checks](tasks.md#checks-for-each-family) and some of the failed trials.
