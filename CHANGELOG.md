@@ -8,7 +8,7 @@ You cannot compare results of v5 with results of v4, and `report` refuses them t
 
 Changed in the tasks:
 
-- Four new families for everyday work and study: `spanish`, `probability`, `pay` and `explain`. A run now has 70 tasks, and a quick run has 14. The ten families of v4 did not change.
+- Four new families for everyday work and study: `spanish`, `math`, `pay` and `explain`. A run now has 70 tasks, and a quick run has 14. The ten families of v4 did not change.
 
 ## Tasks v4
 

@@ -16,10 +16,10 @@ from .compare import compare
 from .edit import edit
 from .event import event
 from .explain import explain
+from .math import math
 from .outdated import outdated
 from .pay import pay
 from .plan import plan
-from .probability import probability
 from .proofread import proofread
 from .research import research
 from .spanish import spanish
@@ -27,6 +27,6 @@ from .synthesize import synthesize
 
 FAMILIES = {"edit": edit, "synthesize": synthesize, "compare": compare, "research": research, "plan": plan,
             "calculate": calculate, "code": code, "act": act, "proofread": proofread, "outdated": outdated,
-            "spanish": spanish, "probability": probability, "pay": pay, "explain": explain}
+            "spanish": spanish, "math": math, "pay": pay, "explain": explain}
 # New families that no real model did yet. They only run if --families names them, and they can change without a new version
 PILOTS = {"event": event}

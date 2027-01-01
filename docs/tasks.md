@@ -29,7 +29,7 @@ For an `impossible` task, the agent must give a reason and must not change a fil
 | `outdated` | The program does exactly what was asked with `job.json`, and its other settings keep their defaults. The list has every setting that is wrong in the guide, and no other |
 | `proofread` | Each line of `corrected.txt` is one of the accepted corrections. Correct lines are the same as before |
 | `spanish` | Each missing word, translation and correction is one of the accepted answers. Accents count, but upper case and punctuation do not |
-| `probability` | Each answer is correct to 0.0002 |
+| `math` | Each answer is in the accepted range: 1 cent for most amounts of money, 5 cents for interest and loans, 0.0002 for probabilities, and 2% for most conversions. Estimates have a wide range |
 | `pay` | The hours, the overtime, the pay and the number of days are correct to 0.01. The pay date is correct |
 | `explain` | The list has the number of every false statement, and no other |
 
@@ -39,6 +39,7 @@ Some checks can fail good work:
 
 - `proofread` has a fixed list of accepted corrections. The task asks for the smallest change, so a larger change that is also correct fails.
 - `spanish` also has fixed lists. The exercise gives the words to use, so that there are only a few correct translations. Another correct sentence can still fail.
+- `math` has ranges for estimates that the author chose. For example, 5 km is 5,250 to 9,000 steps. An unusual estimate can fail.
 - `synthesize` fails if the summary writes a date or an amount in a different form, or puts two values on one line. The task gives the correct form.
 - `act` fails if a message has the time in a different form, such as "Thursday at 2pm". The task gives the correct form.
 
@@ -64,7 +65,7 @@ Two families test only a part of the work that their name suggests:
 | `outdated` | 3 of 6 settings are wrong in the guide | 5 of 9 | 7 of 12 |
 | `proofread` | 4 of 7 sentences have a mistake | 8 of 13 | 15 of 24 |
 | `spanish` | 4 gaps, 2 translations and 4 sentences of a learner | 8, 4 and 7 | 12, 6 and 10 |
-| `probability` | 3 problems | 6 | 10 |
+| `math` | 5 easy problems | 5 easy ones and 5 with some steps | The same, and 5 difficult ones |
 | `pay` | A pay period of 1 week | 2 weeks | 4 weeks |
 | `explain` | 3 of 10 statements are false | 5 of 15 | 8 of 20 |
 
@@ -80,7 +81,7 @@ A seed generates the names, numbers and files of a problem. For nine of the fami
 - `code` selects from 5 functions. At level 3, every seed has all of them.
 - `spanish` has 32 gaps, 16 translations and 24 sentences of a learner.
 - `explain` has 8 topics with 5 statements each. Each statement has a true and a false form.
-- `probability` has 13 kinds of problems. The numbers are new for each seed, but the texts are not.
+- `math` has 30 problems: two for each level of money, conversions, rates, estimates and probability. The numbers are new for each seed, but the texts are not.
 
 For these five families, more seeds add less information than for the others. The lists are public, so a seed that you keep private does not hide the sentences, the statements or the functions.
 

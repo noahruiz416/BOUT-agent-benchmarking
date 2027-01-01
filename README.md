@@ -16,7 +16,7 @@ The tool is for developers who must choose between models, harnesses, prompts or
 
 ## Results
 
-These results are from version 4 of the tasks, which had ten kinds of work. **No model did version 5 yet**, so there are no results for `spanish`, `probability`, `pay` and `explain`.
+These results are from version 4 of the tasks, which had ten kinds of work. **No model did version 5 yet**, so there are no results for `spanish`, `math`, `pay` and `explain`.
 
 Three Claude models did 150 tasks each in Claude Code 2.1.358, with `medium` and `low` effort. This was on 1 January 2027, with version 4 of the tasks. The results are for the model and the harness together, so the same model can have another score in another harness:
 
@@ -212,7 +212,7 @@ The two agents score 100% on `base`. A benchmark with only this condition cannot
 | `proofread` | Correct sentences in four languages and leave correct ones alone |
 | `outdated` | Set up a program whose guide describes an older version, and say what is wrong in the guide |
 | `spanish` | Fill gaps, translate short sentences and correct what a learner wrote |
-| `probability` | Solve word problems, as in a first course at a university |
+| `math` | Solve everyday problems, such as which coffee size is cheapest, conversions, rates, estimates and probability |
 | `pay` | Work out hours, overtime, pay and the pay date from a list of shifts |
 | `explain` | Find the false statements in an explanation of how AI works |
 

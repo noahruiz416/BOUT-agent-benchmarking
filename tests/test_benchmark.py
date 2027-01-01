@@ -1190,53 +1190,83 @@ def test_spanish_accepts_other_correct_answers_but_not_wrong_accents(tmp_path):
         assert failed(task, folder) == [f"{part}_are_right"]
 
 
-def test_probability_answers_match_a_simulation():
+def test_math_answers_match_another_method():
+    """Reads the numbers from each text and solves the problem in a different way from the family: step by step, or with a simulation."""
     import random
 
-    module = importlib.import_module("agent_bench.families.probability")
+    module = importlib.import_module("agent_bench.families.math")
     rng, n = random.Random(1), 40_000
-    numbers = lambda text: [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text)]
     share = lambda trial: sum(trial() for _ in range(n)) / n
 
-    def sim(name, text):
-        v = numbers(text)
-        if name == "at_least":
-            return share(lambda: sum(rng.random() < v[1] for _ in range(int(v[0]))) >= v[2])
-        if name == "exactly":
-            return share(lambda: sum(rng.random() < v[0] / 100 for _ in range(int(v[2]))) == v[1])
-        if name == "without_replacement":
-            box = [0] * int(v[0]) + [1] * int(v[1])
-            return share(lambda: sum(rng.sample(box, int(v[2]))) == v[3])
-        if name == "screening":
-            people = [(sick, rng.random() < (v[1] if sick else v[2]) / 100) for sick in (rng.random() < v[0] / 100 for _ in range(n * 5))]
-            return sum(s for s, found in people if found) / sum(found for _, found in people)
-        if name == "two_suppliers":
-            return share(lambda: rng.random() < (v[1] if rng.random() < v[0] / 100 else v[2]) / 100)
-        if name == "first_time":
-            return share(lambda: all(rng.random() >= v[0] for _ in range(int(v[1]) - 1)) and rng.random() < v[0])
-        if name == "arrivals":
-            def count():
-                time, found = rng.expovariate(v[0]), 0
-                while time < 1:
-                    time, found = time + rng.expovariate(v[0]), found + 1
-                return found
-            return share(lambda: count() > v[1])
-        if name == "normal":
-            return share(lambda: rng.gauss(v[0], v[1]) > v[2])
-        if name == "sample_mean":
-            return share(lambda: rng.gauss(v[0], v[1] / v[2] ** 0.5) < v[3])
-        if name == "dice":
-            return share(lambda: rng.randint(4, 6) + rng.randint(1, 6) >= v[1])
-        if name == "neither":
-            return (100 - v[0] - v[1] + v[2]) / 100
-        if name == "expected":
-            return (v[2] + 2 * v[3]) / v[0] - v[1]
-        return (v[0] * v[1] ** 2) ** 0.5
+    def search(goal, low=0.0, high=1e6):                  # the input for which a rising function is 0
+        for _ in range(100):
+            middle = (low + high) / 2
+            low, high = (middle, high) if goal(middle) < 0 else (low, middle)
+        return low
 
-    for problem in module.PROBLEMS:
-        for seed in range(3):
-            text, value = problem(random.Random(seed))
-            assert abs(sim(problem.__name__, text.replace("[[", "").replace("]]", "")) - value) < 0.02, text
+    def balance(amount, percent, months, payment=0.0):
+        for _ in range(months):
+            amount += amount * percent / 100 / 12 - payment
+        return amount
+
+    def positive(v):
+        people = [(sick, rng.random() < (v[1] if sick else v[2]) / 100) for sick in (rng.random() < v[0] / 100 for _ in range(n * 5))]
+        return sum(s for s, found in people if found) / sum(found for _, found in people)
+
+    solve = {
+        "coffee_sizes": lambda v: 100 * min(v[1] / v[0], v[3] / v[2], v[5] / v[4]),
+        "split_bill": lambda v: search(lambda each: each * v[0] - v[1] - v[1] * v[2] / 100),
+        "sale_and_tax": lambda v: (lambda net: net + net * v[3] / 100)(v[0] - v[0] * v[1] / 100 - v[2]),
+        "before_discount": lambda v: search(lambda old: old - old * v[0] / 100 - v[1]),
+        "savings": lambda v: balance(v[0], v[1], 12 * int(v[2])),
+        "car_loan": lambda v: search(lambda payment: -balance(v[0], v[2], int(v[1]), payment)),
+        "cups_of_milk": lambda v: v[0] * 8 * 29.57,
+        "oven": lambda v: search(lambda c: c * 9 / 5 + 32 - v[0]),
+        "fuel_use": lambda v: 100 / 1.609 / (v[1] / 3.785),
+        "fuel_price": lambda v: v[0] * v[1] * 128 * 0.02957,
+        "brew": lambda v: v[0] * v[1] * 29.57 / v[3] / 453.6 * 16,
+        "rain_barrel": lambda v: v[0] * 144 * v[1] / 231,
+        "drive": lambda v: v[0] / (v[1] / 60),
+        "average": lambda v: sum(v) / len(v),
+        "there_and_back": lambda v: 2 * v[0] / (v[0] / v[1] + v[0] / v[2]),
+        "final_exam": lambda v: search(lambda score: (30 * v[3] + 30 * v[4] + 40 * score) / 100 - v[5]),
+        "together": lambda v: search(lambda t: t / 60 / v[0] + t / 60 / v[1] - 1),
+        "stronger_mix": lambda v: search(lambda x: (v[0] * v[1] + x * v[3]) / (v[0] + x) - v[2]),
+        "marbles": lambda v: v[0] / sum(v),
+        "dry_weekend": lambda v: share(lambda: rng.random() > v[0] / 100 and rng.random() > v[1] / 100),
+        "late_bus": lambda v: share(lambda: any(rng.random() < v[0] / 100 for _ in range(int(v[1])))),
+        "chocolates": lambda v: share(lambda: min(rng.sample(range(int(v[0])), 2)) >= v[1]),
+        "medical_test": positive,
+        "warranty": lambda v: v[1] * v[2] / 100 + v[3] * v[4] / 100 - v[0],
+    }
+    simulated = {"dry_weekend", "late_bus", "chocolates", "medical_test"}
+    for kind, steps in module.KINDS.items():
+        for problem in (p for step in steps for p in step):
+            name = problem.__name__
+            for seed in range(3 if name in simulated else 50):
+                text, (value, low, high) = problem(random.Random(seed))
+                assert 0 < high - low and low <= round(value, 4) <= high, text
+                assert ("[[" in text) == (kind != "estimates"), text
+                if kind != "estimates":
+                    got = solve[name]([float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)])
+                    assert abs(got - value) < 0.02 if name in simulated else low <= got <= high, (text, got, value)
+                if name == "final_exam":
+                    assert 0 < value <= 100, text
+
+
+def test_math_has_every_kind_at_every_level_and_accepts_rounded_answers(tmp_path):
+    for level in (1, 2, 3):
+        for seed in range(1, 41):
+            task = make_task("math", "base", level, seed)
+            assert len(re.findall(r"^\d+\. ", task.files["problems.md"], re.MULTILINE)) == 5 * level
+            values = json.loads(task.solution()["answer.json"])["result"]["answers"]
+            assert task.files["problems.md"].count("bout how many") == level
+            texts = re.findall(r"^\d+\. (.*)$", task.files["problems.md"], re.MULTILINE)
+            places = [4 if "the probability" in t else 2 if "dollars" in t else 1 for t in texts]
+            folder = tmp_path / f"{level}-{seed}"
+            folder.mkdir()
+            leave(task, folder, {"answer.json": json.dumps({"status": "done", "result": {"answers": [round(v, p) for v, p in zip(values, places)]}})})
+            assert failed(task, folder) == []
 
 
 def test_pay_matches_a_count_of_minutes_and_shifts_do_not_overlap():
