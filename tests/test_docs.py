@@ -73,7 +73,7 @@ def test_the_results_of_the_claude_models_match_the_saved_files(folder, count):
     assert len(files) == len(column["Name"]) == count
     for i, name in enumerate(column["Name"]):
         saved = json.loads((CLAUDE / folder / f"{name}.json").read_text(encoding="utf-8"))
-        assert saved["suite_version"] == VERSION and not saved["stopped"]
+        assert saved["suite_version"] == "v3" and not saved["stopped"]
         passed = sum(all(c["status"] == "pass" for c in run["checks"].values()) for case in saved["cases"] for run in case["runs"])
         model, level_3 = re.sub("-(low|level-3)$", "", name), name.endswith("-level-3")
         harness, effort_used = saved["cases"][0]["runs"][0]["run"]["versions"]["harness"].split(", effort ")

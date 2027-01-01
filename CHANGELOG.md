@@ -2,7 +2,22 @@
 
 The package and the tasks have separate versions. You can only compare results that have the same version of the tasks.
 
-## Unreleased (tasks v3)
+## Unreleased (tasks v4)
+
+You cannot compare results of v4 with results of v3, and `report` refuses them together. In v3, Claude Opus 5.6 passed every task and Claude Sonnet 5.6 almost every one, so v4 has more difficult work. No real model did v4 yet.
+
+Changed in the tasks and the grading:
+
+- `research` is a new task with the same name. The agent finds out which companies belong to a group on one day, and how many employees each one has. The facts are on 25 to 80 pages with sales, new names, corrections and rumours. Before, two or three pages were sufficient.
+- `outdated` is a new family, so a run now has 50 tasks and a quick run has 10. The agent sets up a program whose guide describes an older version, and lists what is wrong in the guide.
+- `compare` accepts the first word of a product name, such as "North" for "North Tank". The task did not say that the full name was necessary, and this caused 26 of the 49 failures of Claude Haiku 5.5 in v3.
+- `proofread` has 208 sentences. Before, it had 28, so the same few sentences had a large effect on the score.
+
+Added:
+
+- `run --effort` records how much the model thinks. The report shows it and says if only the effort is different. `--resume` refuses another value. Reports of results without it stay the same, but the text for two different parts is now "The harness and the model are different".
+
+## Tasks v3
 
 You cannot compare results of v3 with results of v2, and `report` refuses them together. `--resume` refuses a run of v2, so start a new one.
 

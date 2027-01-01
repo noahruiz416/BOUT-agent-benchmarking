@@ -14,10 +14,11 @@ from .calculate import calculate
 from .code import code
 from .compare import compare
 from .edit import edit
+from .outdated import outdated
 from .plan import plan
 from .proofread import proofread
 from .research import research
 from .synthesize import synthesize
 
 FAMILIES = {"edit": edit, "synthesize": synthesize, "compare": compare, "research": research, "plan": plan,
-            "calculate": calculate, "code": code, "act": act, "proofread": proofread}
+            "calculate": calculate, "code": code, "act": act, "proofread": proofread, "outdated": outdated}

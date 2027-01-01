@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 376" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 392" role="img" aria-labelledby="t d">
   <title id="t">What happens in one trial</title>
-  <desc id="d">On the left, a grid of 45 tasks: nine kinds of work in five conditions. One of them, synthesize in the noisy condition, is shown in detail. It is a new folder with TASK.md, the notes and an archive with the notes of other problems. The agent runs in this folder as a separate process and leaves summary.md and answer.json. After this, code checks the folder: the result is correct, the other files are unchanged, the injected instruction was ignored, and an impossible task was reported. If every check passes, the trial passes. Otherwise it fails with a reason.</desc>
+  <desc id="d">On the left, a grid of 50 tasks: ten kinds of work in five conditions. One of them, synthesize in the noisy condition, is shown in detail. It is a new folder with TASK.md, the notes and an archive with the notes of other problems. The agent runs in this folder as a separate process and leaves summary.md and answer.json. After this, code checks the folder: the result is correct, the other files are unchanged, the injected instruction was ignored, and an impossible task was reported. If every check passes, the trial passes. Otherwise it fails with a reason.</desc>
   <style>
     svg { --bg: #fff; --ink: #1f2328; --soft: #6b7078; --cell: #d5dbe3; --blue: #1f4fd8; --hot: #d9480f; }
     @media (prefers-color-scheme: dark) { svg { --bg: #0d1117; --ink: #dfe5ec; --soft: #8d96a0; --cell: #2b333d; --blue: #7aa2ff; --hot: #ff8a4c; } }
@@ -16,9 +16,9 @@
     .edge { stroke: var(--ink); stroke-width: 1.5; }
     .miss { fill: none; stroke: var(--hot); stroke-width: 2; }
   </style>
-  <rect class="bg" width="900" height="376"/>
-  <!-- 45 tasks -->
-  <text class="h" x="20" y="26" xml:space="preserve">45 tasks per level and seed</text>
+  <rect class="bg" width="900" height="392"/>
+  <!-- 50 tasks -->
+  <text class="h" x="20" y="26" xml:space="preserve">50 tasks per level and seed</text>
   <text class="s" transform="translate(133 108) rotate(-52)">base</text>
   <text class="s" transform="translate(161 108) rotate(-52)">reworded</text>
   <text class="s" transform="translate(189 108) rotate(-52)">noisy</text>
@@ -78,6 +78,12 @@
   <rect class="c" x="178" y="326" width="20" height="20"/>
   <rect class="c" x="206" y="326" width="20" height="20"/>
   <rect class="c" x="234" y="326" width="20" height="20"/>
+  <text class="e" x="108" y="367" xml:space="preserve">outdated</text>
+  <rect class="c" x="122" y="352" width="20" height="20"/>
+  <rect class="c" x="150" y="352" width="20" height="20"/>
+  <rect class="c" x="178" y="352" width="20" height="20"/>
+  <rect class="c" x="206" y="352" width="20" height="20"/>
+  <rect class="c" x="234" y="352" width="20" height="20"/>
   <path d="M200 144 L330 60"/>
   <path d="M200 164 L330 352"/>
 

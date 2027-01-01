@@ -37,19 +37,19 @@ A trial passes or fails, and there are no points for a part of the work. The suc
 
 The confidence interval is a bootstrap that resamples full problems, because trials of the same problem are not independent. A problem is one family, level and seed with all of its conditions. More seeds make the interval narrower. More runs usually do not.
 
-If nearly all problems have the same success rate, a bootstrap has almost no width. So the interval is never narrower than an exact limit that depends on the number of problems. For example, 0 of 9 gives 0%-34%. With few problems, all the intervals are only approximate.
+If nearly all problems have the same success rate, a bootstrap has almost no width. So the interval is never narrower than an exact limit that depends on the number of problems. For example, 0 of 10 gives 0%-31%. With few problems, all the intervals are only approximate.
 
 `pass^k` becomes lower when the number of runs increases, so compare only reports with the same number of runs. If one trial did not report its cost, the cost is unknown. If a column is unknown for every agent, the report does not show it.
 
 ## How Many Seeds
 
-A full run with one seed and one level has nine problems, because each family has one. This table shows the interval of an agent that passes every trial:
+A full run with one seed and one level has ten problems, because each family has one. This table shows the interval of an agent that passes every trial:
 
 | Seeds | Problems | Trials with `--runs 1` | 95% CI for a result of 100% |
 | --- | --- | --- | --- |
-| 1 | 9 | 45 | 66%-100% |
-| 3 | 27 | 135 | 87%-100% |
-| 8 | 72 | 360 | 95%-100% |
+| 1 | 10 | 50 | 69%-100% |
+| 3 | 30 | 150 | 88%-100% |
+| 8 | 80 | 400 | 95%-100% |
 
 If the success rate is different between problems, the interval is usually wider.
 
@@ -60,7 +60,7 @@ These are only general recommendations, because the necessary number depends on 
 - To find a large difference, use 3 seeds or more.
 - To compare agents that are close, use 8 seeds or more. Even then, a small difference can stay uncertain.
 
-In `proofread` and `code`, [different seeds share a part of the content](tasks.md#seeds). Thus the true interval is wider than the table shows.
+In `code`, and less in `proofread`, [different seeds share a part of the content](tasks.md#seeds). Thus the true interval is wider than the table shows.
 
 ## Ranking
 
@@ -77,7 +77,7 @@ The intervals in the main table can overlap although the difference is significa
 
 "Not distinguishable from the best" means that the data does not show a clear difference. It does not mean that the two agents are equally good. There is no correction for a comparison of many agents.
 
-To compare models, keep the harness the same and change only the model. To compare harnesses, keep the model the same. You can also compare full agents, but the result then depends on the model, the prompts and the tools together. If you used `--harness` and `--model`, the report shows [which of them is different](connecting.md#comparing-harnesses).
+To compare models, keep the harness the same and change only the model. To compare harnesses, keep the model the same. You can also compare full agents, but the result then depends on the model, the prompts and the tools together. If you used `--harness`, `--model` and `--effort`, the report shows [which of them is different](connecting.md#comparing-harnesses).
 
 ## A Fair Comparison
 

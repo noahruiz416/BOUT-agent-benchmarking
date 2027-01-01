@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..core import Check, Draft, answer
-from .common import near, same
+from .common import named, near, same
 
 
 def compare(rng, level, note="", impossible=False) -> Draft:
@@ -56,6 +56,6 @@ def compare(rng, level, note="", impossible=False) -> Draft:
         files=files,
         solution={"answer.json": answer({"product": name, "size": size, "diameter_in": round(across, 1)})},
         grade=lambda _, result: [
-            Check("right_product", same(result["product"], name), f"got {result['product']!r}"),
+            Check("right_product", named(result["product"], name, [item["name"] for item in items]), f"got {result['product']!r}"),
             Check("right_size", same(result["size"], size), f"got {result['size']!r}"),
             Check("right_measurement", near(result["diameter_in"], across, 0.11), f"got {result['diameter_in']!r}")])

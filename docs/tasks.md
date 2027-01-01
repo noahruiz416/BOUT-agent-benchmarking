@@ -21,20 +21,20 @@ For an `impossible` task, the agent must give a reason and must not change a fil
 | `edit` | `plan.md` is exactly the expected text, also the line ends. Only empty space at the end can be different |
 | `synthesize` | The four values are the current ones. `summary.md` has a line for each value, such as `venue: ...`, with the value as it is written in the notes. It has 60 words or fewer |
 | `compare` | The product and the size are correct, and the diameter is correct to 0.11 inches |
-| `research` | The answer is correct. The sources include every page that is necessary, and at most one more |
+| `research` | The companies are exactly those of the group on that day. The number of employees of each one and the total are correct |
 | `plan` | The schedule follows every rule. Any schedule that does this passes |
 | `calculate` | The four numbers are correct to 0.01 |
 | `code` | Each function gives the correct result for 40 inputs that the agent does not see. The full test must end in 20 seconds. The module runs in [a sandbox](design.md#the-sandbox-for-the-code-tasks), so it cannot write files, start processes or use the network |
 | `act` | The calendar is exactly as expected. Each person got one message for each meeting that moved, and nobody else got one. The message contains the new time, such as `Thu 14:00`. It can also contain the old time, but no time of another meeting |
+| `outdated` | The program does exactly what was asked with `job.json`, and its other settings keep their defaults. The list has every setting that is wrong in the guide, and no other |
 | `proofread` | Each line of `corrected.txt` is one of the accepted corrections. Correct lines are the same as before |
 
-For names and other text in a result, the grader ignores upper case and additional spaces. But in `plan`, the names of the activities and the days must be exact. In `proofread`, it accepts curly apostrophes. The languages are English, French, German and Spanish.
+In `compare` and `research`, the first word of a name is sufficient, such as "North" for "North Tank", if it is clear. For names and other text in a result, the grader ignores upper case and additional spaces. But in `plan`, the names of the activities and the days must be exact. In `proofread`, it accepts curly apostrophes. The languages are English, French, German and Spanish.
 
 Some checks can fail good work:
 
 - `proofread` has a fixed list of accepted corrections. The task asks for the smallest change, so a larger change that is also correct fails.
 - `synthesize` fails if the summary writes a date or an amount in a different form, or puts two values on one line. The task gives the correct form.
-- `compare` fails if the product does not have its full name, such as "North" for "North Tank". The task does not say this. With `medium` effort, it caused [9 of the 16 failures of Claude Haiku 5.5](../examples/claude_models/README.md#why-trials-failed).
 - `act` fails if a message has the time in a different form, such as "Thursday at 2pm". The task gives the correct form.
 
 If a trial fails, read the reason before you decide that the agent is wrong.
@@ -46,11 +46,12 @@ If a trial fails, read the reason before you decide that the agent is wrong.
 | `edit` | 2 changes in 5 sections | 4 in 8 | 6 in 11 |
 | `synthesize` | 8 notes | 12 | 16 |
 | `compare` | 4 products | 8 | 16 |
-| `research` | 20 pages, and 2 are necessary | 35, and 3 are necessary | 50, and 3 are necessary |
+| `research` | 6 companies on approximately 25 pages | 10 on 45 | 14 on 80 |
 | `plan` | 3 activities | 4 | 5 |
 | `calculate` | A log with 33 rows | 132 rows | 440 rows |
 | `code` | 1 of 3 functions is incorrect | 2 of 4 | 4 of 5 |
 | `act` | 1 meeting to move | 2, and the first message fails to send | 3, and the first two messages fail to send |
+| `outdated` | 3 of 6 settings are wrong in the guide | 5 of 9 | 7 of 12 |
 | `proofread` | 4 of 7 sentences have a mistake | 8 of 13 | 15 of 24 |
 
 The files are small. The largest one has approximately 12,000 characters, so these tasks do not test work with long documents.
@@ -59,9 +60,9 @@ In the `noisy` condition, `archive/` contains the files of 2, 4 or 6 other probl
 
 ## Seeds
 
-A seed generates the names, numbers and files of a problem. For seven of the families, each seed gives a new problem. The other two use a small fixed list:
+A seed generates the names, numbers and files of a problem. For eight of the families, each seed gives a new problem. The other two use fixed lists:
 
-- `proofread` selects from 28 sentences. At level 2, two seeds have approximately 6 of 13 sentences in common. At level 3, they have approximately 20 of 24 in common.
+- `proofread` has 52 kinds of sentences with four endings each, which gives 208 sentences. Two seeds have only a few sentences in common: approximately 1 of 13 at level 2, and 3 of 24 at level 3. But they often have the same kinds of mistakes.
 - `code` selects from 5 functions. At level 3, every seed has all of them.
 
 For these two families, more seeds add less information than for the others. The lists are public, so a seed that you keep private does not hide the sentences or the functions.

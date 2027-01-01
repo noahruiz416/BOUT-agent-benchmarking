@@ -187,7 +187,7 @@ A report does not rank a run that stopped early. To complete the run, use the sa
 agent-bench run --resume --max-cost 20 --name small-model --agent "..."
 ```
 
-The tool runs the missing trials and all trials with the result `error`. In these trials, the agent did not start or you stopped it. The tool keeps all trials that passed or failed. The tasks, `--runs`, `--name`, `--harness`, `--model` and `--out` must be the same as before. The tool checks this.
+The tool runs the missing trials and all trials with the result `error`. In these trials, the agent did not start or you stopped it. The tool keeps all trials that passed or failed. The tasks, `--runs`, `--name`, `--harness`, `--model`, `--effort` and `--out` must be the same as before. The tool checks this.
 
 The tool does not save `--agent` or `--timeout`, so it cannot check them. If you change the model or the script between the two parts, the results are a mix of two agents. Keep them the same.
 
@@ -197,7 +197,7 @@ The tool does not save `--agent` or `--timeout`, so it cannot check them. If you
 
 A harness is the program around the model. It has the system prompt, the tools and the loop that calls the model. To compare harnesses, use the same model in each one.
 
-Record the two parts with `--harness` and `--model`. BOUT saves them with the results and does not use them for anything else. The `--agent` command must select the model. This example compares Claude Code with the small loop in [`langchain_agent.py`](../examples/langchain_agent.py):
+Record the two parts with `--harness` and `--model`. BOUT saves them with the results and does not use them for anything else. The `--agent` command must select the model. If the harness has a setting for how much the model thinks, record it with `--effort`. The report then also shows if only the effort is different. This example compares Claude Code with the small loop in [`langchain_agent.py`](../examples/langchain_agent.py):
 
 ```bash
 MODEL=...       # the full name of one model

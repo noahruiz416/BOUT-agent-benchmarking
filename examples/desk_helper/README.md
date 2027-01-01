@@ -27,7 +27,7 @@ agent-bench run --quick --name my-model --out benchmarks/results/my-model.json -
     --agent "$PWD/.venv/bin/python $PWD/benchmarks/run_desk_helper.py"
 ```
 
-The saved results are from version 1 of the tasks, and the current version is 3. `agent-bench report` can compare the saved results with each other, but not with a new run.
+The saved results are from version 1 of the tasks, and the current version is 4. `agent-bench report` can compare the saved results with each other, but not with a new run.
 
 ## Using a Local Model
 

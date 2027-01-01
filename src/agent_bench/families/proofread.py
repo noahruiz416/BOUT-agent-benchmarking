@@ -8,30 +8,63 @@ from typing import Any
 
 from ..core import Check, Draft, read
 
-MISTAKES = [    # wrong, then every accepted correction
-    ("She don't like the plan.", "She doesn't like the plan.", "She does not like the plan."),
-    ("Their waiting in the office.", "They're waiting in the office.", "They are waiting in the office."),
-    ("He has went home.", "He has gone home.", "He went home."),
-    ("Between you and I, it's late.", "Between you and me, it's late."),
-    ("Each of the rooms have a window.", "Each of the rooms has a window."),
-    ("J'ai allé au bureau.", "Je suis allé au bureau.", "Je suis allée au bureau."),
-    ("Elle est plus grand que lui.", "Elle est plus grande que lui."),
-    ("Il faut que tu viens demain.", "Il faut que tu viennes demain."),
-    ("Je vais à le marché.", "Je vais au marché."),
-    ("Nous avons beaucoup des questions.", "Nous avons beaucoup de questions."),
-    ("Ich habe nach Hause gegangen.", "Ich bin nach Hause gegangen."),
-    ("Das Tisch ist neu.", "Der Tisch ist neu."),
-    ("Er ist größer wie ich.", "Er ist größer als ich."),
-    ("Ich warte für den Bus.", "Ich warte auf den Bus."),
-    ("La problema es grande.", "El problema es grande."),
-    ("Me gusta los libros.", "Me gustan los libros."),
-    ("La reunión está a las tres.", "La reunión es a las tres."),
-    ("Gracias para tu ayuda.", "Gracias por tu ayuda."),
+# The mistake, every accepted correction, and the words for the gap. A task uses each row only once
+MISTAKES = [
+    (("She don't like the {}.", "She doesn't like the {}.", "She does not like the {}."), "plan|idea|room|music"),
+    (("Their waiting in the {}.", "They're waiting in the {}.", "They are waiting in the {}."), "office|hall|garden|car"),
+    (("He has went to the {}.", "He has gone to the {}.", "He went to the {}."), "station|bank|market|library"),
+    (("Between you and I, the {} is late.", "Between you and me, the {} is late."), "train|report|bus|delivery"),
+    (("Each of the {} have a window.", "Each of the {} has a window."), "rooms|offices|houses|cabins"),
+    (("I should of called the {}.", "I should have called the {}.", "I should've called the {}."), "doctor|bank|office|school"),
+    (("There is two {} on the table.", "There are two {} on the table."), "books|cups|keys|letters"),
+    (("She sings more better than her {}.", "She sings better than her {}."), "sister|brother|teacher|friend"),
+    (("He did not saw the {}.", "He did not see the {}.", "He didn't see the {}."), "sign|car|message|door"),
+    (("I have lived in {} since five years.", "I have lived in {} for five years."), "Rome|Lisbon|Oslo|Vienna"),
+    (("J'ai allé {}.", "Je suis allé {}.", "Je suis allée {}."), "au bureau|à la gare|au marché|à la plage"),
+    (("Elle est plus grand que {}.", "Elle est plus grande que {}."), "lui|moi|son frère|sa mère"),
+    (("Il faut que tu viens {}.", "Il faut que tu viennes {}."), "demain|ce soir|lundi|avec moi"),
+    (("Je vais à le {}.", "Je vais au {}."), "marché|bureau|cinéma|musée"),
+    (("Nous avons beaucoup des {}.", "Nous avons beaucoup de {}."), "questions|livres|problèmes|clients"),
+    (("Les {} est ouverts.", "Les {} sont ouverts."), "magasins|bureaux|musées|restaurants"),
+    (("Elle a né en {}.", "Elle est née en {}."), "mars|avril|mai|juin"),
+    (("Le livre que je parle est {}.", "Le livre dont je parle est {}."), "nouveau|intéressant|rouge|long"),
+    (("Si j'aurais le temps, je viendrais {}.", "Si j'avais le temps, je viendrais {}."), "demain|ce soir|lundi|avec toi"),
+    (("Ich habe {} gegangen.", "Ich bin {} gegangen."), "nach Hause|zur Arbeit|zum Arzt|in den Park"),
+    (("Das {} ist neu.", "Der {} ist neu."), "Tisch|Stuhl|Schrank|Computer"),
+    (("Er ist größer wie {}.", "Er ist größer als {}."), "ich|du|sein Bruder|sein Vater"),
+    (("Ich warte für {}.", "Ich warte auf {}."), "den Bus|den Zug|die Bahn|meine Schwester"),
+    (("Ich helfe dich {}.", "Ich helfe dir {}."), "morgen|gern|heute|beim Umzug"),
+    (("Wir haben kein {}.", "Wir haben keine {}."), "Zeit|Milch|Pause|Lösung"),
+    (("Sie wohnt in die {}.", "Sie wohnt in der {}."), "Stadt|Schweiz|Türkei|Altstadt"),
+    (("Ich bleibe hier, weil ich bin {}.", "Ich bleibe hier, weil ich {} bin."), "müde|krank|hungrig|allein"),
+    (("Er geht zu die {}.", "Er geht zur {}.", "Er geht zu der {}."), "Schule|Post|Arbeit|Bank"),
+    (("La problema es {}.", "El problema es {}."), "grande|serio|antiguo|conocido"),
+    (("Me gusta los {}.", "Me gustan los {}."), "libros|perros|museos|trenes"),
+    (("La reunión está a las {}.", "La reunión es a las {}."), "tres|cuatro|cinco|nueve"),
+    (("Gracias para {}.", "Gracias por {}."), "tu ayuda|la cena|el libro|todo"),
+    (("Ella es cansada {}.", "Ella está cansada {}."), "hoy|esta noche|ahora|después del viaje"),
+    (("No sabo {}.", "No sé {}."), "la respuesta|nadar|su nombre|cocinar"),
+    (("El casa es {}.", "La casa es {}."), "nueva|bonita|pequeña|blanca"),
+    (("Tengo que ir a el {}.", "Tengo que ir al {}."), "banco|mercado|museo|cine"),
+    (("Mi hermana es más alto que {}.", "Mi hermana es más alta que {}."), "yo|tú|mi madre|Luis"),
 ]
-CORRECT = ["If I were you, I would wait.", "Neither of them is ready.", "The news is good.",
-           "Les gens sont prêts.", "Elle a un rendez-vous demain.",
-           "Das Mädchen liest ein Buch.", "Ich bin seit Montag hier.",
-           "El agua está fría.", "La mano derecha está limpia.", "Este tema es importante."]
+CORRECT = [
+    (("If I were {}, I would wait.",), "you|him|her|them"), (("Neither of the {} is ready.",), "rooms|reports|cars|houses"),
+    (("The news is {}.",), "good|bad|new|short"), (("Les {} sont prêts.",), "gens|enfants|repas|dossiers"),
+    (("Elle a un rendez-vous {}.",), "demain|lundi|ce soir|à midi"), (("C'est une bonne {}.",), "idée|nouvelle|question|année"),
+    (("Je me suis levé {}.",), "tôt|tard|à six heures|avant lui"),
+    (("Das Mädchen {}.",), "liest ein Buch|spielt im Garten|trinkt Milch|schläft schon"),
+    (("Ich bin seit {} hier.",), "Montag|gestern|einer Stunde|drei Tagen"), (("Der Junge gibt dem {} Wasser.",), "Hund|Pferd|Kind|Mann"),
+    (("Die Brille ist {}.",), "neu|kaputt|teuer|alt"), (("El agua está {}.",), "fría|limpia|caliente|sucia"),
+    (("La mano derecha está {}.",), "fría|limpia|caliente|sucia"), (("Este {} es importante.",), "tema|problema|mapa|sistema"),
+    (("El día es {}.",), "largo|corto|bonito|claro"),
+]
+
+
+def some(rng, rows: list, count: int) -> list[list[str]]:
+    """Each one is a sentence and its corrections, with the same words in the gap."""
+    return [[text.replace("{}", word) for text in texts]
+            for texts, words in rng.sample(rows, count) for word in [rng.choice(words.split("|"))]]
 
 
 def plain(text: str) -> str:
@@ -40,8 +73,8 @@ def plain(text: str) -> str:
 
 
 def proofread(rng, level, note="", impossible=False) -> Draft:
-    lines = [(m[0], m[1:]) for m in rng.sample(MISTAKES, [4, 8, 15][level - 1])]
-    lines += [(c, (c,)) for c in rng.sample(CORRECT, [3, 5, 9][level - 1])]
+    lines = [(wrong, tuple(right)) for wrong, *right in some(rng, MISTAKES, [4, 8, 15][level - 1])]
+    lines += [(text, (text,)) for [text] in some(rng, CORRECT, [3, 5, 9][level - 1])]
     rng.shuffle(lines)
     files = {"about.md": "draft.txt has one sentence per line, in English, French, German and Spanish.\n"
                          "The corrections should follow standard written grammar.\n" + (f"\n{note}\n" if note else "")}

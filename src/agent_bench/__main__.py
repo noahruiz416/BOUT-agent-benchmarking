@@ -16,7 +16,7 @@ from typing import Callable
 from agent_evals import Report, compare, evaluate
 
 from . import VERSION, __version__
-from .agent import NOT_STARTED, Trials, suite, workspace
+from .agent import NOT_STARTED, PARTS, Trials, suite, workspace
 from .core import CONDITIONS, Task, make_task, task_from_id
 from .families import FAMILIES
 from .families.code import not_blocked
@@ -60,20 +60,27 @@ def comparison(reports: list[Report], minimum: float = 0.5) -> str:
 
 
 def parts_of(reports: list[Report]) -> str:
-    """The harness and the model of each agent, and which of them is different. It is empty if no run recorded them."""
-    found = [(versions.get("harness"), versions.get("model")) for versions in map(versions_of, reports)]
+    """The harness, the model and the effort of each agent, and which of them is different. It is empty if no run recorded them."""
+    found = [[versions.get(part) for part in PARTS] for versions in map(versions_of, reports)]
     if not any(map(any, found)):
         return ""
-    lines = ["Harness and model, as given to `run`:", ""]
-    lines += [f"- {name}: harness {harness or 'unknown'}, model {model or 'unknown'}"
-              for name, (harness, model) in zip(names_of(reports), found)]
-    if len(reports) > 1 and all(map(all, found)):       # with an unknown part, nobody can say what a difference comes from
-        harnesses, models = (len(set(values)) > 1 for values in zip(*found))
-        if harnesses and models:
-            lines += ["", "Both the harness and the model are different. To see the effect of one, compare agents that share the other."]
-        elif harnesses or models:
-            lines += ["", f"Only the {'harness' if harnesses else 'model'} is different, so this report compares {'harnesses' if harnesses else 'models'}."]
+    shown = [part for part, values in zip(PARTS, zip(*found)) if part != "effort" or any(values)]   # older runs have no effort
+    lines = [f"{join(shown).capitalize()}, as given to `run`:", ""]
+    lines += [f"- {name}: " + ", ".join(f"{part} {value or 'unknown'}" for part, value in zip(shown, values))
+              for name, values in zip(names_of(reports), found)]
+    if len(reports) > 1 and all(all(values[:len(shown)]) for values in found):      # nobody can say what an unknown part does
+        different = [part for part, values in zip(shown, zip(*found)) if len(set(values)) > 1]
+        if len(different) > 1:
+            lines += ["", f"{join([f'the {part}' for part in different]).capitalize()} are different. To see the effect of one, compare "
+                          "agents that share the rest."]
+        elif different:
+            what = {"harness": "harnesses", "model": "models", "effort": "levels of effort"}[different[0]]
+            lines += ["", f"Only the {different[0]} is different, so this report compares {what}."]
     return "\n".join(lines)
+
+
+def join(parts: list[str]) -> str:
+    return " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)
 
 
 def trial_line(case, result, several: bool, limit: int | None = None) -> str:
@@ -111,7 +118,7 @@ def build_parser() -> argparse.ArgumentParser:
     pick.add_argument("--conditions", type=words, help="separated by commas (default: all)")
     pick.add_argument("--levels", type=numbers, help="how hard, from 1 to 3 (default: 2)")
     pick.add_argument("--seeds", type=numbers, default=[1], help="each seed is another set of problems (default: 1)")
-    pick.add_argument("--quick", action="store_true", help="only 9 easy tasks, once each, to check the setup")
+    pick.add_argument("--quick", action="store_true", help="only 10 easy tasks, once each, to check the setup")
     start = commands.add_parser("init", help="write a folder with a script for your agent, and instructions for a coding agent")
     start.add_argument("folder", type=Path, nargs="?", default=Path("benchmarks"), help="default: benchmarks")
     start.set_defaults(do=init_command)
@@ -125,6 +132,7 @@ def build_parser() -> argparse.ArgumentParser:
     go.add_argument("--name", required=True, help="what to call it in the report")
     go.add_argument("--harness", help="the program around the model, with its version, such as 'claude-code 2.1.0'. It is only recorded")
     go.add_argument("--model", help="the model that the agent uses. It is only recorded")
+    go.add_argument("--effort", help="how much the model thinks, such as low or medium. It is only recorded")
     go.add_argument("--runs", type=int, help="trials per task (default: 3, or 1 with --quick)")
     go.add_argument("--timeout", type=float, default=600, help="seconds per trial (default: 600)")
     go.add_argument("--max-cost", type=float, help="stop after spending this much, in dollars")
@@ -237,7 +245,7 @@ def run_command(args: argparse.Namespace) -> int:
     name = re.sub(r"[^\w.-]+", "-", args.name)
     out = place_for_results(args.out, name, args.resume)
     log_file = out.with_name(out.name.removesuffix(".json") + LOGS)
-    parts = {part: value for part in ("harness", "model") if (value := getattr(args, part))}
+    parts = {part: value for part in PARTS if (value := getattr(args, part))}
     trials = Trials(args.agent, args.timeout, keep=args.keep / name if args.keep else None)
 
     plan, left = f"{count(len(tasks), 'task')}, {count(runs, 'trial')} each", len(tasks) * runs
