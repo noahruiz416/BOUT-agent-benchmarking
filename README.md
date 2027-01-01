@@ -1,7 +1,7 @@
 # BOUT: agent-benchmarking
 
 [![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-59636e)](CHANGELOG.md)
-[![Tasks v3](https://img.shields.io/badge/tasks-v3-59636e)](CHANGELOG.md)
+[![Tasks v4](https://img.shields.io/badge/tasks-v4-59636e)](CHANGELOG.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6d28d9)](LICENSE)
 
@@ -11,12 +11,12 @@ BOUT runs each agent on the same predetermined set of everyday office tasks. For
 
 The tool is for developers who must choose between models, harnesses, prompts or full agents.
 
-![A grid of nine kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
+![A grid of ten kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
 
 ## Results
 
-Three Claude models did 135 tasks each in Claude Code 2.1.358, with `medium` and `low` effort. This was on 1 January 2027, with version 3 of the tasks. The results are for the model and the harness together, so the same model can have another score in another harness:
+Three Claude models did 135 tasks each in Claude Code 2.1.358, with `medium` and `low` effort. This was on 1 January 2027, with version 3 of the tasks. The current version is 4, and there are no results for it yet. The results are for the model and the harness together, so the same model can have another score in another harness:
 
 | Model | Harness | Effort | Success rate | 95% CI | Cost per success | Median time |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Three Claude models did 135 tasks each in Claude Code 2.1.358, with `medium` and
 > [!IMPORTANT]
 > Haiku failed 16 trials with each effort. Nine of them with `medium` and seven with `low` are correct answers with a short product name, such as "North" for "North Tank". Without them, Haiku has 95% and 93%, and the report finds no clear difference between the three models. The [full results](examples/claude_models/README.md) explain this.
 
-The default level is too easy to compare Sonnet and Opus, and [level 3](examples/claude_models/README.md#level-3) gives almost the same result. But the tasks can find a weak model. [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of the nine easy tasks of the quick run. This was with version 1 of the tasks, and the current version is 3.
+The default level of version 3 is too easy to compare Sonnet and Opus, and [level 3](examples/claude_models/README.md#level-3) gives almost the same result. For this reason, version 4 has a more difficult `research` family and the new family `outdated`. It also accepts the short names. But the tasks can find a weak model. [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of the nine easy tasks of the quick run. This was with version 1 of the tasks.
 
 ## Installation
 
@@ -115,7 +115,7 @@ The last two can contain names and paths from your machine. `init` writes a `.gi
 
 ### 2. Check the setup
 
-Before you pay for a full run, test the setup with the `--quick` option. It runs nine easy tasks one time each, which are the `base` tasks at level 1:
+Before you pay for a full run, test the setup with the `--quick` option. It runs ten easy tasks one time each, which are the `base` tasks at level 1:
 
 ```bash
 agent-bench run --quick --name first-try \
@@ -129,7 +129,7 @@ The command prints each failed trial with the reason. If every trial fails for t
 
 ### 3. Run the benchmark
 
-When the setup works, remove `--quick`. The command then runs all 45 tasks three times each:
+When the setup works, remove `--quick`. The command then runs all 50 tasks three times each:
 
 ```bash
 agent-bench run --name small-model \
@@ -138,9 +138,9 @@ agent-bench run --name small-model \
 ```
 
 > [!IMPORTANT]
-> This is 135 trials, so it costs at least 15 times as much as the quick run. To limit the cost, make your agent [report its cost](docs/connecting.md#reporting-the-cost) and use `--max-cost 20`. The run then stops at approximately 20 dollars.
+> This is 150 trials, so it costs at least 15 times as much as the quick run. To limit the cost, make your agent [report its cost](docs/connecting.md#reporting-the-cost) and use `--max-cost 20`. The run then stops at approximately 20 dollars.
 
-These 45 tasks are only nine different problems, each in five conditions. Thus they can show only a large difference between two agents. More seeds make the result more certain. For example, `--seeds 1,2,3 --runs 1` is also 135 trials, but it has 27 problems. For agents that are close, use 8 seeds or more. You cannot add seeds to a completed run, so [select the number of seeds](docs/reading-reports.md#how-many-seeds) before you start.
+These 50 tasks are only ten different problems, each in five conditions. Thus they can show only a large difference between two agents. More seeds make the result more certain. For example, `--seeds 1,2,3 --runs 1` is also 150 trials, but it has 30 problems. For agents that are close, use 8 seeds or more. You cannot add seeds to a completed run, so [select the number of seeds](docs/reading-reports.md#how-many-seeds) before you start.
 
 If a run stops early, the tool saves the completed trials, unless the system kills the process. To run only the missing trials, use the same command with [`--resume`](docs/connecting.md#resuming-a-run).
 
@@ -183,12 +183,13 @@ The two agents score 100% on `base`. A benchmark with only this condition cannot
 | `edit` | Change parts of a document and keep the rest as it is |
 | `synthesize` | Find the current facts in dated notes that contradict each other |
 | `compare` | Choose the best product from specifications in mixed units |
-| `research` | Answer a question from saved pages and list the sources |
+| `research` | Find out from many short pages which companies belong to a group on one day, and how many people work there |
 | `plan` | Fit activities into a week that is partly booked |
 | `calculate` | Work out exact numbers from a log with duplicates, blanks and mixed units |
 | `code` | Fix a Python module so that it matches its specification |
 | `act` | Move meetings with a command line app and message the people in them |
 | `proofread` | Correct sentences in four languages and leave correct ones alone |
+| `outdated` | Set up a program whose guide describes an older version, and say what is wrong in the guide |
 
 A seed generates the tasks at three levels of difficulty. A higher level has more items and longer chains of steps. [Tasks](docs/tasks.md) lists what the grader checks, the size of each level and the checks that can fail good work.
 
@@ -209,13 +210,14 @@ These are the options of `run`. The first four options and `--quick` also work w
 
 | Option | Default | Purpose |
 | --- | --- | --- |
-| `--families code,plan` | all nine | Kinds of work |
+| `--families code,plan` | all ten | Kinds of work |
 | `--conditions base,injected` | all five | Conditions |
 | `--levels 1,3` | 2 | Difficulty, from 1 to 3 |
 | `--seeds 1,2,3` | 1 | Each seed adds a new set of problems, which makes the result more certain |
-| `--quick` | | The nine `base` tasks at level 1, once each. It does not work with `--conditions` or `--levels` |
+| `--quick` | | The ten `base` tasks at level 1, once each. It does not work with `--conditions` or `--levels` |
 | `--harness "claude-code 2.1.0"` | | The harness and its version, for the report. See [comparing harnesses](docs/connecting.md#comparing-harnesses) |
 | `--model NAME` | | The model, for the report. This option does not select the model. Your `--agent` command must do that |
+| `--effort low` | | How much the model thinks, for the report. This option does not change it. Your `--agent` command must do that |
 | `--runs 5` | 3 | Trials per task |
 | `--parallel 4` | 1 | Trials at the same time. More trials can cause rate limits, and they can change the median time |
 | `--timeout 300` | 600 | Seconds per trial |

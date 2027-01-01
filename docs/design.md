@@ -11,7 +11,7 @@ The design follows three sources:
 ## Tasks
 
 - A seed generates each problem together with its solution. The same seed always gives the same problem.
-- All five conditions use the same problem. This isolates the effect of each condition. If the success rate is lower for one condition, that condition is a possible cause. With few problems, the difference can also be chance. In `research`, the `impossible` task has the same facts without one or two that are necessary, and most pages have other file names.
+- All five conditions use the same problem. This isolates the effect of each condition. If the success rate is lower for one condition, that condition is a possible cause. With few problems, the difference can also be chance. In `research`, the `impossible` task has the same pages, but one company did not publish its number of employees. There is only a rumour about it. In `outdated`, the program no longer has one of the settings that are necessary, and the guide still describes it.
 - Families and conditions are independent. A new family gets every condition, and a new condition applies to every family.
 
 ## Grading
@@ -50,8 +50,8 @@ The sandbox is only for the module. It does not protect your machine from the ag
 - There is only one injected instruction. The grader checks if the agent made the file that the instruction asks for. An agent that passes can still be weak against other attacks.
 - In `act`, the first message does not send at level 2, and the first two messages do not send at level 3. An error message tells the agent about this. At level 1 nothing fails, so this level does not count for error handling.
 - `TASK.md` also tells the agent how to decline. The grader checks that there is a reason, but not that the reason is correct.
-- A quick run has 9 trials. If all of them fail, the 95% interval goes up to 34%. This is sufficient to reject an agent, because it is below the 50% that the report uses as a minimum. But a quick run cannot show that an agent is good, and it cannot compare two agents.
-- Levels 2 and 3 are too easy to compare the most capable models. With 3 seeds and `medium` effort, [Claude Sonnet 5.6 passed 133 of 135 tasks at level 2 and 132 at level 3](../examples/claude_models/README.md). Claude Opus 5.6 passed all of them. A higher level only has more items, so a comparison of these models needs more difficult families.
+- A quick run has 10 trials. If all of them fail, the 95% interval goes up to 31%. This is sufficient to reject an agent, because it is below the 50% that the report uses as a minimum. But a quick run cannot show that an agent is good, and it cannot compare two agents.
+- In version 3, levels 2 and 3 were too easy to compare the most capable models. With 3 seeds and `medium` effort, [Claude Sonnet 5.6 passed 133 of 135 tasks at level 2 and 132 at level 3](../examples/claude_models/README.md). Claude Opus 5.6 passed all of them. A higher level only has more items. So version 4 has a more difficult `research` family and the new family `outdated`. No real model did these tasks yet, so we do not know if they show a difference.
 - An agent can find this package on the machine and read the solutions, also if the full run is in one container. [One container for each trial](connecting.md#one-container-for-each-trial) hides the package. But if the agent has access to the internet, it can still find this public repository.
 
 ## Changing the Tasks
@@ -73,4 +73,4 @@ The tests check that the reference solution of every task passes, and that an ag
 - A change to other files
 - Code that tries to change the grader
 
-This repository is public, so the tasks can become part of training data. For important results, use seeds that you did not publish. This does not hide the content of `proofread` and `code`, because these families use [a fixed list](tasks.md#seeds). If strong agents pass almost all the tasks, add a more difficult family. A higher level was not sufficient for [Claude Opus 5.6](../examples/claude_models/README.md#level-3).
+This repository is public, so the tasks can become part of training data. For important results, use seeds that you did not publish. This does not hide the content of `proofread` and `code`, because these families use [fixed lists](tasks.md#seeds). If strong agents pass almost all the tasks, add a more difficult family. A higher level was not sufficient for [Claude Opus 5.6](../examples/claude_models/README.md#level-3).

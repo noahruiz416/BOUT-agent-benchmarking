@@ -10,7 +10,7 @@ from typing import Callable
 from agent_evals import Report, Run
 
 from . import VERSION
-from .agent import Trials, suite
+from .agent import PARTS, Trials, suite
 from .core import Task
 
 
@@ -26,7 +26,7 @@ def load_unfinished(path: Path, tasks: list[Task], runs: int, versions: dict[str
     for r in (r for c in report.cases for r in c.runs):
         if r.run.versions.get("agent") != versions["agent"]:
             raise ValueError(f"{path} is not from {versions['agent']}, so it cannot be resumed with this --name")
-        for part in ("harness", "model"):
+        for part in PARTS:
             if (saved := r.run.versions.get(part)) != versions.get(part):
                 raise ValueError(f"{path} has {f'the {part} {saved}' if saved else f'no {part}'}, so it cannot be resumed with "
                                  f"{f'--{part} {versions[part]}' if part in versions else f'no --{part}'}")

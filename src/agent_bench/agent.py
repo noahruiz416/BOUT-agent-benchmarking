@@ -23,6 +23,7 @@ from agent_evals import AgentSpec, Case, KitError, Reply, Result, Suite, mock_to
 from . import VERSION
 from .core import Task, kill, make_task, read, read_end
 
+PARTS = ("harness", "model", "effort")      # what a run can record about its agent
 NOT_STARTED = "agent_did_not_start"
 
 

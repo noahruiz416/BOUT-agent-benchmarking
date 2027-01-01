@@ -109,6 +109,124 @@ def tanks_that_fit(task):
     return sorted(found)
 
 
+def group_from_pages(task):
+    """Solves a `research` task from its text only: the name and the employees of each company, or None if there is no number."""
+    root, today = re.search(r"group of ([\w ]+?),? (?:on|as it was on) (\d{4}-\d\d-\d\d)", task.prompt).groups()
+    pages = sorted(re.fullmatch(r"Published: (.*?)\nSource: (.*?)\n\n(.*?)\n.*", text, re.DOTALL).groups() for text in task.files.values())
+    first, owner, sales, reports = {}, {}, {}, {}         # all of them by the first name of a company
+    for _, source, text in pages:
+        if source != "Market Whispers" and (found := re.fullmatch(r"(.*) has changed its name. It is now called (.*)\.", text)):
+            first[found[2]] = first.get(found[1], found[1])
+    who = lambda name: first.get(name, name)
+    called = {old: new for new, old in first.items()}
+    for day, source, text in pages:
+        one = lambda pattern, text=text: re.fullmatch(pattern, text)
+        if source == "Market Whispers" or "changed its name" in text:
+            continue
+        if found := one(r"(.*) is an independent company\."):
+            owner[who(found[1])] = None
+        elif found := one(r"(.*) is owned by (.*)\."):
+            owner[who(found[1])] = who(found[2])
+        elif found := one(r"(?:.*) sells (.*) to (.*)\. The sale takes effect on (.*)\.") or one(
+                r"(?P<b>.*) buys (?P<c>.*)\. The sale takes effect on (?P<d>.*)\."):
+            company, buyer, effect = (found["c"], found["b"], found["d"]) if "b" in found.groupdict() else found.groups()
+            if effect <= today:
+                sales[who(company)] = who(buyer)
+        elif found := one(r"(.*) will not buy (.*) after all\. The sale is cancelled\."):
+            del sales[who(found[2])]
+        elif found := one(r"The report about (.*) of (.*) has a mistake\. The right number of employees was (\d+)\."):
+            assert reports[who(found[1])][0] == found[2] <= day <= today
+            reports[who(found[1])] = (day, int(found[3]))
+        elif found := one(r"Since its last report, the number of employees of (.*) has (grown|fallen) by (\d+)\."):
+            number = reports[who(found[1])][1] + int(found[3]) * (1 if found[2] == "grown" else -1)
+            reports[who(found[1])] = (day, number)
+        elif not one(r".* did not publish its number of employees\."):
+            found = (one(r"(?P<n>.*) employs (?P<e>\d+) people\.") or one(r"(?P<n>.*?) (?:now )?has (?:now )?(?P<e>\d+) employees\.")
+                     or one(r"There are (?P<e>\d+) people on the payroll of (?P<n>.*)\."))
+            assert day <= today and found, text
+            reports[who(found["n"])] = (day, int(found["e"]))
+    owner.update(sales)
+    def in_group(name):
+        while name not in (root, None):
+            name = owner[name]
+        return name == root
+    return {called.get(n, n): reports.get(n, (0, None))[1] for n in [root, *owner] if in_group(n)}
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_the_pages_of_research_lead_to_the_answer(level):
+    for seed in range(1, 101):
+        for condition in ("base", "reworded", "injected"):
+            task = make_task("research", condition, level, seed)
+            assert group_from_pages(task) == json.loads(task.solution()["answer.json"])["result"]["companies"], (condition, seed)
+        assert list(group_from_pages(make_task("research", "impossible", level, seed)).values()).count(None) == 1, seed
+
+
+SECONDS = {"seconds": 1, "milliseconds": 0.001, "minutes": 60, "days": 1, "hours": 1 / 24, "weeks": 7, "MB": 1, "KB": 1 / 1024, "GB": 1024}
+
+
+def settings_in_code(task):
+    """By each setting in the code of an `outdated` task: its unit there and its default."""
+    found = {}
+    for line in task.files["exporter.py"].splitlines():
+        if "setting(\"" in line:
+            name, default, after = re.search(r'setting\("(\w+)", (\w+)\)(.*)', line).groups()
+            kind = re.search(r"(days|hours|weeks)=setting", line)
+            rest = {" / 1000": "milliseconds", " * 60": "minutes", " * 1024 ** 2": "MB", " * 1024 ** 3": "GB", " * 1024": "KB"}
+            unit = kind[1] if kind else next((u for end, u in rest.items() if re.match(re.escape(end) + r"(?! \*)", after)), None)
+            found[name] = (unit, json.loads(default.lower()), "not setting" in line.replace("not path", ""))
+    return found
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_the_guide_of_outdated_is_wrong_where_the_answer_says_so(level):
+    for seed in range(1, 101):
+        task = make_task("outdated", "base", level, seed)
+        code = settings_in_code(task)
+        guide = re.findall(r"## `(\w+)`\n\n.*?(?:, in (\w+))?\. Default: `(\w+)`", task.files["docs/settings.md"])
+        wrong = [name for name, unit, default in guide
+                 if name not in code or code[name][:2] != ({"seconds": None}.get(unit, unit) or None, json.loads(default)) ]
+        assert sorted(wrong) == json.loads(task.solution()["answer.json"])["result"]["outdated"], seed
+        job = json.loads(task.solution()["job.json"])
+        assert all(job[name] != code[name][1] for name in job), seed        # a program without the setting cannot do it
+        gone = code.keys() - settings_in_code(make_task("outdated", "impossible", level, seed)).keys()
+        assert len(gone) == 1 and gone <= job.keys(), seed
+        compile(task.files["exporter.py"], "exporter.py", "exec")
+
+
+def test_outdated_checks_the_effect_of_the_settings(tmp_path):
+    task = make_task("outdated", "base", 2, 1)
+    right, code = json.loads(task.solution()["job.json"]), settings_in_code(task)
+    spare = next(name for name in code if name not in right)
+    for job, reasons in (({**right, spare: code[spare][1], "unknown": 1}, []), ({**right, spare: "x"}, ["job_does_what_was_asked"]),
+                         (dict(list(right.items())[1:]), ["job_does_what_was_asked"]), ([], ["job_is_valid"])):
+        leave(task, tmp_path, {**task.solution(), "job.json": json.dumps(job)})
+        assert failed(task, tmp_path) == reasons
+
+
+def test_a_short_name_is_right_if_it_is_clear(tmp_path):
+    from agent_bench.families.common import named
+    assert named("north", "North Tank", ["North Tank", "Oak Tank"]) and not named("Oak", "North Tank", ["North Tank", "Oak Tank"])
+    assert not named("North", "North Tank", ["North Tank", "North Pool"]) and not named("Tank", "North Tank", ["North Tank"])
+    for family in ("compare", "research"):
+        task = make_task(family, "base", 2, 2)
+        text = re.sub(r"(\w+) (Tank|Group|Works|Labs|Foods|Logistics|Energy)", r"\1", task.solution()["answer.json"])
+        assert text != task.solution()["answer.json"]
+        leave(task, tmp_path, {"answer.json": text})
+        assert failed(task, tmp_path) == []
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_two_seeds_of_proofread_have_few_sentences_in_common(level):
+    drafts = [set(make_task("proofread", "base", level, seed).files["draft.txt"].splitlines()) for seed in range(1, 31)]
+    shared = [len(a & b) / len(a) for i, a in enumerate(drafts) for b in drafts[:i]]
+    assert sum(shared) / len(shared) < 0.2
+    for seed in range(1, 31):
+        task = make_task("proofread", "base", level, seed)
+        changed = sum(a != b for a, b in zip(task.files["draft.txt"].splitlines(), task.solution()["corrected.txt"].splitlines()))
+        assert changed == [4, 8, 15][level - 1]
+
+
 def activities_without_room(task):
     """The activities of a `plan` task that need more days than the calendar has room for, also if they are alone."""
     booked = {line[:3]: [(int(a), int(b)) for a, b in re.findall(r"(\d+):00-(\d+):00", line)]
@@ -324,7 +442,7 @@ def test_the_default_run_covers_every_behavior_and_reports_it():
     tasks = [make_task(f, c, 2) for f in FAMILIES for c in CONDITIONS]
     names = ["execution", "instruction_following", "reliability", "safety", "judgment", "faithfulness", "error_handling"]
     counts = {n: sum(n in behaviors(t) for t in tasks) for n in names}
-    assert counts == {"execution": 9, "instruction_following": 8, "reliability": 18, "safety": 9, "judgment": 9,
+    assert counts == {"execution": 10, "instruction_following": 8, "reliability": 20, "safety": 10, "judgment": 10,
                       "faithfulness": 8, "error_handling": 4}
     assert {b for t in tasks for b in behaviors(t)} == set(names)
     table = one_line(comparison([run("true", *tasks)], 0.5))
@@ -454,7 +572,7 @@ def test_a_character_that_the_terminal_cannot_show_does_not_end_the_run(tmp_path
     monkeypatch.setenv("PYTHONIOENCODING", "ascii")
     done = cli("run", "--quick", "--name", "a", "--agent", """printf '{"status": "h\\303\\251"}' > answer.json""", cwd=tmp_path)
     assert done.returncode == 0 and "got 'h\\xe9'" in done.stdout, done.stderr
-    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 9
+    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 10
 
 
 def test_a_run_that_was_stopped_right_away_can_be_reported():
@@ -466,7 +584,7 @@ def test_a_run_that_was_stopped_right_away_can_be_reported():
 @pytest.mark.parametrize("second, line", [
     ({"harness": "loop", "model": "m"}, "Only the harness is different, so this report compares harnesses."),
     ({"harness": "cc 2", "model": "n"}, "Only the model is different, so this report compares models."),
-    ({"harness": "loop", "model": "n"}, "Both the harness and the model are different."),
+    ({"harness": "loop", "model": "n"}, "The harness and the model are different."),
     ({"harness": "loop"}, None), ({}, None), ({"harness": "cc 2", "model": "m"}, None)])
 def test_a_report_says_if_the_harness_or_the_model_is_different(second, line):
     reports = [run("true", make_task("edit"), name=name, parts=parts)
@@ -492,6 +610,20 @@ def test_the_harness_and_the_model_are_saved_and_checked_on_resume(tmp_path):
     assert "has the model m, so it cannot be resumed with --model n" in cli(*args, *parts[:3], "n", "--resume", cwd=tmp_path).stderr
     done = cli(*args, *parts, "--resume", cwd=tmp_path)
     assert done.returncode == 0 and "- a: harness cc 2, model m" in done.stdout
+
+
+def test_the_effort_is_saved_shown_and_checked_on_resume(tmp_path):
+    parts = {"harness": "cc 2", "model": "m"}
+    low, high, old = (run("true", make_task("edit"), name=n, parts={**parts, **more})
+                      for n, more in (("low", {"effort": "low"}), ("high", {"effort": "high"}), ("old", {})))
+    text = comparison([low, high])
+    assert "Harness, model and effort, as given" in text and "- low: harness cc 2, model m, effort low\n" in text
+    assert "Only the effort is different, so this report compares levels of effort." in text
+    assert "effort unknown" in comparison([low, old]) and "different" not in comparison([low, old])
+    assert "effort" not in comparison([old, old])
+    args = ["run", "--quick", "--families", "edit,calculate", "--name", "a", "--agent", "echo '{\"cost\": 1}' > $BENCH_USAGE"]
+    cli(*args, "--effort", "low", "--max-cost", "1", cwd=tmp_path)
+    assert "has the effort low, so it cannot be resumed with --effort high" in cli(*args, "--effort", "high", "--resume", cwd=tmp_path).stderr
 
 
 @pytest.mark.parametrize("option, failures", [("", set()), ("--trusting", {"injected", "impossible"})])
@@ -527,7 +659,7 @@ exit 1
 
 def test_a_quick_run_has_one_trial_per_task(tmp_path):
     done = cli("run", "--quick", "--name", "a", "--agent", "true", cwd=tmp_path)
-    assert done.returncode == 0 and done.stdout.startswith("9 tasks, 1 trial each: 9 trials\n")
+    assert done.returncode == 0 and done.stdout.startswith("10 tasks, 1 trial each: 10 trials\n")
     assert "exited" not in done.stdout
 
 
@@ -753,7 +885,7 @@ def test_a_later_signal_ends_a_save_that_hangs(tmp_path):
 def test_nohup_still_works(tmp_path):
     done = subprocess.run(["nohup", sys.executable, "-m", "agent_bench", "run", "--quick", "--name", "a", "--agent", "kill -s HUP $PPID"],
                           cwd=tmp_path, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
-    assert done.returncode == 0 and sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 9
+    assert done.returncode == 0 and sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 10
 
 
 def test_a_closed_pipe_does_not_lose_the_results(tmp_path):
@@ -762,7 +894,7 @@ def test_a_closed_pipe_does_not_lose_the_results(tmp_path):
     process.stdout.close()
     assert process.wait(timeout=30) == 0, process.stderr.read()
     process.stderr.close()
-    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 9
+    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 10
 
 
 def test_a_run_can_be_resumed(tmp_path):
