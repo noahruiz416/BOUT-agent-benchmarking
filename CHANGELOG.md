@@ -47,7 +47,7 @@ Fixed:
 
 Changed:
 
-- agent-evals moved to a newer version, which has the last three corrections above. We compared six saved results before and after the last move, and the reports are the same.
+- agent-evals moved to a newer version, which has the corrections above for `--resume` with a full disk, for the 95% interval and for results with different tasks. It also has [the corrections of its own review](https://github.com/noahruiz416/SPAR-agent-evals/blob/main/CHANGELOG.md). We compared six saved results before and after the last move, and the reports are the same.
 - The repository is now `BOUT-agent-benchmarking`, and the one of agent-evals is `SPAR-agent-evals`. The packages and the commands keep their names, and the old addresses still work.
 - `run` refuses a name for `--out` that ends with `.logs.json`, because `report` cannot read such a file.
 
@@ -56,6 +56,8 @@ Documentation:
 - The docs did not say that `plan` needs the exact names of the activities and the days. [Tasks](docs/tasks.md#checks-for-each-family) now says this.
 - The docs said that `archive/` in the `noisy` condition has old copies of the files. It has the files of other problems of the same kind.
 - [Resuming a run](docs/connecting.md#resuming-a-run) explains which processes the tool cannot stop.
+- The guide for containers said that the module of a `code` task can read and write your files. The sandbox prevents this. [Common problems](docs/connecting.md#common-problems) now has the warning for a machine without a sandbox.
+- The Desk Helper notebook showed a request from version 2 of the tasks. It now shows version 3.
 - [Tasks](docs/tasks.md) is new. It lists what the grader checks, the size of each level and the content that seeds share.
 - [Reading a Report](docs/reading-reports.md) explains how a trial is graded, how the number of seeds changes the result and what a fair comparison is.
 - The docs did not say that errors from a model provider count as failures of the agent. They now show how to prevent this.

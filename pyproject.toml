@@ -18,7 +18,7 @@ classifiers = [
 ]
 dependencies = [
     # the exact commit, so that a change in the kit cannot change old results
-    "agent-evals @ git+https://github.com/noahruiz416/SPAR-agent-evals@58d3174fd4ca78a890eb5ef8286c29de324b9cee",
+    "agent-evals @ git+https://github.com/noahruiz416/SPAR-agent-evals@9a4b4da1fa8591871ea4244a8a07c34d560d3f8b",
 ]
 
 [project.optional-dependencies]
