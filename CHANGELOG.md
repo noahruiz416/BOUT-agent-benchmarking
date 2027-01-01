@@ -4,7 +4,7 @@ The package and the tasks have separate versions. You can only compare results t
 
 ## Unreleased (tasks v4)
 
-You cannot compare results of v4 with results of v3, and `report` refuses them together. In v3, Claude Opus 5.6 passed every task and Claude Sonnet 5.6 almost every one, so v4 has more difficult work. No real model did v4 yet.
+You cannot compare results of v4 with results of v3, and `report` refuses them together. In v3, Claude Opus 5.6 passed every task and Claude Sonnet 5.6 almost every one, so v4 has more difficult work.
 
 Changed in the tasks and the grading:
 
@@ -16,6 +16,10 @@ Changed in the tasks and the grading:
 Added:
 
 - `run --effort` records how much the model thinks. The report shows it and says if only the effort is different. `--resume` refuses another value. Reports of results without it stay the same, but the text for two different parts is now "The harness and the model are different".
+
+Documentation:
+
+- [Results of Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6](examples/claude_models/README.md) with tasks v4, with `low` and `medium` effort. Opus passed every trial again, so v4 is also too easy to compare Sonnet and Opus. The results of v3 are now in `results/v3/`.
 
 ## Tasks v3
 
