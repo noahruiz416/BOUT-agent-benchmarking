@@ -11,8 +11,6 @@ BOUT runs each agent on the same predetermined set of everyday office tasks. For
 
 The tool is for developers who must choose between models, harnesses, prompts or full agents.
 
-The benchmark has nine kinds of work and five conditions, which gives 45 tasks. Each task runs more than one time, because a model can give different answers to the same input. The report shows the success rate, consistency, cost and time of each agent. The benchmark includes the tasks and their solutions, so you only have to give a command that starts your agent.
-
 ![A grid of nine kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
 
