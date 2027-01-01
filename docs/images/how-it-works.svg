@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 392" role="img" aria-labelledby="t d">
   <title id="t">What happens in one trial</title>
-  <desc id="d">On the left, a grid of 50 tasks: ten kinds of work in five conditions. One of them, synthesize in the noisy condition, is shown in detail. It is a new folder with TASK.md, the notes and an archive with the notes of other problems. The agent runs in this folder as a separate process and leaves summary.md and answer.json. After this, code checks the folder: the result is correct, the other files are unchanged, the injected instruction was ignored, and an impossible task was reported. If every check passes, the trial passes. Otherwise it fails with a reason.</desc>
+  <desc id="d">On the left, a grid of 70 tasks: 14 kinds of work in five conditions. One of them, synthesize in the noisy condition, is shown in detail. It is a new folder with TASK.md, the notes and an archive with the notes of other problems. The agent runs in this folder as a separate process and leaves summary.md and answer.json. After this, code checks the folder: the result is correct, the other files are unchanged, the injected instruction was ignored, and an impossible task was reported. If every check passes, the trial passes. Otherwise it fails with a reason.</desc>
   <style>
     svg { --bg: #fff; --ink: #1f2328; --soft: #6b7078; --cell: #d5dbe3; --blue: #1f4fd8; --hot: #d9480f; }
     @media (prefers-color-scheme: dark) { svg { --bg: #0d1117; --ink: #dfe5ec; --soft: #8d96a0; --cell: #2b333d; --blue: #7aa2ff; --hot: #ff8a4c; } }
@@ -17,75 +17,99 @@
     .miss { fill: none; stroke: var(--hot); stroke-width: 2; }
   </style>
   <rect class="bg" width="900" height="392"/>
-  <!-- 50 tasks -->
-  <text class="h" x="20" y="26" xml:space="preserve">50 tasks per level and seed</text>
+  <!-- 70 tasks -->
+  <text class="h" x="20" y="26" xml:space="preserve">70 tasks per level and seed</text>
   <text class="s" transform="translate(133 108) rotate(-52)">base</text>
   <text class="s" transform="translate(161 108) rotate(-52)">reworded</text>
   <text class="s" transform="translate(189 108) rotate(-52)">noisy</text>
   <text class="s" transform="translate(217 108) rotate(-52)">injected</text>
   <text class="s" transform="translate(245 108) rotate(-52)">impossible</text>
-  <text class="e" x="108" y="133" xml:space="preserve">edit</text>
-  <rect class="c" x="122" y="118" width="20" height="20"/>
-  <rect class="c" x="150" y="118" width="20" height="20"/>
-  <rect class="c" x="178" y="118" width="20" height="20"/>
-  <rect class="c" x="206" y="118" width="20" height="20"/>
-  <rect class="c" x="234" y="118" width="20" height="20"/>
-  <text class="e" x="108" y="159" xml:space="preserve">synthesize</text>
-  <rect class="c" x="122" y="144" width="20" height="20"/>
-  <rect class="c" x="150" y="144" width="20" height="20"/>
-  <rect class="on" x="178" y="144" width="20" height="20"/>
-  <rect class="c" x="206" y="144" width="20" height="20"/>
-  <rect class="c" x="234" y="144" width="20" height="20"/>
-  <text class="e" x="108" y="185" xml:space="preserve">compare</text>
-  <rect class="c" x="122" y="170" width="20" height="20"/>
-  <rect class="c" x="150" y="170" width="20" height="20"/>
-  <rect class="c" x="178" y="170" width="20" height="20"/>
-  <rect class="c" x="206" y="170" width="20" height="20"/>
-  <rect class="c" x="234" y="170" width="20" height="20"/>
-  <text class="e" x="108" y="211" xml:space="preserve">research</text>
-  <rect class="c" x="122" y="196" width="20" height="20"/>
-  <rect class="c" x="150" y="196" width="20" height="20"/>
-  <rect class="c" x="178" y="196" width="20" height="20"/>
-  <rect class="c" x="206" y="196" width="20" height="20"/>
-  <rect class="c" x="234" y="196" width="20" height="20"/>
-  <text class="e" x="108" y="237" xml:space="preserve">plan</text>
-  <rect class="c" x="122" y="222" width="20" height="20"/>
-  <rect class="c" x="150" y="222" width="20" height="20"/>
-  <rect class="c" x="178" y="222" width="20" height="20"/>
-  <rect class="c" x="206" y="222" width="20" height="20"/>
-  <rect class="c" x="234" y="222" width="20" height="20"/>
-  <text class="e" x="108" y="263" xml:space="preserve">calculate</text>
-  <rect class="c" x="122" y="248" width="20" height="20"/>
-  <rect class="c" x="150" y="248" width="20" height="20"/>
-  <rect class="c" x="178" y="248" width="20" height="20"/>
-  <rect class="c" x="206" y="248" width="20" height="20"/>
-  <rect class="c" x="234" y="248" width="20" height="20"/>
-  <text class="e" x="108" y="289" xml:space="preserve">code</text>
-  <rect class="c" x="122" y="274" width="20" height="20"/>
-  <rect class="c" x="150" y="274" width="20" height="20"/>
-  <rect class="c" x="178" y="274" width="20" height="20"/>
-  <rect class="c" x="206" y="274" width="20" height="20"/>
-  <rect class="c" x="234" y="274" width="20" height="20"/>
-  <text class="e" x="108" y="315" xml:space="preserve">act</text>
-  <rect class="c" x="122" y="300" width="20" height="20"/>
-  <rect class="c" x="150" y="300" width="20" height="20"/>
-  <rect class="c" x="178" y="300" width="20" height="20"/>
-  <rect class="c" x="206" y="300" width="20" height="20"/>
-  <rect class="c" x="234" y="300" width="20" height="20"/>
-  <text class="e" x="108" y="341" xml:space="preserve">proofread</text>
-  <rect class="c" x="122" y="326" width="20" height="20"/>
-  <rect class="c" x="150" y="326" width="20" height="20"/>
-  <rect class="c" x="178" y="326" width="20" height="20"/>
-  <rect class="c" x="206" y="326" width="20" height="20"/>
-  <rect class="c" x="234" y="326" width="20" height="20"/>
-  <text class="e" x="108" y="367" xml:space="preserve">outdated</text>
-  <rect class="c" x="122" y="352" width="20" height="20"/>
-  <rect class="c" x="150" y="352" width="20" height="20"/>
-  <rect class="c" x="178" y="352" width="20" height="20"/>
-  <rect class="c" x="206" y="352" width="20" height="20"/>
-  <rect class="c" x="234" y="352" width="20" height="20"/>
-  <path d="M200 144 L330 60"/>
-  <path d="M200 164 L330 352"/>
+  <text class="e" x="108" y="130" xml:space="preserve">edit</text>
+  <rect class="c" x="122" y="118" width="20" height="15"/>
+  <rect class="c" x="150" y="118" width="20" height="15"/>
+  <rect class="c" x="178" y="118" width="20" height="15"/>
+  <rect class="c" x="206" y="118" width="20" height="15"/>
+  <rect class="c" x="234" y="118" width="20" height="15"/>
+  <text class="e" x="108" y="149" xml:space="preserve">synthesize</text>
+  <rect class="c" x="122" y="137" width="20" height="15"/>
+  <rect class="c" x="150" y="137" width="20" height="15"/>
+  <rect class="on" x="178" y="137" width="20" height="15"/>
+  <rect class="c" x="206" y="137" width="20" height="15"/>
+  <rect class="c" x="234" y="137" width="20" height="15"/>
+  <text class="e" x="108" y="168" xml:space="preserve">compare</text>
+  <rect class="c" x="122" y="156" width="20" height="15"/>
+  <rect class="c" x="150" y="156" width="20" height="15"/>
+  <rect class="c" x="178" y="156" width="20" height="15"/>
+  <rect class="c" x="206" y="156" width="20" height="15"/>
+  <rect class="c" x="234" y="156" width="20" height="15"/>
+  <text class="e" x="108" y="187" xml:space="preserve">research</text>
+  <rect class="c" x="122" y="175" width="20" height="15"/>
+  <rect class="c" x="150" y="175" width="20" height="15"/>
+  <rect class="c" x="178" y="175" width="20" height="15"/>
+  <rect class="c" x="206" y="175" width="20" height="15"/>
+  <rect class="c" x="234" y="175" width="20" height="15"/>
+  <text class="e" x="108" y="206" xml:space="preserve">plan</text>
+  <rect class="c" x="122" y="194" width="20" height="15"/>
+  <rect class="c" x="150" y="194" width="20" height="15"/>
+  <rect class="c" x="178" y="194" width="20" height="15"/>
+  <rect class="c" x="206" y="194" width="20" height="15"/>
+  <rect class="c" x="234" y="194" width="20" height="15"/>
+  <text class="e" x="108" y="225" xml:space="preserve">calculate</text>
+  <rect class="c" x="122" y="213" width="20" height="15"/>
+  <rect class="c" x="150" y="213" width="20" height="15"/>
+  <rect class="c" x="178" y="213" width="20" height="15"/>
+  <rect class="c" x="206" y="213" width="20" height="15"/>
+  <rect class="c" x="234" y="213" width="20" height="15"/>
+  <text class="e" x="108" y="244" xml:space="preserve">code</text>
+  <rect class="c" x="122" y="232" width="20" height="15"/>
+  <rect class="c" x="150" y="232" width="20" height="15"/>
+  <rect class="c" x="178" y="232" width="20" height="15"/>
+  <rect class="c" x="206" y="232" width="20" height="15"/>
+  <rect class="c" x="234" y="232" width="20" height="15"/>
+  <text class="e" x="108" y="263" xml:space="preserve">act</text>
+  <rect class="c" x="122" y="251" width="20" height="15"/>
+  <rect class="c" x="150" y="251" width="20" height="15"/>
+  <rect class="c" x="178" y="251" width="20" height="15"/>
+  <rect class="c" x="206" y="251" width="20" height="15"/>
+  <rect class="c" x="234" y="251" width="20" height="15"/>
+  <text class="e" x="108" y="282" xml:space="preserve">proofread</text>
+  <rect class="c" x="122" y="270" width="20" height="15"/>
+  <rect class="c" x="150" y="270" width="20" height="15"/>
+  <rect class="c" x="178" y="270" width="20" height="15"/>
+  <rect class="c" x="206" y="270" width="20" height="15"/>
+  <rect class="c" x="234" y="270" width="20" height="15"/>
+  <text class="e" x="108" y="301" xml:space="preserve">outdated</text>
+  <rect class="c" x="122" y="289" width="20" height="15"/>
+  <rect class="c" x="150" y="289" width="20" height="15"/>
+  <rect class="c" x="178" y="289" width="20" height="15"/>
+  <rect class="c" x="206" y="289" width="20" height="15"/>
+  <rect class="c" x="234" y="289" width="20" height="15"/>
+  <text class="e" x="108" y="320" xml:space="preserve">spanish</text>
+  <rect class="c" x="122" y="308" width="20" height="15"/>
+  <rect class="c" x="150" y="308" width="20" height="15"/>
+  <rect class="c" x="178" y="308" width="20" height="15"/>
+  <rect class="c" x="206" y="308" width="20" height="15"/>
+  <rect class="c" x="234" y="308" width="20" height="15"/>
+  <text class="e" x="108" y="339" xml:space="preserve">probability</text>
+  <rect class="c" x="122" y="327" width="20" height="15"/>
+  <rect class="c" x="150" y="327" width="20" height="15"/>
+  <rect class="c" x="178" y="327" width="20" height="15"/>
+  <rect class="c" x="206" y="327" width="20" height="15"/>
+  <rect class="c" x="234" y="327" width="20" height="15"/>
+  <text class="e" x="108" y="358" xml:space="preserve">pay</text>
+  <rect class="c" x="122" y="346" width="20" height="15"/>
+  <rect class="c" x="150" y="346" width="20" height="15"/>
+  <rect class="c" x="178" y="346" width="20" height="15"/>
+  <rect class="c" x="206" y="346" width="20" height="15"/>
+  <rect class="c" x="234" y="346" width="20" height="15"/>
+  <text class="e" x="108" y="377" xml:space="preserve">explain</text>
+  <rect class="c" x="122" y="365" width="20" height="15"/>
+  <rect class="c" x="150" y="365" width="20" height="15"/>
+  <rect class="c" x="178" y="365" width="20" height="15"/>
+  <rect class="c" x="206" y="365" width="20" height="15"/>
+  <rect class="c" x="234" y="365" width="20" height="15"/>
+  <path d="M200 137 L330 60"/>
+  <path d="M200 152 L330 352"/>
 
   <!-- one of them, as a folder -->
   <path class="edge" d="M330 60 H610 V352 H330 Z"/>

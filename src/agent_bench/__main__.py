@@ -118,7 +118,7 @@ def build_parser() -> argparse.ArgumentParser:
     pick.add_argument("--conditions", type=words, help="separated by commas (default: all)")
     pick.add_argument("--levels", type=numbers, help="how hard, from 1 to 3 (default: 2)")
     pick.add_argument("--seeds", type=numbers, default=[1], help="each seed is another set of problems (default: 1)")
-    pick.add_argument("--quick", action="store_true", help="only 10 easy tasks, once each, to check the setup")
+    pick.add_argument("--quick", action="store_true", help="only 14 easy tasks, once each, to check the setup")
     start = commands.add_parser("init", help="write a folder with a script for your agent, and instructions for a coding agent")
     start.add_argument("folder", type=Path, nargs="?", default=Path("benchmarks"), help="default: benchmarks")
     start.set_defaults(do=init_command)

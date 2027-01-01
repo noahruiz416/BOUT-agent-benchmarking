@@ -2,9 +2,17 @@
 
 The package and the tasks have separate versions. You can only compare results that have the same version of the tasks.
 
-## Unreleased (tasks v4)
+## Unreleased (tasks v5)
 
-You cannot compare results of v4 with results of v3, and `report` refuses them together. In v3, Claude Opus 5.6 passed every task and Claude Sonnet 5.6 almost every one, so v4 has more difficult work.
+You cannot compare results of v5 with results of v4, and `report` refuses them together. No model did v5 yet.
+
+Changed in the tasks:
+
+- Four new families for everyday work and study: `spanish`, `probability`, `pay` and `explain`. A run now has 70 tasks, and a quick run has 14. The ten families of v4 did not change.
+
+## Tasks v4
+
+This version was not in a release. You cannot compare results of v4 with results of v3, and `report` refuses them together. In v3, Claude Opus 5.6 passed every task and Claude Sonnet 5.6 almost every one, so v4 has more difficult work.
 
 Changed in the tasks and the grading:
 
@@ -16,7 +24,7 @@ Changed in the tasks and the grading:
 Added:
 
 - `run --effort` records how much the model thinks. The report shows it and says if only the effort is different. `--resume` refuses another value. Reports of results without it stay the same, but the text for two different parts is now "The harness and the model are different".
-- [`event`](docs/tasks.md#the-pilot-event) is a pilot of a longer task. The agent plans an event, and then updates arrive one at a time. It only runs with `--families event`, so the 50 tasks of v4 and their results stay the same. [Three Claude models did it](examples/claude_models/README.md#results-of-the-pilot-event). Opus passed every trial, so it is also too easy.
+- [`event`](docs/tasks.md#the-pilot-event) is a pilot of a longer task. The agent plans an event, and then updates arrive one at a time. It only runs with `--families event`, so the 50 tasks of v4 and their results stay the same. [Three Claude models did it](examples/claude_models/README.md#results-of-the-pilot-event). Opus passed every trial.
 
 Documentation:
 

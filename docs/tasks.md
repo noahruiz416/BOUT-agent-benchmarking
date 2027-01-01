@@ -28,16 +28,26 @@ For an `impossible` task, the agent must give a reason and must not change a fil
 | `act` | The calendar is exactly as expected. Each person got one message for each meeting that moved, and nobody else got one. The message contains the new time, such as `Thu 14:00`. It can also contain the old time, but no time of another meeting |
 | `outdated` | The program does exactly what was asked with `job.json`, and its other settings keep their defaults. The list has every setting that is wrong in the guide, and no other |
 | `proofread` | Each line of `corrected.txt` is one of the accepted corrections. Correct lines are the same as before |
+| `spanish` | Each missing word, translation and correction is one of the accepted answers. Accents count, but upper case and punctuation do not |
+| `probability` | Each answer is correct to 0.0002 |
+| `pay` | The hours, the overtime, the pay and the number of days are correct to 0.01. The pay date is correct |
+| `explain` | The list has the number of every false statement, and no other |
 
 In `compare` and `research`, the first word of a name is sufficient, such as "North" for "North Tank", if it is clear. For names and other text in a result, the grader ignores upper case and additional spaces. But in `plan`, the names of the activities and the days must be exact. In `proofread`, it accepts curly apostrophes. The languages are English, French, German and Spanish.
 
 Some checks can fail good work:
 
 - `proofread` has a fixed list of accepted corrections. The task asks for the smallest change, so a larger change that is also correct fails.
+- `spanish` also has fixed lists. The exercise gives the words to use, so that there are only a few correct translations. Another correct sentence can still fail.
 - `synthesize` fails if the summary writes a date or an amount in a different form, or puts two values on one line. The task gives the correct form.
 - `act` fails if a message has the time in a different form, such as "Thursday at 2pm". The task gives the correct form.
 
 If a trial fails, read the reason before you decide that the agent is wrong.
+
+Two families test only a part of the work that their name suggests:
+
+- `spanish` does not test a conversation.
+- `explain` tests if the agent knows what is correct. It does not test if the agent can teach. To compare explanations, read them yourself.
 
 ## Levels
 
@@ -53,6 +63,10 @@ If a trial fails, read the reason before you decide that the agent is wrong.
 | `act` | 1 meeting to move | 2, and the first message fails to send | 3, and the first two messages fail to send |
 | `outdated` | 3 of 6 settings are wrong in the guide | 5 of 9 | 7 of 12 |
 | `proofread` | 4 of 7 sentences have a mistake | 8 of 13 | 15 of 24 |
+| `spanish` | 4 gaps, 2 translations and 4 sentences of a learner | 8, 4 and 7 | 12, 6 and 10 |
+| `probability` | 3 problems | 6 | 10 |
+| `pay` | A pay period of 1 week | 2 weeks | 4 weeks |
+| `explain` | 3 of 10 statements are false | 5 of 15 | 8 of 20 |
 
 The files are small. The largest one has approximately 12,000 characters, so these tasks do not test work with long documents.
 
@@ -60,22 +74,25 @@ In the `noisy` condition, `archive/` contains the files of 2, 4 or 6 other probl
 
 ## Seeds
 
-A seed generates the names, numbers and files of a problem. For eight of the families, each seed gives a new problem. The other two use fixed lists:
+A seed generates the names, numbers and files of a problem. For nine of the families, each seed gives a new problem. The other five use fixed lists:
 
 - `proofread` has 52 kinds of sentences with four endings each, which gives 208 sentences. Two seeds have only a few sentences in common: approximately 1 of 13 at level 2, and 3 of 24 at level 3. But they often have the same kinds of mistakes.
 - `code` selects from 5 functions. At level 3, every seed has all of them.
+- `spanish` has 32 gaps, 16 translations and 24 sentences of a learner.
+- `explain` has 8 topics with 5 statements each. Each statement has a true and a false form.
+- `probability` has 13 kinds of problems. The numbers are new for each seed, but the texts are not.
 
-For these two families, more seeds add less information than for the others. The lists are public, so a seed that you keep private does not hide the sentences or the functions.
+For these five families, more seeds add less information than for the others. The lists are public, so a seed that you keep private does not hide the sentences, the statements or the functions.
 
 ## The Pilot `event`
 
-`event` is a test of a longer task. It is not one of the ten families, and it only runs if you name it. Claude Opus 5.6 passed [all 20 trials](../examples/claude_models/README.md#results-of-the-pilot-event), so it is too easy to compare the most capable models:
+`event` is a test of a longer task. It is not one of the 14 families, and it only runs if you name it. Claude Opus 5.6 passed [all 20 trials](../examples/claude_models/README.md#results-of-the-pilot-event):
 
 ```bash
 agent-bench run --families event --levels 2 --name my-agent --agent "..."
 ```
 
-It can change without a new version of the tasks. Do not compare its results with the results of the ten families, or with its own results from another commit.
+It can change without a new version of the tasks. Do not compare its results with the results of the 14 families, or with its own results from another commit.
 
 The agent plans a team event of two days with a small app. It books a room for each session, orders lunches and sends messages. Then it closes the step and gets an update. It must repair the plan, and then it can get the next update:
 

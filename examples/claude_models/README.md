@@ -2,7 +2,7 @@
 
 This page compares three models from Anthropic in the same harness, Claude Code, with two levels of effort. It is for people who select a model, and for people who want to see what the full tasks can measure.
 
-These results are from version 4 of the tasks, and the current version is 4. The [results of version 3](#results-of-version-3) are also on this page. You cannot compare the two versions.
+These results are from version 4 of the tasks, and the current version is 5. The [results of version 3](#results-of-version-3) are also on this page. You cannot compare the two versions.
 
 ## Setup
 

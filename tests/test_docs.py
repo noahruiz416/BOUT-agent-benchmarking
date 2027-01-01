@@ -94,7 +94,7 @@ def test_the_results_of_the_claude_models_match_the_saved_files(folder, version,
 
 def test_the_success_rate_for_each_task_matches_the_saved_files():
     page, front = section(CLAUDE / "README.md", "Results"), section(README, "Results")
-    passed = {family: [] for family in FAMILIES}
+    passed = {family: [] for family in list(FAMILIES)[:10]}        # version 4 had only these
     for name in (f"claude-{model}{effort}" for model in ("haiku-5-5", "sonnet-5-6", "opus-5-6") for effort in ("", "-low")):
         cases = json.loads((CLAUDE / "results" / f"{name}.json").read_text(encoding="utf-8"))["cases"]
         for family, counts in passed.items():

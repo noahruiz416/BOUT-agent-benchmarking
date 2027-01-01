@@ -43,13 +43,13 @@ If nearly all problems have the same success rate, a bootstrap has almost no wid
 
 ## How Many Seeds
 
-A full run with one seed and one level has ten problems, because each family has one. This table shows the interval of an agent that passes every trial:
+A full run with one seed and one level has 14 problems, because each family has one. This table shows the interval of an agent that passes every trial:
 
 | Seeds | Problems | Trials with `--runs 1` | 95% CI for a result of 100% |
 | --- | --- | --- | --- |
-| 1 | 10 | 50 | 69%-100% |
-| 3 | 30 | 150 | 88%-100% |
-| 8 | 80 | 400 | 95%-100% |
+| 1 | 14 | 70 | 77%-100% |
+| 3 | 42 | 210 | 92%-100% |
+| 8 | 112 | 560 | 97%-100% |
 
 If the success rate is different between problems, the interval is usually wider.
 
