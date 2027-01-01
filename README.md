@@ -5,11 +5,11 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6d28d9)](LICENSE)
 
-BOUT (Benchmark Of Unified Tasks) is a command line tool for comparing AI agents. The name of the command is `agent-bench`.
+BOUT (Benchmark Of Unified Tasks) is a command line tool for comparing AI agents on common everyday tasks.
 
-BOUT runs each agent on the same predetermined set of everyday tasks for work and study. For example, an agent edits a document, works out a pay slip or does a Spanish exercise. Then the tool automatically grades the files that the agent wrote.
+BOUT runs each agent on the same predetermined set of everyday tasks for work and study. Agents run through a set of tasks then BOUT automatically grades the files that the agent wrote.
 
-The tool is for developers who must choose between models, harnesses, prompts or full agents.
+The tool is for developers who must choose between harness and model choice when using agents for day-to-day tasks or embedded in applications.
 
 ![A grid of 14 kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
