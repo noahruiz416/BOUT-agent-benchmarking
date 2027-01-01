@@ -16,21 +16,21 @@ The tool is for developers who must choose between models, harnesses, prompts or
 
 ## Results
 
-Three Claude models did 135 tasks each in Claude Code 2.1.358, with `medium` and `low` effort. This was on 1 January 2027, with version 3 of the tasks. The current version is 4, and there are no results for it yet. The results are for the model and the harness together, so the same model can have another score in another harness:
+Three Claude models did 150 tasks each in Claude Code 2.1.358, with `medium` and `low` effort. This was on 1 January 2027, with version 4 of the tasks. The results are for the model and the harness together, so the same model can have another score in another harness:
 
 | Model | Harness | Effort | Success rate | 95% CI | Cost per success | Median time |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude Haiku 5.5 | Claude Code 2.1.358 | medium | 88% | 77%-97% | $0.0023 | 7.5s |
-| Claude Haiku 5.5 | Claude Code 2.1.358 | low | 88% | 77%-96% | $0.0019 | 6.7s |
-| Claude Sonnet 5.6 | Claude Code 2.1.358 | medium | 99% | 86%-100% | $0.0228 | 7.3s |
-| Claude Sonnet 5.6 | Claude Code 2.1.358 | low | 97% | 85%-100% | $0.0205 | 6.8s |
-| Claude Opus 5.6 | Claude Code 2.1.358 | medium | 100% | 87%-100% | $0.0442 | 8.2s |
-| Claude Opus 5.6 | Claude Code 2.1.358 | low | 100% | 87%-100% | $0.0407 | 7.6s |
+| Claude Haiku 5.5 | Claude Code 2.1.358 | medium | 93% | 83%-98% | $0.0027 | 10.3s |
+| Claude Haiku 5.5 | Claude Code 2.1.358 | low | 95% | 84%-99% | $0.0022 | 8.8s |
+| Claude Sonnet 5.6 | Claude Code 2.1.358 | medium | 98% | 87%-100% | $0.0258 | 8.4s |
+| Claude Sonnet 5.6 | Claude Code 2.1.358 | low | 97% | 86%-100% | $0.0236 | 8.0s |
+| Claude Opus 5.6 | Claude Code 2.1.358 | medium | 100% | 88%-100% | $0.0498 | 9.6s |
+| Claude Opus 5.6 | Claude Code 2.1.358 | low | 100% | 88%-100% | $0.0463 | 9.3s |
 
 > [!IMPORTANT]
-> Haiku failed 16 trials with each effort. Nine of them with `medium` and seven with `low` are correct answers with a short product name, such as "North" for "North Tank". Without them, Haiku has 95% and 93%, and the report finds no clear difference between the three models. The [full results](examples/claude_models/README.md) explain this.
+> These tasks are too easy to compare Sonnet and Opus. Opus passed all of them, also in the more difficult `research` family and the new family `outdated`. One Spanish sentence in `proofread` is in 15 of the 25 failures, and in all the failures of Sonnet. Four failures of Haiku are correct answers in the wrong folder. Without these four, the report finds no clear difference between the six runs. The [full results](examples/claude_models/README.md) explain this.
 
-The default level of version 3 is too easy to compare Sonnet and Opus, and [level 3](examples/claude_models/README.md#level-3) gives almost the same result. For this reason, version 4 has a more difficult `research` family and the new family `outdated`. It also accepts the short names. But the tasks can find a weak model. [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of the nine easy tasks of the quick run. This was with version 1 of the tasks.
+The tasks can find a weak model. [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of the nine easy tasks of the quick run. This was with version 1 of the tasks.
 
 ## Installation
 
