@@ -114,7 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}, tasks {VERSION}")
     commands = parser.add_subparsers(required=True, metavar="command")
     pick = argparse.ArgumentParser(add_help=False)
-    pick.add_argument("--families", type=words, default=list(FAMILIES), help="separated by commas (default: all)")
+    pick.add_argument("--families", type=words, default=list(FAMILIES), help="separated by commas (default: all, without the pilot `event`)")
     pick.add_argument("--conditions", type=words, help="separated by commas (default: all)")
     pick.add_argument("--levels", type=numbers, help="how hard, from 1 to 3 (default: 2)")
     pick.add_argument("--seeds", type=numbers, default=[1], help="each seed is another set of problems (default: 1)")
@@ -256,8 +256,8 @@ def run_command(args: argparse.Namespace) -> int:
         plan += f", and {len(tasks) * runs - left} of them are done"
     if trials.keep and not (args.resume and trials.keep.is_dir()):
         new_folder(trials.keep)
-    if {"act", "code"} & set(args.families) and not shutil.which("python"):
-        print("warning: there is no `python` on the PATH, and an agent needs it for the act and code tasks", file=sys.stderr)
+    if {"act", "code", "event"} & set(args.families) and not shutil.which("python"):
+        print("warning: there is no `python` on the PATH, and an agent needs it for the act, code and event tasks", file=sys.stderr)
     warn_about_modules(tasks)
     print(f"{plan}: {count(left, 'trial')}", flush=True)
     progress = Progress(left, several=runs > 1)
