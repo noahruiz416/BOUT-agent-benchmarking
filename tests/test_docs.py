@@ -69,14 +69,18 @@ def test_the_results_of_the_claude_models_match_the_saved_files():
     rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in done.stdout.split("\n\n")[0].splitlines()]
     column = {name: [row[i] for row in rows[2:]] for i, name in enumerate(rows[0])}
     page, front = section(CLAUDE / "README.md", "Results"), section(README, "Results")
-    assert len(files) == 3
+    assert len(files) == 6
     for i, name in enumerate(column["Name"]):
         saved = json.loads((CLAUDE / "results" / f"{name}.json").read_text(encoding="utf-8"))
         assert saved["suite_version"] == VERSION and not saved["stopped"]
-        numbers = " | ".join(column[c][i] for c in ("Success rate", "95% CI"))
+        passed = sum(all(c["status"] == "pass" for c in run["checks"].values()) for case in saved["cases"] for run in case["runs"])
+        model, effort = name.removesuffix("-low"), "low" if name.endswith("-low") else "medium"
+        rate = f"{column['Success rate'][i]} | {column['95% CI'][i]}"
         rest = f"{column['Cost per success'][i]} | {column['Median time'][i]} |"
-        assert re.search(rf"^\| `{name}` \| \d+ of 135 \| {re.escape(numbers)} \| \$[\d.]+ \| {re.escape(rest)}$", page, flags=re.MULTILINE), name
-        assert f"| {numbers} | {rest}" in front, name
+        total = f"${float(column['Cost'][i].strip('$')):.2f}"
+        assert f"| `{model}` | {effort} | {passed} of 135 | {rate} | {total} | {rest}" in page, name
+        title = "Claude {} {}.{}".format(*model.removeprefix("claude-").title().split("-"))
+        assert f"| {title} | {effort} | {rate} | {rest}" in front, name
 
 
 def test_the_readme_lists_every_family_condition_command_and_option():
