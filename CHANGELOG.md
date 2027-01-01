@@ -16,6 +16,7 @@ Changed in the tasks and the grading:
 Added:
 
 - `run --effort` records how much the model thinks. The report shows it and says if only the effort is different. `--resume` refuses another value. Reports of results without it stay the same, but the text for two different parts is now "The harness and the model are different".
+- [`event`](docs/tasks.md#the-pilot-event) is a pilot of a longer task. The agent plans an event, and then updates arrive one at a time. It only runs with `--families event`, so the 50 tasks of v4 and their results stay the same. No real model did this task yet.
 
 Documentation:
 

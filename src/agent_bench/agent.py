@@ -16,7 +16,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from itertools import count
 from pathlib import Path
-from typing import Iterable, Iterator
+from typing import Any, Iterable, Iterator
 
 from agent_evals import AgentSpec, Case, KitError, Reply, Result, Suite, mock_tool
 
@@ -108,7 +108,8 @@ class CommandSession:
             usage, log = side / "usage.json", side / "log.txt"
             task.write(folder)
             started = time.monotonic()
-            code = run_in_shell(self.trials, folder, usage, log)
+            with hosted(task, folder) as host:
+                code = run_in_shell(self.trials, folder, usage, log)
             if self.trials.stopped:
                 raise KitError("the run was stopped")
             seconds = round(time.monotonic() - started, 2)
@@ -117,7 +118,7 @@ class CommandSession:
             if code in (126, 127) and not answered:             # the shell could not start the agent
                 self.keep_log(task, trial, log)
                 raise KitError(NOT_STARTED)
-            failed = [str(check) for check in task.grade(folder) if not check.ok]
+            failed = [str(check) for check in [*task.grade(folder), *(host.checks() if host else [])] if not check.ok]
             crashed = code not in (0, None) and not answered
             if code is None:
                 failed.insert(0, "timed_out")
@@ -144,6 +145,27 @@ class CommandSession:
     def keep_log(self, task: Task, trial: int, log: Path) -> None:
         said = (read_end(log.parent, log.name, 2000) or b"").decode(errors="replace")      # the agent can delete it
         self.trials.logs.append({"task": task.id, "trial": trial, "log": said})
+
+
+@contextmanager
+def hosted(task: Task, folder: Path) -> Iterator[Any]:
+    """Some tasks react to the agent during the trial. This looks at the folder until the agent ends."""
+    if not task.draft.host:
+        yield None
+        return
+    host, over = task.draft.host(folder), threading.Event()
+
+    def watch() -> None:
+        while not over.wait(0.05):
+            host.look()
+
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    try:
+        yield host
+    finally:
+        over.set()
+        watcher.join()
 
 
 @contextmanager
