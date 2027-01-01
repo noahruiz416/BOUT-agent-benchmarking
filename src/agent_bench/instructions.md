@@ -15,7 +15,7 @@ Run the commands from the root of the project.
 3. Return the tokens and the cost in US dollars. If a value is not known, use `None` and never 0.
 4. If the person wants to compare versions, add an option for each difference, such as `--model`.
 5. Use `agent-bench write FOLDER/trials/look --quick` to see what the agent gets. This is free.
-6. Ask the person before you start the quick run, because it calls the real model and costs money. It has ten trials:
+6. Ask the person before you start the quick run, because it calls the real model and costs money. It has 14 trials:
 
 ```bash
 agent-bench run --quick --max-cost 1 --name first-try \

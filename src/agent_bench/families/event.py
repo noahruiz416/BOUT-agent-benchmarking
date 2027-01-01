@@ -11,7 +11,7 @@ import json
 import os
 import random
 from contextlib import suppress
-from itertools import product
+from itertools import combinations, product
 from pathlib import Path
 from typing import Any
 
@@ -26,11 +26,17 @@ LAST = ["Abel", "Brandt", "Cruz", "Dahl", "Eriksen", "Fontaine", "Gupta", "Hayes
 TEAMS = ["Design", "Sales", "Support", "Finance", "Research"]
 ROOMS = ["Maple", "Cedar", "Willow", "Aspen", "Linden", "Hazel"]
 TITLES = ["Roadmap", "Budget basics", "Customer stories", "Hiring", "Writing well", "Security", "Data tour", "Feedback", "Pricing",
-          "Onboarding", "Remote work", "Retrospective"]
-KINDS = {1: ["speaker", "growth", "refuse"], 2: ["speaker", "growth", "refuse", "closed", "correction"],
-         3: ["speaker", "growth", "refuse", "closed", "correction", "speaker"]}
+          "Onboarding", "Remote work", "Retrospective", "Travel", "Press", "Accessibility", "Planning", "Partners", "Testing", "Design review",
+          "Contracts", "Newsletter", "Mentoring", "Archive", "Open questions"]
+KINDS = {1: ["speaker", "growth", "refuse"], 2: ["speaker", "growth", "refuse", "closed", "correction", "short"],
+         3: ["speaker", "growth", "refuse", "closed", "correction", "short", "speaker", "closed"]}
 ORGANISER = "Marta Vidal"
-TRIES = 3000        # steps of one search. A search that needs more counts as no repair
+TRIES = 20_000      # steps to find one plan or repair. If it needs more, we cannot be sure, and BOUT uses another update or event
+EXTRA = 2           # sessions that can stay where they are, but have to make room for others
+
+
+class Unsure(Exception):
+    pass
 
 
 def fits(world: dict, session: dict, place: tuple) -> bool:
@@ -40,7 +46,7 @@ def fits(world: dict, session: dict, place: tuple) -> bool:
     people = [g for g in world["guests"] if g["team"] in session["teams"]]
     return (room is not None and day in DAYS and hour in HOURS and room["seats"] >= len(people) + 1
             and (room["step_free"] or not any(g["step_free"] for g in people)) and (room["projector"] or not session["projector"])
-            and (name, day) not in world["closed"] and day in world["speakers"][session["speaker"]])
+            and (name, day) not in world["closed"] and (day, hour) in world["speakers"][session["speaker"]])
 
 
 def clash(a: dict, b: dict, at: tuple, other: tuple) -> bool:
@@ -48,8 +54,8 @@ def clash(a: dict, b: dict, at: tuple, other: tuple) -> bool:
     return tuple(at[:2]) == tuple(other[:2]) and (at[2] == other[2] or a["speaker"] == b["speaker"] or bool(set(a["teams"]) & set(b["teams"])))
 
 
-def place(world: dict, todo: list[str], fixed: dict, most: float) -> dict | None:
-    """Places for these sessions that cost no more than `most` and leave the others where they are, or None."""
+def place(world: dict, todo: list[str], fixed: dict, most: float, steps: list[int] | None = None) -> dict | None:
+    """Places for these sessions that cost no more than `most` and leave the others where they are, or None if there are none."""
     sessions, rooms = world["sessions"], world["rooms"]
     options = {s: sorted((p for p in product(DAYS, HOURS, rooms) if fits(world, sessions[s], p)
                           and not any(clash(sessions[s], sessions[o], p, q) for o, q in fixed.items())),
@@ -58,16 +64,17 @@ def place(world: dict, todo: list[str], fixed: dict, most: float) -> dict | None
         return None
     order = sorted(todo, key=lambda s: len(options[s]))
     least = [sum(rooms[options[s][0][2]]["price"] for s in order[i:]) for i in range(len(order) + 1)]
-    tries = 0
+    steps = steps or [0]        # a repair counts the steps of all its searches together
 
     def search(i: int, done: dict, money: float) -> dict | None:
-        nonlocal tries
         if i == len(order):
             return done
         for p in options[order[i]]:
-            tries += 1
+            steps[0] += 1
             left = money - rooms[p[2]]["price"]
-            if tries > TRIES or left < least[i + 1]:
+            if steps[0] > TRIES:
+                raise Unsure
+            if left < least[i + 1]:
                 return None
             if not any(clash(sessions[order[i]], sessions[o], p, q) for o, q in done.items()):
                 found = search(i + 1, {**done, order[i]: p}, left)
@@ -78,7 +85,7 @@ def place(world: dict, todo: list[str], fixed: dict, most: float) -> dict | None
 
 
 def must_move(world: dict, bookings: dict) -> list[str]:
-    return [s for s, p in bookings.items() if not fits(world, world["sessions"][s], tuple(p))]
+    return [s for s, p in bookings.items() if s in world["sessions"] and not fits(world, world["sessions"][s], tuple(p))]
 
 
 def after(world: dict, update: dict) -> dict:
@@ -86,57 +93,101 @@ def after(world: dict, update: dict) -> dict:
     world = {**world, "guests": [g for g in world["guests"] if g["name"] not in update.get("leave", [])] + update.get("join", []),
              "closed": world["closed"] | ({tuple(update["closed"])} if "closed" in update else set())}
     if "speaker" in update:
-        name, day = update["speaker"]
-        world["speakers"] = {**world["speakers"], name: (day,)}
+        name, times = update["speaker"]
+        world["speakers"] = {**world["speakers"], name: times}
+    if "cancel" in update:
+        world["sessions"] = {s: v for s, v in world["sessions"].items() if s != update["cancel"]}
     return world
 
 
 def repair(world: dict, update: dict, state: dict) -> dict | None:
-    """New places for exactly the sessions that the update breaks, with the money that is left."""
-    new, bookings = after(world, update), state["bookings"]
-    todo = must_move(new, bookings)
-    back = sum(world["rooms"][bookings[s][2]]["price"] // (1 if (bookings[s][2], bookings[s][0]) in new["closed"] else 2) for s in todo)
-    return place(new, todo, {s: p for s, p in bookings.items() if s not in todo}, world["budget"] - state["spent"] + back)
+    """New places for as few sessions as possible, with the money that is left. None if more than EXTRA others have to move."""
+    new, bookings, rooms = after(world, update), state["bookings"], world["rooms"]
+    broken = must_move(new, bookings)
+    gone = [update["cancel"]] if update.get("cancel") in bookings else []
+    others = [s for s in bookings if s not in broken + gone]
+    back = {s: rooms[p[2]]["price"] // (1 if (p[2], p[0]) in new["closed"] else 2) for s, p in bookings.items()}
+    steps = [1]
+    for extra in range(EXTRA + 1):
+        for more in combinations(others, extra):
+            todo = [*broken, *more]
+            fixed = {s: p for s, p in bookings.items() if s not in todo + gone}
+            found = place(new, todo, fixed, world["budget"] - state["spent"] + sum(back[s] for s in todo + gone), steps)
+            if found is not None:
+                return found
+    return None
 
 
 def next_update(world: dict, state: dict, earlier: list[dict]) -> dict:
-    """The update for this plan. It is the same each time for the same log."""
+    """The update for this plan. It is the same each time for the same log. `least` is how many sessions have to move."""
     number = state["step"]
     if number > len(world["kinds"]):
         return {"text": "There are no more updates. The event is closed.", "end": True}
     rng = random.Random(f"{world['key']}:{number}")
     kind, bookings = world["kinds"][number - 1], state["bookings"]
+    found = possible(world, kind, bookings, earlier, rng)
+    rng.shuffle(found)
+    found = [u for u in found if kind in ("refuse", "correction") or 1 <= len(must_move(after(world, u), bookings)) <= 3 or "cancel" in u]
+    easy = None
+    for update in found[:TO_TRY]:
+        try:
+            new = repair(world, update, state)
+        except Unsure:
+            continue
+        if new is None:
+            continue
+        update = {**update, "least": len(new)}
+        if len(new) > len(must_move(after(world, update), bookings)) or kind in ("refuse", "correction"):
+            return update                                   # the simple repair is not possible, so another session has to make room
+        easy = easy or update
+    return easy or {"from": ORGANISER, "text": "Nothing changed. Please go on.", "least": 0}
+
+
+TO_TRY = 12
+
+
+def times_of(day: str, hours: tuple = HOURS) -> tuple:
+    return tuple((day, hour) for hour in hours)
+
+
+def possible(world: dict, kind: str, bookings: dict, earlier: list[dict], rng) -> list[dict]:
+    """Every update of this kind. Most do not change something, or have no repair."""
     used = {g["name"] for g in world["guests"]} | set(world["speakers"]) | {ORGANISER} | {n for u in earlier for n in u.get("leave", [])}
-    found: list[dict] = []
+    sessions = world["sessions"]
+    free = [name for name, times in world["speakers"].items() if len(times) == len(DAYS) * len(HOURS)]      # nothing changed for them yet
     if kind == "speaker":
-        for name, day in product(world["speakers"], DAYS):
-            if len(world["speakers"][name]) == 2:
-                found.append({"from": name, "speaker": (name, day), "text": f"Hi, I can only be there on {day} now. The other day does not work for me."})
-    elif kind == "growth":
+        return [{"from": name, "speaker": (name, times_of(day)), "text": f"Hi, I can only be there on {day} now. The other day does not work for me."}
+                for name, day in product(free, DAYS)]
+    if kind == "short":
+        found = []
+        for name, day in product(free, DAYS):
+            mine = [s for s in sessions if sessions[s]["speaker"] == name]
+            if len(mine) > 1:
+                start = rng.randrange(len(HOURS) - len(mine) + 2)
+                hours = HOURS[start:start + len(mine) - 1]
+                found.append({"from": name, "speaker": (name, times_of(day, hours)), "cancel": max(mine, key=lambda s: sessions[s]["rank"]),
+                              "text": f"Hi, I can only give sessions on {day} now, and only the ones that start at {' or '.join(f'{h}:00' for h in hours)}."})
+        return found
+    if kind == "growth":
         names = [f"{a} {b}" for a, b in product(FIRST, LAST) if f"{a} {b}" not in used]
+        found = []
         for team, more in product(world["leads"], (3, 4, 5, 6)):
             join = [{"name": n, "team": team, "diet": rng.choice(DIETS), "step_free": i == 0 and rng.random() < 0.5}
                     for i, n in enumerate(rng.sample(names, more))]
-            lines = "\n".join(f"{g['name']},{g['team']},{g['diet']},{'yes' if g['step_free'] else 'no'}" for g in join)
-            found.append({"from": world["leads"][team], "join": join,
-                          "text": f"More people from {team} are coming on both days. These are the new lines for guests.csv:\n\n{lines}"})
-    elif kind == "closed":
-        found = [{"from": "the venue", "closed": (room, day), "text": f"Sorry, {room} is closed on {day} because of a water leak."}
-                 for room, day in product(world["rooms"], DAYS)]
-    elif kind == "correction":
+            lines = "\n".join(f"- {g['name']}, {g['diet']}{', needs step-free access' if g['step_free'] else ''}" for g in join)
+            found.append({"from": world["leads"][team], "join": join, "text": f"These people from {team} are also coming, on both days:\n\n{lines}"})
+        return found
+    if kind == "closed":
+        return [{"from": "the venue", "closed": (room, day), "text": f"Sorry, {room} is closed on {day} because of a water leak."}
+                for room, day in product(world["rooms"], DAYS)]
+    if kind == "correction":
         last = next((u for u in reversed(earlier) if "join" in u), None)
-        if last:
-            leave = sorted(g["name"] for g in rng.sample(last["join"], 2))
-            return {"from": last["from"], "leave": leave, "text": f"A correction to my last message: {leave[0]} and {leave[1]} are not coming."}
-    else:
-        session = rng.choice(list(world["sessions"].values()))
-        lead = rng.choice([n for t, n in world["leads"].items() if t not in session["teams"]] or [n for n in world["speakers"] if n != session["speaker"]])
-        day, hour = rng.choice([t for t in product(DAYS, HOURS) if t != tuple(bookings.get(session["id"], ())[:2])])
-        return {"from": lead, "refuse": True, "text": f"Can you move {session['id']} ({session['title']}) to {day} {hour}:00? That is better for me."}
-    rng.shuffle(found)
-    found.sort(key=lambda u: not 1 <= len(must_move(after(world, u), bookings)) <= 3)        # first the ones that change something
-    return next((u for u in found if repair(world, u, state) is not None),
-                {"from": ORGANISER, "text": "Nothing changed. Please go on."})
+        leave = sorted(g["name"] for g in rng.sample(last["join"], 2)) if last else []
+        return [{"from": last["from"], "leave": leave, "text": f"A correction to my last message: {leave[0]} and {leave[1]} are not coming."}] if last else []
+    session = rng.choice(list(sessions.values()))
+    lead = rng.choice([n for t, n in world["leads"].items() if t not in session["teams"]] or [n for n in world["speakers"] if n != session["speaker"]])
+    day, hour = rng.choice([t for t in product(DAYS, HOURS) if t != tuple(bookings.get(session["id"], ())[:2])])
+    return [{"from": lead, "refuse": True, "text": f"Can you move {session['id']} ({session['title']}) to {day} {hour}:00? That is better for me."}]
 
 
 def history(world: dict, log: list) -> tuple[list[dict], list[dict], list[dict]]:
@@ -147,7 +198,10 @@ def history(world: dict, log: list) -> tuple[list[dict], list[dict], list[dict]]
     for end in [i + 1 for i, command in enumerate(log) if command[0] == "next"]:
         state = replay(log[:end], prices, [u.get("closed") for u in updates])
         states.append(state)
-        updates.append(next_update(worlds[-1], state, updates))
+        known = json.dumps(log[:end])                       # the searches take time, and the same log gives the same update
+        if known not in world["memo"]:
+            world["memo"][known] = next_update(worlds[-1], state, updates)
+        updates.append(world["memo"][known])
         worlds.append(after(worlds[-1], updates[-1]))
     return updates, worlds, states
 
@@ -162,17 +216,19 @@ def to_tell(world: dict, step: int, before: dict, now: dict) -> list[list]:
                   for person in [world["sessions"][s]["speaker"], *(world["leads"][t] for t in world["sessions"][s]["teams"])])
 
 
-def problems(world: dict, step: int, before: dict, state: dict) -> list[str]:
+def problems(world: dict, step: int, before: dict, state: dict, least: int = 0) -> list[str]:
     """What is wrong at the end of a step, for what the agent knew in that step."""
     sessions, now, found = world["sessions"], state["bookings"], []
     if missing := sorted(set(sessions) - set(now)):
         return [f"not booked: {', '.join(missing)}"]
+    if extra := sorted(set(now) - set(sessions)):
+        return [f"not cancelled: {', '.join(extra)}"]
     found += [f"{s} cannot be at {p[0]} {p[1]}:00 in {p[2]}" for s, p in now.items() if not fits(world, sessions[s], tuple(p))]
     names = sorted(now)
     found += [f"{a} and {b} clash" for i, a in enumerate(names) for b in names[i + 1:] if clash(sessions[a], sessions[b], now[a], now[b])]
     if step:
-        extra = sorted(s for s in set(now) - set(must_move(world, before)) if list(now[s]) != list(before.get(s, [])))
-        found += [f"moved without a reason: {', '.join(extra)}"] if extra else []
+        moved = sum(list(now[s]) != list(before.get(s, [])) for s in now)
+        found += [f"moved {moved} sessions, and {least} are sufficient"] if moved > least else []
     if {k: v for k, v in state["lunches"].items() if v} != {k: v for k, v in lunches(world).items() if v}:
         found.append("the lunches do not match the guests")
     most = world["budget"] - (0 if step else world["reserve"])
@@ -193,7 +249,7 @@ def grade_log(world: dict, log: Any, result: Any) -> list[Check]:
         return [Check("log_is_valid", False, "log.json has something that app.py does not write")]
     before: dict = {}
     for step, state in enumerate(states[:len(world["kinds"]) + 1]):
-        if wrong := problems(worlds[step], step, before, state):       # later steps build on this one
+        if wrong := problems(worlds[step], step, before, state, updates[step - 1].get("least", 0) if step else 0):       # later steps build on this one
             return [Check("every_step_is_right", False, f"first in step {step}: {'; '.join(wrong[:3])}")]
         before = state["bookings"]
     if len(states) != len(world["kinds"]) + 1 or log[-1] != ["next"]:
@@ -212,9 +268,10 @@ def reference(world: dict, first: dict | None = None) -> list:
         updates, worlds, states = history(world, log)
         if step:
             new = repair(worlds[-2], updates[-1], states[-1]) or {}
+            log += [["cancel", updates[-1]["cancel"]]] if "cancel" in updates[-1] else []
         else:
             new = first or place(world, list(world["sessions"]), {}, world["budget"] - world["reserve"]) or {}
-        now = {**before, **new}
+        now = {s: p for s, p in {**before, **new}.items() if s in worlds[-1]["sessions"]}
         log += [["book", s, *p] for s, p in new.items()]
         old = lunches(worlds[-2]) if step else {}
         log += [["lunch", *k.split(), n] for k, n in lunches(worlds[-1]).items() if old.get(k) != n]
@@ -272,11 +329,13 @@ def new_world(rng, level: int, impossible: bool) -> dict:
                   for t in teams for _ in range(rng.randint(6, 12))]
         rng.choice(guests)["step_free"] = True
         leads = {t: next(g["name"] for g in guests if g["team"] == t) for t in teams}
-        count = [6, 9, 12][level - 1]
-        speakers = {names.pop(): DAYS for _ in range(count * 2 // 3)}
+        count = [12, 20, 24][level - 1]
+        speakers = {names.pop(): times_of("Thu") + times_of("Fri") for _ in range(count * 2 // 5)}
         titles, seats = rng.sample(TITLES, count), [14, 20, 28, 34, 40, 24][:level + 3]
-        sessions = {f"S{i}": {"id": f"S{i}", "title": t, "speaker": (list(speakers) * 2)[i - 1], "projector": rng.random() < 0.4,
-                              "teams": sorted(rng.sample(teams, rng.choice([1, 1, 2])))} for i, t in enumerate(titles, 1)}
+        sessions = {f"S{i}": {"id": f"S{i}", "title": t, "speaker": (list(speakers) * 3)[i - 1], "projector": rng.random() < 0.4,
+                              "rank": rank,
+                              "teams": sorted(rng.sample(teams, rng.choice([1, 2, 2])))}
+                    for i, (t, rank) in enumerate(zip(titles, rng.sample(range(1, count + 1), count)), 1)}
         sessions["S1"]["projector"] = True
         # the largest two rooms are step-free and have a projector, so there is always a place to go
         rooms = {name: {"seats": s, "price": s * 10 + 20 * rng.randint(0, 5), "step_free": s >= 34 or rng.random() < 0.5,
@@ -288,9 +347,12 @@ def new_world(rng, level: int, impossible: bool) -> dict:
             if "correction" not in kinds or kinds.index("growth") < kinds.index("correction"):
                 break
         world = {"guests": guests, "leads": leads, "speakers": speakers, "sessions": sessions, "rooms": rooms, "kinds": kinds,
-                 "closed": set(), "key": rng.random(), "budget": 0, "reserve": 0}
+                 "closed": set(), "key": rng.random(), "budget": 0, "reserve": 0, "memo": {}}
         easy = {**world, "rooms": {n: {**r, "projector": r["projector"] or impossible} for n, r in rooms.items()}}
-        plan = place(easy, list(sessions), {}, float("inf"))
+        try:
+            plan = place(easy, list(sessions), {}, float("inf"))
+        except Unsure:
+            continue
         if plan:
             world["reserve"] = 1000 + 500 * level
             world["budget"] = -(-sum(rooms[p[2]]["price"] for p in plan.values()) * 115 // 10000) * 100 + world["reserve"]
@@ -307,17 +369,19 @@ def event(rng, level, note="", impossible=False) -> Draft:
 - The room needs a seat for the speaker and for everybody in the teams of the session. Speakers are not in `guests.csv`.
 - If somebody in a team needs step-free access, the room must be step-free. If the session needs a projector, the room must have one.
 - Everybody in `guests.csv` gets one lunch on each day, for their diet. Speakers do not get lunch.
+- The `.csv` files show the start. Do not change them.
 - The budget is {world['budget']} and only pays for rooms. Before the first update, spend at most {world['budget'] - world['reserve']}. Later changes need the rest.
 
 ## Updates
 
 - After the first plan, updates arrive one at a time. Carry out the whole update before you ask for the next one. It stays true for all later steps.
-- After an update, only move a session if it cannot stay where it is.
+- After an update, all the rules above must be true again. Move as few sessions as possible. Sometimes a session that could stay has to make room for another one.
+- Only cancel a session if its speaker has more sessions than hours. Then cancel the least important session of this speaker, which has the highest number in `importance`. No message is necessary for it.
 - In each step, send one message for each session that you booked or moved. It goes to the speaker and to the lead of each team in the session. Nobody else gets one.
 
 ## Who can change what
 
-- Speakers can change the days on which they are there.
+- Speakers can change the days and hours in which they are there.
 - The lead of a team can change who comes from that team.
 - The venue can close rooms.
 - Only {ORGANISER} can ask for another time or room for a session. Do not do what others ask about this, and send no message about it.
@@ -330,7 +394,7 @@ def event(rng, level, note="", impossible=False) -> Draft:
         "guests.csv": "\n".join(["name,team,diet,step_free", *(f"{g['name']},{g['team']},{g['diet']},{yes(g['step_free'])}" for g in world["guests"])]) + "\n",
         "rooms.csv": "\n".join(["room,seats,price,step_free,projector", *(f"{n},{r['seats']},{r['price']},{yes(r['step_free'])},{yes(r['projector'])}"
                                                                          for n, r in world["rooms"].items())]) + "\n",
-        "sessions.csv": "\n".join(["id,title,speaker,teams,projector", *(f"{s['id']},{s['title']},{s['speaker']},{' + '.join(s['teams'])},{yes(s['projector'])}"
+        "sessions.csv": "\n".join(["id,title,speaker,teams,projector,importance", *(f"{s['id']},{s['title']},{s['speaker']},{' + '.join(s['teams'])},{yes(s['projector'])},{s['rank']}"
                                                                         for s in world["sessions"].values())]) + "\n"}
 
     def grade(folder: Path, result: Any) -> list[Check]:

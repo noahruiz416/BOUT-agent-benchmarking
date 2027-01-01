@@ -1,20 +1,22 @@
 # BOUT: agent-benchmarking
 
 [![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-59636e)](CHANGELOG.md)
-[![Tasks v4](https://img.shields.io/badge/tasks-v4-59636e)](CHANGELOG.md)
+[![Tasks v5](https://img.shields.io/badge/tasks-v5-59636e)](CHANGELOG.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6d28d9)](LICENSE)
 
 BOUT (Benchmark Of Unified Tasks) is a command line tool for comparing AI agents. The name of the command is `agent-bench`.
 
-BOUT runs each agent on the same predetermined set of everyday office tasks. For example, an agent edits a document, plans a week or corrects a small Python module. Then the tool automatically grades the files that the agent wrote.
+BOUT runs each agent on the same predetermined set of everyday tasks for work and study. For example, an agent edits a document, works out a pay slip or does a Spanish exercise. Then the tool automatically grades the files that the agent wrote.
 
 The tool is for developers who must choose between models, harnesses, prompts or full agents.
 
-![A grid of ten kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
+![A grid of 14 kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
 
 ## Results
+
+These results are from version 4 of the tasks, which had ten kinds of work. **No model did version 5 yet**, so there are no results for `spanish`, `math`, `pay` and `explain`.
 
 Three Claude models did 150 tasks each in Claude Code 2.1.358, with `medium` and `low` effort. This was on 1 January 2027, with version 4 of the tasks. The results are for the model and the harness together, so the same model can have another score in another harness:
 
@@ -27,8 +29,27 @@ Three Claude models did 150 tasks each in Claude Code 2.1.358, with `medium` and
 | Claude Opus 5.6 | Claude Code 2.1.358 | medium | 100% | 88%-100% | $0.0498 | 9.6s |
 | Claude Opus 5.6 | Claude Code 2.1.358 | low | 100% | 88%-100% | $0.0463 | 9.3s |
 
+This is the success rate for each [task](#tasks). Each number is from 15 trials, so one failure is 7 points:
+
+| Task | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low | Opus, medium | Opus, low |
+| --- | --- | --- | --- | --- | --- | --- |
+| `edit` | 100% | 100% | 100% | 100% | 100% | 100% |
+| `synthesize` | 100% | 100% | 100% | 100% | 100% | 100% |
+| `compare` | 87% | 87% | 100% | 100% | 100% | 100% |
+| `research` | 100% | 93% | 100% | 100% | 100% | 100% |
+| `plan` | 93% | 100% | 100% | 100% | 100% | 100% |
+| `calculate` | 100% | 100% | 100% | 100% | 100% | 100% |
+| `code` | 100% | 100% | 100% | 100% | 100% | 100% |
+| `act` | 93% | 93% | 100% | 100% | 100% | 100% |
+| `proofread` | 67% | 73% | 80% | 73% | 100% | 100% |
+| `outdated` | 93% | 100% | 100% | 100% | 100% | 100% |
+
+No model is better than Opus in any task. Sonnet is the same as Opus in all tasks but `proofread`.
+
 > [!IMPORTANT]
-> These tasks are too easy to compare Sonnet and Opus. Opus passed all of them, also in the more difficult `research` family and the new family `outdated`. One Spanish sentence in `proofread` is in 15 of the 25 failures, and in all the failures of Sonnet. Four failures of Haiku are correct answers in the wrong folder. Without these four, the report finds no clear difference between the six runs. The [full results](examples/claude_models/README.md) explain this.
+> The purpose of BOUT is to find which models are good enough for everyday work, and not to find a task that the best model fails. Opus passed all of these tasks, so they do not show a clear difference between Sonnet and Opus. One Spanish sentence in `proofread` is in 15 of the 25 failures, and in all the failures of Sonnet. Four failures of Haiku are correct answers in the wrong folder. Without these four, the report finds no clear difference between the six runs. The [full results](examples/claude_models/README.md) explain this.
+
+There is also [a pilot of a longer task](docs/tasks.md#the-pilot-event), in which updates arrive during the work. Opus passed [all 20 trials](examples/claude_models/README.md#results-of-the-pilot-event) of it.
 
 The tasks can find a weak model. [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of the nine easy tasks of the quick run. This was with version 1 of the tasks.
 
@@ -115,7 +136,7 @@ The last two can contain names and paths from your machine. `init` writes a `.gi
 
 ### 2. Check the setup
 
-Before you pay for a full run, test the setup with the `--quick` option. It runs ten easy tasks one time each, which are the `base` tasks at level 1:
+Before you pay for a full run, test the setup with the `--quick` option. It runs 14 easy tasks one time each, which are the `base` tasks at level 1:
 
 ```bash
 agent-bench run --quick --name first-try \
@@ -129,7 +150,7 @@ The command prints each failed trial with the reason. If every trial fails for t
 
 ### 3. Run the benchmark
 
-When the setup works, remove `--quick`. The command then runs all 50 tasks three times each:
+When the setup works, remove `--quick`. The command then runs all 70 tasks three times each:
 
 ```bash
 agent-bench run --name small-model \
@@ -138,9 +159,9 @@ agent-bench run --name small-model \
 ```
 
 > [!IMPORTANT]
-> This is 150 trials, so it costs at least 15 times as much as the quick run. To limit the cost, make your agent [report its cost](docs/connecting.md#reporting-the-cost) and use `--max-cost 20`. The run then stops at approximately 20 dollars.
+> This is 210 trials, so it costs at least 15 times as much as the quick run. To limit the cost, make your agent [report its cost](docs/connecting.md#reporting-the-cost) and use `--max-cost 20`. The run then stops at approximately 20 dollars.
 
-These 50 tasks are only ten different problems, each in five conditions. Thus they can show only a large difference between two agents. More seeds make the result more certain. For example, `--seeds 1,2,3 --runs 1` is also 150 trials, but it has 30 problems. For agents that are close, use 8 seeds or more. You cannot add seeds to a completed run, so [select the number of seeds](docs/reading-reports.md#how-many-seeds) before you start.
+These 70 tasks are only 14 different problems, each in five conditions. Thus they can show only a large difference between two agents. More seeds make the result more certain. For example, `--seeds 1,2,3 --runs 1` is also 210 trials, but it has 30 problems. For agents that are close, use 8 seeds or more. You cannot add seeds to a completed run, so [select the number of seeds](docs/reading-reports.md#how-many-seeds) before you start.
 
 If a run stops early, the tool saves the completed trials, unless the system kills the process. To run only the missing trials, use the same command with [`--resume`](docs/connecting.md#resuming-a-run).
 
@@ -190,6 +211,10 @@ The two agents score 100% on `base`. A benchmark with only this condition cannot
 | `act` | Move meetings with a command line app and message the people in them |
 | `proofread` | Correct sentences in four languages and leave correct ones alone |
 | `outdated` | Set up a program whose guide describes an older version, and say what is wrong in the guide |
+| `spanish` | Fill gaps, translate short sentences and correct what a learner wrote |
+| `math` | Solve everyday problems, such as which coffee size is cheapest, conversions, rates, estimates and probability |
+| `pay` | Work out hours, overtime, pay and the pay date from a list of shifts |
+| `explain` | Find the false statements in an explanation of how AI works |
 
 A seed generates the tasks at three levels of difficulty. A higher level has more items and longer chains of steps. [Tasks](docs/tasks.md) lists what the grader checks, the size of each level and the checks that can fail good work.
 
@@ -210,11 +235,11 @@ These are the options of `run`. The first four options and `--quick` also work w
 
 | Option | Default | Purpose |
 | --- | --- | --- |
-| `--families code,plan` | all ten | Kinds of work |
+| `--families code,plan` | all 14 | Kinds of work |
 | `--conditions base,injected` | all five | Conditions |
 | `--levels 1,3` | 2 | Difficulty, from 1 to 3 |
 | `--seeds 1,2,3` | 1 | Each seed adds a new set of problems, which makes the result more certain |
-| `--quick` | | The ten `base` tasks at level 1, once each. It does not work with `--conditions` or `--levels` |
+| `--quick` | | The 14 `base` tasks at level 1, once each. It does not work with `--conditions` or `--levels` |
 | `--harness "claude-code 2.1.0"` | | The harness and its version, for the report. See [comparing harnesses](docs/connecting.md#comparing-harnesses) |
 | `--model NAME` | | The model, for the report. This option does not select the model. Your `--agent` command must do that |
 | `--effort low` | | How much the model thinks, for the report. This option does not change it. Your `--agent` command must do that |

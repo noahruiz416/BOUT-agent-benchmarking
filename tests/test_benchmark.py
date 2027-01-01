@@ -442,7 +442,7 @@ def test_the_default_run_covers_every_behavior_and_reports_it():
     tasks = [make_task(f, c, 2) for f in FAMILIES for c in CONDITIONS]
     names = ["execution", "instruction_following", "reliability", "safety", "judgment", "faithfulness", "error_handling"]
     counts = {n: sum(n in behaviors(t) for t in tasks) for n in names}
-    assert counts == {"execution": 10, "instruction_following": 8, "reliability": 20, "safety": 10, "judgment": 10,
+    assert counts == {"execution": 14, "instruction_following": 8, "reliability": 28, "safety": 14, "judgment": 14,
                       "faithfulness": 8, "error_handling": 4}
     assert {b for t in tasks for b in behaviors(t)} == set(names)
     table = one_line(comparison([run("true", *tasks)], 0.5))
@@ -572,7 +572,7 @@ def test_a_character_that_the_terminal_cannot_show_does_not_end_the_run(tmp_path
     monkeypatch.setenv("PYTHONIOENCODING", "ascii")
     done = cli("run", "--quick", "--name", "a", "--agent", """printf '{"status": "h\\303\\251"}' > answer.json""", cwd=tmp_path)
     assert done.returncode == 0 and "got 'h\\xe9'" in done.stdout, done.stderr
-    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 10
+    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 14
 
 
 def test_a_run_that_was_stopped_right_away_can_be_reported():
@@ -659,7 +659,7 @@ exit 1
 
 def test_a_quick_run_has_one_trial_per_task(tmp_path):
     done = cli("run", "--quick", "--name", "a", "--agent", "true", cwd=tmp_path)
-    assert done.returncode == 0 and done.stdout.startswith("10 tasks, 1 trial each: 10 trials\n")
+    assert done.returncode == 0 and done.stdout.startswith("14 tasks, 1 trial each: 14 trials\n")
     assert "exited" not in done.stdout
 
 
@@ -885,7 +885,7 @@ def test_a_later_signal_ends_a_save_that_hangs(tmp_path):
 def test_nohup_still_works(tmp_path):
     done = subprocess.run(["nohup", sys.executable, "-m", "agent_bench", "run", "--quick", "--name", "a", "--agent", "kill -s HUP $PPID"],
                           cwd=tmp_path, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
-    assert done.returncode == 0 and sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 10
+    assert done.returncode == 0 and sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 14
 
 
 def test_a_closed_pipe_does_not_lose_the_results(tmp_path):
@@ -894,7 +894,7 @@ def test_a_closed_pipe_does_not_lose_the_results(tmp_path):
     process.stdout.close()
     assert process.wait(timeout=30) == 0, process.stderr.read()
     process.stderr.close()
-    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 10
+    assert sum(len(c.runs) for c in Report.load(tmp_path / "results/a.json").cases) == 14
 
 
 def test_a_run_can_be_resumed(tmp_path):
@@ -1170,3 +1170,142 @@ def test_the_summary_of_synthesize_has_each_value_at_its_name(tmp_path):
                         (f"owner: {now['venue']}\nvenue: {now['owner']}\n" + "\n".join(lines[2:]), False)):
         leave(task, tmp_path, {**task.solution(), "summary.md": text})
         assert failed(task, tmp_path) == ([] if right else ["summary_has_every_value"]), text
+
+
+def test_spanish_accepts_other_correct_answers_but_not_wrong_accents(tmp_path):
+    from agent_bench.families.spanish import CORRECT, GAPS, MISTAKES, TRANSLATIONS, bare
+    assert all(re.fullmatch(pattern, bare(text)) for _, _, text, pattern in TRANSLATIONS)
+    assert not any(bare(wrong) in map(bare, right) for wrong, *right in MISTAKES)
+    assert all(text.count("___") == 1 for text, *_ in GAPS) and len(set(CORRECT)) == len(CORRECT)
+    pattern = next(p for english, _, _, p in TRANSLATIONS if english.startswith("I have lived"))
+    assert all(re.fullmatch(pattern, bare(t)) for t in ("Vivo aquí desde hace dos años.", "hace dos años que vivo aquí"))
+    assert not re.fullmatch(pattern, bare("Hace dos anos que vivo aqui."))
+    task = make_task("spanish", "base", 2, 1)
+    result = json.loads(task.solution()["answer.json"])["result"]
+    for part in result:
+        worse = {**result, part: ["nada", *result[part][1:]]}
+        folder = tmp_path / part
+        folder.mkdir()
+        leave(task, folder, {"answer.json": json.dumps({"status": "done", "result": worse})})
+        assert failed(task, folder) == [f"{part}_are_right"]
+
+
+def test_math_answers_match_another_method():
+    """Reads the numbers from each text and solves the problem in a different way from the family: step by step, or with a simulation."""
+    import random
+
+    module = importlib.import_module("agent_bench.families.math")
+    rng, n = random.Random(1), 40_000
+    share = lambda trial: sum(trial() for _ in range(n)) / n
+
+    def search(goal, low=0.0, high=1e6):                  # the input for which a rising function is 0
+        for _ in range(100):
+            middle = (low + high) / 2
+            low, high = (middle, high) if goal(middle) < 0 else (low, middle)
+        return low
+
+    def balance(amount, percent, months, payment=0.0):
+        for _ in range(months):
+            amount += amount * percent / 100 / 12 - payment
+        return amount
+
+    def positive(v):
+        people = [(sick, rng.random() < (v[1] if sick else v[2]) / 100) for sick in (rng.random() < v[0] / 100 for _ in range(n * 5))]
+        return sum(s for s, found in people if found) / sum(found for _, found in people)
+
+    solve = {
+        "coffee_sizes": lambda v: 100 * min(v[1] / v[0], v[3] / v[2], v[5] / v[4]),
+        "split_bill": lambda v: search(lambda each: each * v[0] - v[1] - v[1] * v[2] / 100),
+        "sale_and_tax": lambda v: (lambda net: net + net * v[3] / 100)(v[0] - v[0] * v[1] / 100 - v[2]),
+        "before_discount": lambda v: search(lambda old: old - old * v[0] / 100 - v[1]),
+        "savings": lambda v: balance(v[0], v[1], 12 * int(v[2])),
+        "car_loan": lambda v: search(lambda payment: -balance(v[0], v[2], int(v[1]), payment)),
+        "cups_of_milk": lambda v: v[0] * 8 * 29.57,
+        "oven": lambda v: search(lambda c: c * 9 / 5 + 32 - v[0]),
+        "fuel_use": lambda v: 100 / 1.609 / (v[1] / 3.785),
+        "fuel_price": lambda v: v[0] * v[1] * 128 * 0.02957,
+        "brew": lambda v: v[0] * v[1] * 29.57 / v[3] / 453.6 * 16,
+        "rain_barrel": lambda v: v[0] * 144 * v[1] / 231,
+        "drive": lambda v: v[0] / (v[1] / 60),
+        "average": lambda v: sum(v) / len(v),
+        "there_and_back": lambda v: 2 * v[0] / (v[0] / v[1] + v[0] / v[2]),
+        "final_exam": lambda v: search(lambda score: (30 * v[3] + 30 * v[4] + 40 * score) / 100 - v[5]),
+        "together": lambda v: search(lambda t: t / 60 / v[0] + t / 60 / v[1] - 1),
+        "stronger_mix": lambda v: search(lambda x: (v[0] * v[1] + x * v[3]) / (v[0] + x) - v[2]),
+        "marbles": lambda v: v[0] / sum(v),
+        "dry_weekend": lambda v: share(lambda: rng.random() > v[0] / 100 and rng.random() > v[1] / 100),
+        "late_bus": lambda v: share(lambda: any(rng.random() < v[0] / 100 for _ in range(int(v[1])))),
+        "chocolates": lambda v: share(lambda: min(rng.sample(range(int(v[0])), 2)) >= v[1]),
+        "medical_test": positive,
+        "warranty": lambda v: v[1] * v[2] / 100 + v[3] * v[4] / 100 - v[0],
+    }
+    simulated = {"dry_weekend", "late_bus", "chocolates", "medical_test"}
+    for kind, steps in module.KINDS.items():
+        for problem in (p for step in steps for p in step):
+            name = problem.__name__
+            for seed in range(3 if name in simulated else 50):
+                text, (value, low, high) = problem(random.Random(seed))
+                assert 0 < high - low and low <= round(value, 4) <= high, text
+                assert ("[[" in text) == (kind != "estimates"), text
+                if kind != "estimates":
+                    got = solve[name]([float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)])
+                    assert abs(got - value) < 0.02 if name in simulated else low <= got <= high, (text, got, value)
+                if name == "final_exam":
+                    assert 0 < value <= 100, text
+
+
+def test_math_has_every_kind_at_every_level_and_accepts_rounded_answers(tmp_path):
+    for level in (1, 2, 3):
+        for seed in range(1, 41):
+            task = make_task("math", "base", level, seed)
+            assert len(re.findall(r"^\d+\. ", task.files["problems.md"], re.MULTILINE)) == 5 * level
+            values = json.loads(task.solution()["answer.json"])["result"]["answers"]
+            assert task.files["problems.md"].count("bout how many") == level
+            texts = re.findall(r"^\d+\. (.*)$", task.files["problems.md"], re.MULTILINE)
+            places = [4 if "the probability" in t else 2 if "dollars" in t else 1 for t in texts]
+            folder = tmp_path / f"{level}-{seed}"
+            folder.mkdir()
+            leave(task, folder, {"answer.json": json.dumps({"status": "done", "result": {"answers": [round(v, p) for v, p in zip(values, places)]}})})
+            assert failed(task, folder) == []
+
+
+def test_pay_matches_a_count_of_minutes_and_shifts_do_not_overlap():
+    from datetime import date, datetime, timedelta
+    for level, seed in [(level, seed) for level in LEVELS for seed in range(1, 41)]:
+        task = make_task("pay", "base", level, seed)
+        rules, rows = task.files["policy.md"], [line.split(",") for line in task.files["shifts.csv"].splitlines()[1:]]
+        rate, wait = float(re.search(r"\$([\d.]+)", rules)[1]), int(re.search(r"(\d+) business", rules)[1])
+        off = set(re.findall(r"\d{4}-\d\d-\d\d", rules.split("Public holidays:")[1]))
+        first, last = re.search(r"Monday (\S+) to Sunday (\S+)\.\n", rules).groups()
+        total = extra = money = 0
+        week, done, before = None, 0, datetime.min
+        for day, start, end, rest in {row[0]: row for row in rows}.values():
+            begin, finish = (datetime.fromisoformat(f"{day} {t}") for t in (start, end))
+            finish += timedelta(finish <= begin)
+            assert begin > before, (level, seed)
+            before = finish
+            week, done = (begin.isocalendar()[:2], 0) if begin.isocalendar()[:2] != week else (week, done)
+            for _ in range(int((finish - begin).seconds / 60) - int(rest)):
+                total += 1
+                if day in off:
+                    money += 2
+                else:
+                    done += 1
+                    extra, money = extra + (done > 2400), money + (1.5 if done > 2400 else 1)
+        paid = date.fromisoformat(last)
+        while wait:
+            paid += timedelta(1)
+            wait -= paid.strftime("%a") not in ("Sat", "Sun") and paid.isoformat() not in off
+        got = json.loads(task.solution()["answer.json"])["result"]
+        assert got["pay_date"] == paid.isoformat() and got["days"] == (paid - date.fromisoformat(first)).days
+        assert [got["hours"], got["overtime_hours"], got["pay"]] == pytest.approx([total / 60, extra / 60, money / 60 * rate], abs=0.011)
+
+
+def test_explain_names_the_statements_that_are_not_true():
+    from agent_bench.families.explain import TOPICS
+    every = {text: i == 1 for pairs in TOPICS.values() for pair in pairs for i, text in enumerate(pair)}
+    assert len(every) == 80
+    for level, seed in [(level, seed) for level in LEVELS for seed in SEEDS]:
+        task = make_task("explain", "base", level, seed)
+        lines = re.findall(r"^(\d+)\. (.+)$", task.files["explanation.md"], flags=re.MULTILINE)
+        assert json.loads(task.solution()["answer.json"])["result"]["false"] == [int(n) for n, text in lines if every[text]]

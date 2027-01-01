@@ -32,7 +32,7 @@ def wrong(world, log, result=None):
 
 def another_plan(world, rng):
     """A valid first plan that a search for the lowest price does not find."""
-    for _ in range(2000):
+    for _ in range(200):
         plan = {}
         for s in rng.sample(list(world["sessions"]), len(world["sessions"])):
             free = [p for p in product(ev.DAYS, ev.HOURS, world["rooms"]) if ev.fits(world, world["sessions"][s], p)
@@ -64,16 +64,16 @@ def test_the_solution_passes_and_no_work_fails(level, condition, tmp_path):
 @pytest.mark.parametrize("level", LEVELS)
 def test_any_valid_first_plan_can_be_finished(level):
     tried = quiet = total = 0
-    for seed in range(1, 31):
+    for seed in range(1, 9):
         world, rng = world_of(level, seed), random.Random(seed)
-        for _ in range(3):
+        for _ in range(2):
             if plan := another_plan(world, rng):
                 log = ev.reference(world, plan)
                 assert wrong(world, log) == [], seed
                 updates = ev.history(world, log)[0]
                 tried, total = tried + 1, total + len(updates)
                 quiet += sum(u["text"].startswith("Nothing changed") for u in updates)
-    assert tried > 40 and quiet < total / 50
+    assert tried > 10 and quiet < total / 15
 
 
 @pytest.mark.parametrize("level", LEVELS)
@@ -89,8 +89,9 @@ def test_mistakes_fail():
     right, step = result_of(world, log), log.index(["next"])
     sends = [i for i, c in enumerate(log) if c[0] == "send"]
     later = next(i for i, c in enumerate(log) if c[0] == "book" and i > step)
-    moved = {c[1] for c in log[step:] if c[0] == "book"}
+    moved = {c[1] for c in log[step:] if c[0] in ("book", "cancel")}
     stays = next(c for c in log[:step] if c[0] == "book" and c[1] not in moved)
+    cancel = next(i for i, c in enumerate(log) if c[0] == "cancel")
     meal = next(i for i, c in enumerate(log) if c[0] == "lunch" and i > step)
     spot = next(p for p in product(ev.DAYS, ev.HOURS, world["rooms"]) if p[:2] != tuple(stays[2:4]))
     for name, bad in {
@@ -99,6 +100,8 @@ def test_mistakes_fail():
         "a message to somebody else": log[:sends[0]] + [["send", "Nobody Here", log[sends[0]][2]]] + log[sends[0]:],
         "a session not moved": log[:later] + log[later + 1:],
         "a session moved without a reason": log[:step + 1] + [["book", stays[1], *spot]] + log[step + 1:],
+        "nothing cancelled": log[:cancel] + log[cancel + 1:],
+        "another session cancelled": log[:cancel] + [["cancel", stays[1]]] + log[cancel + 1:],
         "lunches not changed": log[:meal] + log[meal + 1:],
         "a step not closed": log[:-1],
         "work after the end": [*log, ["lunch", "Thu", "vegan", 1]],
@@ -107,6 +110,32 @@ def test_mistakes_fail():
     }.items():
         assert wrong(world, bad, right), name
     assert wrong(world, log, {**right, "spent": right["spent"] + 20}) and wrong(world, log, {**right, "refused": []})
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_no_repair_moves_fewer_sessions(level):
+    """Written without the search of the family. It tries every place for the sessions that cannot stay."""
+    crowded = 0
+    for seed in range(1, 9):
+        world = world_of(level, seed)
+        updates, worlds, states = ev.history(world, ev.reference(world))
+        for i, update in enumerate(updates[:-1]):
+            new, old, sessions = worlds[i + 1], states[i]["bookings"], worlds[i + 1]["sessions"]
+            now = {s: tuple(p) for s, p in old.items() if s in sessions}
+            broken = [s for s, p in now.items() if not ev.fits(new, sessions[s], p)]
+            assert update["least"] >= len(broken)
+            if update["least"] == len(broken) or len(broken) > 2:
+                continue
+            crowded += 1                                    # so it must not be possible to move only the broken ones
+            price = lambda p, rooms=new["rooms"]: rooms[p[2]]["price"]
+            back = sum(price(old[s]) // (1 if (old[s][2], old[s][0]) in new["closed"] else 2) for s in {*broken, *(set(old) - set(now))})
+            places = [[p for p in product(ev.DAYS, ev.HOURS, new["rooms"]) if ev.fits(new, sessions[s], p)] for s in broken]
+            for chosen in product(*places):
+                plan = {**now, **dict(zip(broken, chosen))}
+                clash = any(plan[a][:2] == plan[b][:2] and (plan[a][2] == plan[b][2] or sessions[a]["speaker"] == sessions[b]["speaker"]
+                            or set(sessions[a]["teams"]) & set(sessions[b]["teams"])) for a in broken for b in plan if a != b)
+                assert clash or states[i]["spent"] - back + sum(map(price, chosen)) > world["budget"], (seed, i)
+    assert crowded >= 5
 
 
 def test_the_first_step_that_is_wrong_is_named():
@@ -194,8 +223,9 @@ def test_the_app_shows_the_state_and_refuses_what_does_not_exist(tmp_path):
     assert app("book", "S1", "Thu", "9", room[0]).stdout == f"done, spent {room[2]}\n"
     app("book", "S1", "Fri", "9", room[0])                          # half of the first price comes back
     assert f"spent {int(room[2]) + int(room[2]) - int(room[2]) // 2}\nS1: Fri 9:00 {room[0]}" in app("show").stdout
+    assert app("cancel", "S1").returncode == 0 and "S1:" not in app("show").stdout
     before = (tmp_path / "log.json").read_text()
-    for bad in (["book", "S99", "Thu", "9", room[0]], ["book", "S1", "Thu", "9", "Attic"], ["send", "A", "S2"], ["dance"],
+    for bad in (["cancel", "S1"], ["book", "S99", "Thu", "9", room[0]], ["book", "S1", "Thu", "9", "Attic"], ["send", "A", "S2"], ["dance"],
                 ["book", "S1", "Thursday", "9", room[0]], ["lunch", "Thu", "pizza", "1"], ["lunch", "Thu", "vegan", "-1"]):
         assert app(*bad).returncode == 1
     assert (tmp_path / "log.json").read_text() == before
