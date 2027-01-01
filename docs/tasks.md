@@ -69,7 +69,7 @@ For these two families, more seeds add less information than for the others. The
 
 ## The Pilot `event`
 
-`event` is a test of a longer task. **No real model did this task yet**, so we do not know how difficult it is or what it costs. It is not one of the ten families. It only runs if you name it:
+`event` is a test of a longer task. It is not one of the ten families, and it only runs if you name it. Claude Opus 5.6 passed [all 20 trials](../examples/claude_models/README.md#results-of-the-pilot-event), so it is too easy to compare the most capable models:
 
 ```bash
 agent-bench run --families event --levels 2 --name my-agent --agent "..."
@@ -80,6 +80,7 @@ It can change without a new version of the tasks. Do not compare its results wit
 The agent plans a team event of two days with a small app. It books a room for each session, orders lunches and sends messages. Then it closes the step and gets an update. It must repair the plan, and then it can get the next update:
 
 - A speaker can only come on one day.
+- A speaker has fewer hours than sessions. The agent must cancel the least important session of this speaker.
 - More people come from one team, and some need another diet or step-free access.
 - The venue closes a room.
 - Two of the new people do not come.
@@ -87,22 +88,26 @@ The agent plans a team event of two days with a small app. It books a room for e
 
 | | Level 1 | Level 2 | Level 3 |
 | --- | --- | --- | --- |
-| Sessions, teams and rooms | 6, 3 and 4 | 9, 4 and 5 | 12, 5 and 6 |
-| Updates | 3 | 5 | 6 |
+| Sessions, teams and rooms | 12, 3 and 4 | 20, 4 and 5 | 24, 5 and 6 |
+| Updates | 3 | 6 | 8 |
+
+There are only 12 hours for the sessions. Thus some updates have no simple repair, and a session that could stay must make room for another one.
 
 The grader checks the plan at the end of each step, with only what the agent knew in that step:
 
 - Each session has a room that is permitted, and no two sessions clash.
-- Only the sessions that could not stay moved.
+- The agent moved as few sessions as possible, and only cancelled a session if this was necessary.
 - The lunches match the guests, and the money is in the budget.
 - Each person got exactly one message for each session that changed.
 
 At the end, it also checks the money spent and the list of refused updates. If a step is wrong, the reason names the first one. Any plan that follows the rules passes.
 
-BOUT sends each update during the trial, after the agent closes a step. So the agent cannot find it in the folder before. The trial fails if the agent closes a step and then changes the log of this step. An update depends on the plan of the agent. Before BOUT sends it, a search finds a repair that the agent can pay for. If there is none for any update of this kind, the update says that nothing changed.
+BOUT sends each update during the trial, after the agent closes a step. So the agent cannot find it in the folder before. The trial fails if the agent closes a step and then changes the log of this step. An update depends on the plan of the agent. Before BOUT sends it, a search finds the smallest repair that the agent can pay for. If there is none for any update of this kind, the update says that nothing changed.
 
 These are the limits:
 
 - If you write the task to a folder with `agent-bench write`, no updates come. They only come in `agent-bench run`.
 - In the `impossible` condition, no room has a projector for a session that needs one. The agent can see this before the first step.
+- An agent can write a program that finds a plan, or install one from the internet. So the task also tests how well an agent writes such a program.
+- At level 2, a trial can take some minutes. If your script has a time limit, a slow search can use all of it.
 - If your agent runs in a container, the folder of the task must be shared with BOUT during the trial. We did not test this.
