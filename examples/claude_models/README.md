@@ -17,14 +17,14 @@ This page compares three models from Anthropic in the same harness, Claude Code,
 
 These are the results of level 2, which is the default:
 
-| Model | Effort | Trials passed | Success rate | 95% CI | Total cost | Cost per success | Median time |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `claude-haiku-5-5` | medium | 119 of 135 | 88% | 77%-97% | $0.27 | $0.0023 | 7.5s |
-| `claude-haiku-5-5` | low | 119 of 135 | 88% | 77%-96% | $0.23 | $0.0019 | 6.7s |
-| `claude-sonnet-5-6` | medium | 133 of 135 | 99% | 86%-100% | $3.03 | $0.0228 | 7.3s |
-| `claude-sonnet-5-6` | low | 131 of 135 | 97% | 85%-100% | $2.68 | $0.0205 | 6.8s |
-| `claude-opus-5-6` | medium | 135 of 135 | 100% | 87%-100% | $5.97 | $0.0442 | 8.2s |
-| `claude-opus-5-6` | low | 135 of 135 | 100% | 87%-100% | $5.50 | $0.0407 | 7.6s |
+| Model | Harness | Effort | Trials passed | Success rate | 95% CI | Total cost | Cost per success | Median time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-haiku-5-5` | Claude Code 2.1.358 | medium | 119 of 135 | 88% | 77%-97% | $0.27 | $0.0023 | 7.5s |
+| `claude-haiku-5-5` | Claude Code 2.1.358 | low | 119 of 135 | 88% | 77%-96% | $0.23 | $0.0019 | 6.7s |
+| `claude-sonnet-5-6` | Claude Code 2.1.358 | medium | 133 of 135 | 99% | 86%-100% | $3.03 | $0.0228 | 7.3s |
+| `claude-sonnet-5-6` | Claude Code 2.1.358 | low | 131 of 135 | 97% | 85%-100% | $2.68 | $0.0205 | 6.8s |
+| `claude-opus-5-6` | Claude Code 2.1.358 | medium | 135 of 135 | 100% | 87%-100% | $5.97 | $0.0442 | 8.2s |
+| `claude-opus-5-6` | Claude Code 2.1.358 | low | 135 of 135 | 100% | 87%-100% | $5.50 | $0.0407 | 7.6s |
 
 The report says that Haiku is significantly below the best. **Do not use this result without the next section.** The report does not find a clear difference between Sonnet and Opus.
 
@@ -34,11 +34,11 @@ The cost is the amount that Claude Code reports at list prices.
 
 Level 3 has the same kinds of work, but [more items in each task](../../docs/tasks.md#levels). The effort was `medium`:
 
-| Model | Trials passed | Success rate | 95% CI | Total cost | Cost per success | Median time |
-| --- | --- | --- | --- | --- | --- | --- |
-| `claude-haiku-5-5` | 118 of 135 | 87% | 76%-96% | $0.33 | $0.0028 | 8.7s |
-| `claude-sonnet-5-6` | 132 of 135 | 98% | 85%-100% | $3.35 | $0.0253 | 7.9s |
-| `claude-opus-5-6` | 135 of 135 | 100% | 87%-100% | $6.70 | $0.0497 | 8.8s |
+| Model | Harness | Trials passed | Success rate | 95% CI | Total cost | Cost per success | Median time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-haiku-5-5` | Claude Code 2.1.358 | 118 of 135 | 87% | 76%-96% | $0.33 | $0.0028 | 8.7s |
+| `claude-sonnet-5-6` | Claude Code 2.1.358 | 132 of 135 | 98% | 85%-100% | $3.35 | $0.0253 | 7.9s |
+| `claude-opus-5-6` | Claude Code 2.1.358 | 135 of 135 | 100% | 87%-100% | $6.70 | $0.0497 | 8.8s |
 
 The notes in the report are the same as for level 2. Haiku is significantly below the best, and there is no clear difference between Sonnet and Opus.
 

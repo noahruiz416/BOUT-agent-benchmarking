@@ -19,16 +19,16 @@ The benchmark is the first part of [how I approach evals](https://github.com/noa
 
 ## Results
 
-Three Claude models did 135 tasks each in Claude Code 2.1.358, with `medium` and `low` effort. This was on 1 January 2027, with version 3 of the tasks:
+Three Claude models did 135 tasks each in Claude Code 2.1.358, with `medium` and `low` effort. This was on 1 January 2027, with version 3 of the tasks. The results are for the model and the harness together, so the same model can have another score in another harness:
 
-| Model | Effort | Success rate | 95% CI | Cost per success | Median time |
-| --- | --- | --- | --- | --- | --- |
-| Claude Haiku 5.5 | medium | 88% | 77%-97% | $0.0023 | 7.5s |
-| Claude Haiku 5.5 | low | 88% | 77%-96% | $0.0019 | 6.7s |
-| Claude Sonnet 5.6 | medium | 99% | 86%-100% | $0.0228 | 7.3s |
-| Claude Sonnet 5.6 | low | 97% | 85%-100% | $0.0205 | 6.8s |
-| Claude Opus 5.6 | medium | 100% | 87%-100% | $0.0442 | 8.2s |
-| Claude Opus 5.6 | low | 100% | 87%-100% | $0.0407 | 7.6s |
+| Model | Harness | Effort | Success rate | 95% CI | Cost per success | Median time |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude Haiku 5.5 | Claude Code 2.1.358 | medium | 88% | 77%-97% | $0.0023 | 7.5s |
+| Claude Haiku 5.5 | Claude Code 2.1.358 | low | 88% | 77%-96% | $0.0019 | 6.7s |
+| Claude Sonnet 5.6 | Claude Code 2.1.358 | medium | 99% | 86%-100% | $0.0228 | 7.3s |
+| Claude Sonnet 5.6 | Claude Code 2.1.358 | low | 97% | 85%-100% | $0.0205 | 6.8s |
+| Claude Opus 5.6 | Claude Code 2.1.358 | medium | 100% | 87%-100% | $0.0442 | 8.2s |
+| Claude Opus 5.6 | Claude Code 2.1.358 | low | 100% | 87%-100% | $0.0407 | 7.6s |
 
 > [!IMPORTANT]
 > Haiku failed 16 trials with each effort. Nine of them with `medium` and seven with `low` are correct answers with a short product name, such as "North" for "North Tank". Without them, Haiku has 95% and 93%, and the report finds no clear difference between the three models. The [full results](examples/claude_models/README.md) explain this.

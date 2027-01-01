@@ -76,13 +76,16 @@ def test_the_results_of_the_claude_models_match_the_saved_files(folder, count):
         assert saved["suite_version"] == VERSION and not saved["stopped"]
         passed = sum(all(c["status"] == "pass" for c in run["checks"].values()) for case in saved["cases"] for run in case["runs"])
         model, level_3 = re.sub("-(low|level-3)$", "", name), name.endswith("-level-3")
+        harness, effort_used = saved["cases"][0]["runs"][0]["run"]["versions"]["harness"].split(", effort ")
+        harness = harness.replace("claude-code", "Claude Code")
+        assert effort_used == ("low" if name.endswith("-low") else "medium")
         effort = "" if level_3 else "| low " if name.endswith("-low") else "| medium "
         rate = f"{column['Success rate'][i]} | {column['95% CI'][i]}"
         rest = f"{column['Cost per success'][i]} | {column['Median time'][i]} |"
         total = f"${float(column['Cost'][i].strip('$')):.2f}"
-        assert f"| `{model}` {effort}| {passed} of 135 | {rate} | {total} | {rest}" in page, name
+        assert f"| `{model}` | {harness} {effort}| {passed} of 135 | {rate} | {total} | {rest}" in page, name
         title = "Claude {} {}.{}".format(*model.removeprefix("claude-").title().split("-"))
-        assert level_3 or f"| {title} {effort}| {rate} | {rest}" in front, name
+        assert level_3 or f"| {title} | {harness} {effort}| {rate} | {rest}" in front, name
 
 
 def test_the_readme_lists_every_family_condition_command_and_option():
