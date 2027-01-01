@@ -149,7 +149,7 @@ except (RateLimitError, APIConnectionError) as error:       # from the client of
 
 For BOUT, code 127 means that the agent did not start. The trial is then an error, and not a failure. The report does not rank a run with errors. To run only these trials again, use `--resume`. An error does not stop a run with `--max-cost`, but BOUT does not know what this trial cost.
 
-The examples in this repository do not do this. To find such trials in earlier results, read the output in `results/NAME.logs.json`. If you use `--parallel`, rate limits are more probable.
+The example for Claude Code does this. The other examples in this repository do not. To find such trials in earlier results, read the output in `results/NAME.logs.json`. If you use `--parallel`, rate limits are more probable.
 
 ## Reporting the Cost
 

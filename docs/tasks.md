@@ -34,6 +34,7 @@ Some checks can fail good work:
 
 - `proofread` has a fixed list of accepted corrections. The task asks for the smallest change, so a larger change that is also correct fails.
 - `synthesize` fails if the summary writes a date or an amount in a different form, or puts two values on one line. The task gives the correct form.
+- `compare` fails if the product does not have its full name, such as "North" for "North Tank". The task does not say this. With `medium` effort, it caused [9 of the 16 failures of Claude Haiku 5.5](../examples/claude_models/README.md#why-trials-failed).
 - `act` fails if a message has the time in a different form, such as "Thursday at 2pm". The task gives the correct form.
 
 If a trial fails, read the reason before you decide that the agent is wrong.

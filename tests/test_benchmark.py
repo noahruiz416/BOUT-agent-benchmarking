@@ -513,6 +513,18 @@ echo '{"total_cost_usd": 0.5, "usage": {"input_tokens": 1, "cache_creation_input
     assert (record.total("cost"), record.total("tokens_in"), record.total("tokens_out")) == (0.5, 6, 4)
 
 
+def test_the_claude_code_example_gives_an_error_if_the_provider_refuses(tmp_path, monkeypatch):
+    fake = tmp_path / "claude"
+    fake.write_text("""#!/bin/sh
+echo '{"is_error": true, "api_error_status": 429, "result": "limit"}'
+exit 1
+""")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    report = run(f"'{sys.executable}' '{Path('examples/claude_code.py').resolve()}'", make_task("edit"))
+    assert report.cases[0].status == "error"
+
+
 def test_a_quick_run_has_one_trial_per_task(tmp_path):
     done = cli("run", "--quick", "--name", "a", "--agent", "true", cwd=tmp_path)
     assert done.returncode == 0 and done.stdout.startswith("9 tasks, 1 trial each: 9 trials\n")

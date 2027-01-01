@@ -19,6 +19,9 @@ try:
     result = json.loads(done.stdout)
 except ValueError:
     sys.exit(done.returncode or 1)
+if result.get("is_error") and result.get("api_error_status"):      # a limit or an outage is an error, and not a failure of the agent
+    Path("answer.json").unlink(missing_ok=True)
+    sys.exit(127)
 usage = result.get("usage", {})
 read = [usage.get(k) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")]
 Path(os.environ["BENCH_USAGE"]).write_text(json.dumps({

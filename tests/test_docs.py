@@ -17,8 +17,9 @@ from agent_bench.families import FAMILIES
 ROOT = Path(__file__).parents[1]
 README, EXAMPLES = ROOT / "README.md", ROOT / "docs/examples.md"
 DESK = ROOT / "examples/desk_helper"
+CLAUDE = ROOT / "examples/claude_models"
 DOCS = [README, ROOT / "AGENTS.md", ROOT / "CHANGELOG.md", *sorted((ROOT / "docs").glob("*.md")),
-        *sorted((ROOT / ".github").glob("*.md")), DESK / "README.md", DESK / "walkthrough.ipynb"]
+        *sorted((ROOT / ".github").glob("*.md")), DESK / "README.md", DESK / "walkthrough.ipynb", CLAUDE / "README.md"]
 
 
 def text_of(file):
@@ -60,6 +61,28 @@ def test_the_badges_show_the_current_versions():
 def test_the_docs_name_the_current_version_of_the_tasks():
     named = [v for file in DOCS for v in re.findall(r"current version is (\d+)", text_of(file))]
     assert len(named) >= 3 and {f"v{v}" for v in named} == {VERSION}
+
+
+@pytest.mark.parametrize("folder, count", [("results", 6), ("results/level-3", 3)])
+def test_the_results_of_the_claude_models_match_the_saved_files(folder, count):
+    files = sorted((CLAUDE / folder).glob("*.json"))
+    done = subprocess.run([sys.executable, "-m", "agent_bench", "report", *map(str, files)], capture_output=True, text=True, timeout=120)
+    rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in done.stdout.split("\n\n")[0].splitlines()]
+    column = {name: [row[i] for row in rows[2:]] for i, name in enumerate(rows[0])}
+    page, front = section(CLAUDE / "README.md", "Results"), section(README, "Results")
+    assert len(files) == len(column["Name"]) == count
+    for i, name in enumerate(column["Name"]):
+        saved = json.loads((CLAUDE / folder / f"{name}.json").read_text(encoding="utf-8"))
+        assert saved["suite_version"] == VERSION and not saved["stopped"]
+        passed = sum(all(c["status"] == "pass" for c in run["checks"].values()) for case in saved["cases"] for run in case["runs"])
+        model, level_3 = re.sub("-(low|level-3)$", "", name), name.endswith("-level-3")
+        effort = "" if level_3 else "| low " if name.endswith("-low") else "| medium "
+        rate = f"{column['Success rate'][i]} | {column['95% CI'][i]}"
+        rest = f"{column['Cost per success'][i]} | {column['Median time'][i]} |"
+        total = f"${float(column['Cost'][i].strip('$')):.2f}"
+        assert f"| `{model}` {effort}| {passed} of 135 | {rate} | {total} | {rest}" in page, name
+        title = "Claude {} {}.{}".format(*model.removeprefix("claude-").title().split("-"))
+        assert level_3 or f"| {title} {effort}| {rate} | {rest}" in front, name
 
 
 def test_the_readme_lists_every_family_condition_command_and_option():

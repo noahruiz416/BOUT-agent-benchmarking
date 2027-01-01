@@ -43,6 +43,7 @@ Fixed:
 - A link in the folder of a task could make BOUT read a private file outside of the folder, and a pipe could stop the run forever. BOUT now reads only real files in the folder, and only files of 10 MB or less.
 - A module that printed without an end, or an agent with a very large log, could use all the memory and lose the results. The output now has a limit, and BOUT reads only the end of a log.
 - `--seeds 1,01` did the same task twice.
+- In the Claude Code example, a limit or an outage of the provider counted as a failure of the agent. It is now an error, and `--resume` runs the trial again.
 - The LangChain example crashed if a tool failed, or if a command printed something that is not UTF-8. The model now gets the problem as text.
 
 Changed:
@@ -53,6 +54,8 @@ Changed:
 
 Documentation:
 
+- [Results of Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6](examples/claude_models/README.md) in Claude Code, with `low` and `medium` effort, and at levels 2 and 3. These are the first results of a real model with tasks v3 and with all conditions.
+- [Tasks](docs/tasks.md#checks-for-each-family) now says that `compare` needs the full name of the product.
 - The docs did not say that `plan` needs the exact names of the activities and the days. [Tasks](docs/tasks.md#checks-for-each-family) now says this.
 - The docs said that `archive/` in the `noisy` condition has old copies of the files. It has the files of other problems of the same kind.
 - [Resuming a run](docs/connecting.md#resuming-a-run) explains which processes the tool cannot stop.
