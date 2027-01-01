@@ -105,7 +105,7 @@ agent-bench run --quick --name first-try --agent "$PWD/run_in_docker.sh python /
 ```
 
 - Keep the time after `timeout` shorter than `--timeout`. BOUT cannot stop a container. If BOUT gets to its limit first, or if you press ctrl-c, the container continues until its own limit.
-- For the `code` tasks, BOUT runs the module that the agent wrote. This occurs on the machine that runs BOUT, with your permissions. The module cannot import installed packages, but it can read and write your files. If this is a problem, run BOUT on a separate machine, or do not select `code` in `--families`. `agent-bench grade` also runs this module.
+- For the `code` tasks, BOUT runs the module that the agent wrote. This occurs on the machine that runs BOUT, with your permissions. BOUT does not give it your environment variables or installed packages. But the module can read and write your files, and it can find such data if it looks for it. If this is a problem, run BOUT on a separate machine, or do not select `code` in `--families`. `agent-bench grade` also runs this module.
 - The container has access to the internet, and this repository is public.
 
 We tested this script on Linux with a scripted agent. We did not test it on macOS or with a real model.

@@ -29,6 +29,11 @@ Fixed:
 - If the disk was full at the end of a run with `--resume`, you lost the earlier results too. The earlier file now stays as it was.
 - The 95% interval was too narrow if nearly all problems had the same success rate. For example, 1 failure in 135 trials gave 98%-100%, but no failures gave 66%-100%. The success rates and the ranking are the same as before.
 - If two results have different tasks, `report` now says which tasks are different.
+- The module of a `code` task got all your environment variables, which can contain API keys. It now gets only the ones that Python needs. The docs said that the module cannot find the answers. That is only correct for a plain import, and the docs now say this.
+- A link in the folder of a task could make BOUT read a private file outside of the folder, and a pipe could stop the run forever. BOUT now reads only real files in the folder, and only files of 10 MB or less.
+- A module that printed without an end, or an agent with a very large log, could use all the memory and lose the results. The output now has a limit, and BOUT reads only the end of a log.
+- `--seeds 1,01` did the same task twice.
+- The LangChain example crashed if a tool failed, or if a command printed something that is not UTF-8. The model now gets the problem as text.
 
 Changed:
 
@@ -39,7 +44,7 @@ Changed:
 Documentation:
 
 - The docs did not say that `plan` needs the exact names of the activities and the days. [Tasks](docs/tasks.md#checks-for-each-family) now says this.
-- The [design notes](docs/design.md#for-the-next-version-of-the-tasks) list five known mistakes in the tasks. They stay in v2, so that you can still compare results.
+- The [design notes](docs/design.md#for-the-next-version-of-the-tasks) list six known mistakes in the tasks. They stay in v2, so that you can still compare results.
 - The docs said that `archive/` in the `noisy` condition has old copies of the files. It has the files of other problems of the same kind.
 - [Resuming a run](docs/connecting.md#resuming-a-run) explains which processes the tool cannot stop.
 - [Tasks](docs/tasks.md) is new. It lists what the grader checks, the size of each level and the content that seeds share.

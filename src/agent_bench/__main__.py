@@ -34,7 +34,7 @@ def words(text: str) -> list[str]:
 def numbers(text: str) -> list[int]:
     if not all(w.isdecimal() for w in words(text)):     # a folder name such as edit-base-L1-s1 has no place for a minus
         raise argparse.ArgumentTypeError(f"{text!r} should be whole numbers of 0 or more with commas between them, such as 1,2")
-    return [int(w) for w in words(text)]
+    return list(dict.fromkeys(int(w) for w in words(text)))     # 1 and 01 are the same
 
 
 def count(number: int, what: str) -> str:

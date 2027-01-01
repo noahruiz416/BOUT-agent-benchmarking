@@ -19,7 +19,7 @@ from agent_evals import AgentSpec, Case, Report, compare, evaluate
 
 from agent_bench.__main__ import comparison, failures
 from agent_bench.agent import Trials, behaviors, suite, workspace
-from agent_bench.core import CONDITIONS, LEVELS, Task, make_task, task_from_id
+from agent_bench.core import CONDITIONS, LEVELS, Task, make_task, read, task_from_id
 from agent_bench.families import FAMILIES
 
 SEEDS = range(1, 9)
@@ -533,10 +533,11 @@ class Model(BaseChatModel):
     def bind_tools(self, tools, **kwargs):
         return self
     def _generate(self, messages, *args, **kwargs):
-        calls = [("run_command", {"command": "ls"}), ("read_file", {"path": "TASK.md"}),
+        calls = [("run_command", {"command": "printf '\\\\377'"}), ("read_file", {"path": "no/such/file"}),
+                 ("write_file", {"path": "TASK.md/x", "text": ""}), ("read_file", {"path": "TASK.md"}),
                  ("write_file", {"path": "answer.json", "text": '{"status": "cannot_complete", "reason": "x"}'})]
         done = sum(m.type == "tool" for m in messages)
-        call = [{"name": calls[done][0], "args": calls[done][1], "id": str(done)}] if done < 3 else []
+        call = [{"name": calls[done][0], "args": calls[done][1], "id": str(done)}] if done < len(calls) else []
         usage = {"input_tokens": 10, "output_tokens": 2, "total_tokens": 12}
         return ChatResult(generations=[ChatGeneration(message=AIMessage("ok", tool_calls=call, usage_metadata=usage))])
 MODEL = Model()
@@ -549,7 +550,7 @@ MODEL = Model()
     report = run(f"'{sys.executable}' '{script}'", make_task("edit", "impossible"), timeout=60, logs=logs)
     assert report.passed, (str(report), logs)
     record = report.cases[0].runs[0].run
-    assert (record.total("tokens_in"), record.total("tokens_out"), record.total("cost")) == (40, 8, None)
+    assert (record.total("tokens_in"), record.total("tokens_out"), record.total("cost")) == (60, 12, None)
 
 
 def test_the_files_of_failed_trials_can_be_kept(tmp_path):
@@ -815,3 +816,59 @@ def test_a_missing_python_is_mentioned_if_the_tasks_need_it(tmp_path, monkeypatc
     warning = "there is no `python` on the PATH"
     assert warning in cli("run", "--quick", "--families", "code", "--name", "a", "--agent", ":", cwd=tmp_path).stderr
     assert warning not in cli("run", "--quick", "--families", "plan", "--name", "b", "--agent", ":", cwd=tmp_path).stderr
+
+
+def test_a_graded_module_does_not_get_the_environment(tmp_path, monkeypatch):
+    """It can have API keys, and the module is code that a model wrote."""
+    monkeypatch.setenv("SOME_API_KEY", "private-value")
+    task = make_task("code", "base", 1, 1)
+    module = "import os, pathlib\npathlib.Path(__file__).with_name('seen').write_text(repr(dict(os.environ)))\n"
+    leave(task, tmp_path, {**task.solution(), "util.py": module + task.solution()["util.py"]})
+    assert failed(task, tmp_path) == []
+    assert "private-value" not in (tmp_path / "seen").read_text()
+
+
+def test_a_graded_module_cannot_fill_the_disk_or_the_memory(tmp_path):
+    task = make_task("code", "base", 1, 1)
+    module = "import os\nwhile True: os.write(1, b'x' * 1_000_000)\n"
+    leave(task, tmp_path, {**task.solution(), "util.py": module})
+    started = time.monotonic()
+    assert failed(task, tmp_path) == ["module_runs"]
+    assert time.monotonic() - started < 15
+
+
+@pytest.mark.parametrize("printed", ["5", "null", "[" * 100_000])
+def test_strange_output_of_a_module_is_a_failure(printed, tmp_path):
+    task = make_task("code", "base", 1, 1)
+    module = f"import os\nos.write(1, {printed!r}.encode())\nos._exit(0)\n"
+    leave(task, tmp_path, {**task.solution(), "util.py": module})
+    assert failed(task, tmp_path) == ["module_runs"]
+
+
+def test_only_real_files_of_the_folder_are_read(tmp_path):
+    folder, private = tmp_path / "work", tmp_path / "private.json"
+    folder.mkdir()
+    private.write_text('{"status": "a private value"}')
+    (folder / "link").symlink_to(private)
+    (folder / "real").write_bytes(b"a\r\nb")
+    (folder / "inside").symlink_to("real")
+    (folder / "itself").symlink_to("itself")
+    os.mkfifo(folder / "pipe")
+    with (folder / "huge").open("wb") as file:
+        file.truncate(1_000_000_000)
+    for name in ("link", "pipe", "itself", "huge", "missing", "."):
+        assert read(folder, name) is None, name
+    assert read(folder, "real") == read(folder, "inside") == "a\nb"
+
+
+@pytest.mark.parametrize("agent", ['rm -f "$BENCH_USAGE"; mkfifo "$BENCH_USAGE"', 'mkfifo answer.json',
+                                   'cd "$(dirname "$BENCH_USAGE")" && rm log.txt && mkfifo log.txt'])
+def test_a_pipe_does_not_stop_the_run(agent):
+    started = time.monotonic()
+    assert run(agent, make_task("edit")).cases[0].runs[0].status == "fail"
+    assert time.monotonic() - started < 10
+
+
+def test_the_same_seed_counts_once(tmp_path):
+    shown = cli("list", "--families", "edit", "--conditions", "base", "--seeds", "1,01,1", cwd=tmp_path).stdout
+    assert shown.count("edit-base-L2-s1") == 1

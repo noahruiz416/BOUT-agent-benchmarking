@@ -15,7 +15,7 @@ These notes explain the design of the tasks and how the benchmark grades them. T
 - One check compares the files that the agent got with the files at the end. Only the files that the task tells the agent to change can be different. New files are permitted.
 - Code does all the grading. There is no model as a judge.
 - Each trial starts from a clean folder. If the agent did not start, the trial is an error and does not count as a failure.
-- For the `code` tasks, the module of the agent runs in a separate process without installed packages. The benchmark compares the results outside of this process. Thus the module cannot import the answers or change the comparison. This is not a sandbox. The module can still read and write files with your permissions.
+- For the `code` tasks, the module of the agent runs in a separate process without installed packages. The benchmark compares the results outside of this process. Thus the module cannot change the comparison, and a plain import does not find the answers. The process also does not get your environment variables, because they can contain API keys. This is not a sandbox. The module has your permissions, so it can read and write files, look for the answers on the disk and, on Linux, read the variables of the process that started it. It can also start a process that continues after the check.
 
 The design follows three sources:
 
@@ -44,6 +44,7 @@ These are known mistakes in the tasks. We did not correct them, because a correc
 - In `act`, one message can list the new times of all the meetings. The grader only looks for the correct time in it, so such a message passes.
 - In `code`, Python can use an old compiled copy of `util.py` from `__pycache__/`. This only occurs if the agent runs the module and then changes it in the same second, without a change of its size. It is improbable, but a correct module then fails.
 - In `synthesize`, the grader only looks for the four values in `summary.md`. A summary that exchanges them passes, for example one that names the venue as the owner. The four values in `answer.json` must still be correct.
+- The grader reads the line ends of Windows and of Unix as the same. Thus an agent that changes only the line ends of a file passes, also if the task did not tell it to change that file.
 
 ## Changing the Tasks
 

@@ -21,7 +21,7 @@ from typing import Iterable, Iterator
 from agent_evals import AgentSpec, Case, KitError, Reply, Result, Suite, mock_tool
 
 from . import VERSION
-from .core import Task, kill, make_task
+from .core import Task, kill, make_task, read, read_end
 
 NOT_STARTED = "agent_did_not_start"
 
@@ -131,7 +131,7 @@ class CommandSession:
 
     def report_usage(self, usage: Path) -> None:
         try:
-            reported = json.loads(usage.read_text())
+            reported = json.loads(read(usage.parent, usage.name) or "")
             amounts = {k: reported.get(k) for k in ("tokens_in", "tokens_out", "cost")}
             for name, value in amounts.items():                 # anything but a real amount is unknown
                 if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
@@ -141,10 +141,7 @@ class CommandSession:
         self.env.model_call("agent", "all calls", **amounts)
 
     def keep_log(self, task: Task, trial: int, log: Path) -> None:
-        try:
-            said = log.read_bytes()[-2000:].decode(errors="replace")
-        except OSError:                                         # the agent can delete it
-            said = ""
+        said = (read_end(log.parent, log.name, 2000) or b"").decode(errors="replace")      # the agent can delete it
         self.trials.logs.append({"task": task.id, "trial": trial, "log": said})
 
 

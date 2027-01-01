@@ -10,6 +10,7 @@ import os
 import random
 import re
 import signal
+import stat
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -113,9 +114,33 @@ class Task:
 
 
 def read(folder: Path, name: str) -> str | None:
+    """A text file that the agent left behind. It can also be a link to a private file, a pipe that never ends or
+    something that is too large, and all of these count as missing."""
+    data = read_end(folder, name, LARGEST + 1)
+    if data is None or len(data) > LARGEST:
+        return None
     try:
-        return (folder / name).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+        return data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")     # as Python reads any text file
+    except UnicodeDecodeError:
+        return None
+
+
+LARGEST = 10_000_000        # bytes. The files of a task have a few thousand
+
+
+def read_end(folder: Path, name: str, most: int) -> bytes | None:
+    """The last bytes of a real file in this folder, or None if there is no such file."""
+    try:
+        place = (folder / name).resolve()
+        if not place.is_relative_to(folder.resolve()):
+            return None
+        with open(os.open(place, os.O_RDONLY | os.O_NONBLOCK), "rb") as file:       # a pipe must not wait for a writer
+            info = os.fstat(file.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                return None
+            file.seek(max(0, info.st_size - most))
+            return file.read(most)
+    except (OSError, RuntimeError):     # a link that points to itself is a RuntimeError before Python 3.13
         return None
 
 

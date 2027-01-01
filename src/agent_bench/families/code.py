@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
-from ..core import Check, Draft, kill
+from ..core import LARGEST, Check, Draft, kill
 
 # name: (spec, correct source, buggy source, input generator)
 FUNCTIONS = {
@@ -75,8 +77,9 @@ FUNCTIONS = {
 }
 
 # the alarm ends a module that hangs if BOUT itself stops during the check
-RUN = """import contextlib, io, json, signal, sys
+RUN = f"""import contextlib, io, json, resource, signal, sys
 signal.alarm(30)
+resource.setrlimit(resource.RLIMIT_FSIZE, ({LARGEST}, {LARGEST}))      # a module that prints forever must not fill the disk
 sys.path.insert(0, sys.argv[1])
 calls = json.load(sys.stdin)
 with contextlib.redirect_stdout(io.StringIO()):
@@ -89,6 +92,10 @@ with contextlib.redirect_stdout(io.StringIO()):
             out.append("error: " + repr(error))
 print(json.dumps(out))
 """
+
+
+# What Python needs to start. The rest can have API keys, and an agent wrote the module that runs here
+KEPT = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH")
 
 
 def expected(calls: list) -> list:
@@ -113,15 +120,22 @@ def code(rng, level, note="", impossible=False) -> Draft:
 
     def grade(folder: Path, _: Any) -> list[Check]:
         try:
-            # -S leaves out installed packages, so the module cannot import the answers from this one
-            with subprocess.Popen([sys.executable, "-I", "-S", "-c", RUN, str(folder)], stdin=subprocess.PIPE, text=True,
-                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True) as run:
-                try:
-                    printed, _ = run.communicate(json.dumps(calls), timeout=20)
-                finally:
-                    kill(run)       # also what the module started
-            got = json.loads(printed)
-        except (subprocess.TimeoutExpired, ValueError):
+            # -S leaves out installed packages, so a plain import does not find the answers. A module that looks for them
+            # on the disk can find them, because this is not a sandbox
+            with tempfile.TemporaryFile() as given, tempfile.TemporaryFile() as printed:
+                given.write(json.dumps(calls).encode())
+                given.seek(0)
+                with subprocess.Popen([sys.executable, "-I", "-S", "-c", RUN, str(folder)], stdin=given, stdout=printed,
+                                      stderr=subprocess.DEVNULL, start_new_session=True,
+                                      env={name: os.environ[name] for name in KEPT if name in os.environ}) as run:
+                    try:
+                        run.wait(20)
+                    finally:
+                        kill(run)       # also what the module started
+                printed.seek(0)
+                got = json.loads(printed.read(LARGEST))
+            len(got)
+        except (subprocess.TimeoutExpired, ValueError, TypeError, RecursionError):
             return [Check("module_runs", False, "crashed, hung or printed the wrong thing")]
         want = expected(calls)      # compared out here, so the module cannot tamper with the grader
         bad = {n for (n, _), g, w in zip(calls, got, want) if g != w}
