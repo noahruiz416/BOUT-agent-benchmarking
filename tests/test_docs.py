@@ -17,8 +17,9 @@ from agent_bench.families import FAMILIES
 ROOT = Path(__file__).parents[1]
 README, EXAMPLES = ROOT / "README.md", ROOT / "docs/examples.md"
 DESK = ROOT / "examples/desk_helper"
+CLAUDE = ROOT / "examples/claude_models"
 DOCS = [README, ROOT / "AGENTS.md", ROOT / "CHANGELOG.md", *sorted((ROOT / "docs").glob("*.md")),
-        *sorted((ROOT / ".github").glob("*.md")), DESK / "README.md", DESK / "walkthrough.ipynb"]
+        *sorted((ROOT / ".github").glob("*.md")), DESK / "README.md", DESK / "walkthrough.ipynb", CLAUDE / "README.md"]
 
 
 def text_of(file):
@@ -60,6 +61,22 @@ def test_the_badges_show_the_current_versions():
 def test_the_docs_name_the_current_version_of_the_tasks():
     named = [v for file in DOCS for v in re.findall(r"current version is (\d+)", text_of(file))]
     assert len(named) >= 3 and {f"v{v}" for v in named} == {VERSION}
+
+
+def test_the_results_of_the_claude_models_match_the_saved_files():
+    files = sorted((CLAUDE / "results").glob("*.json"))
+    done = subprocess.run([sys.executable, "-m", "agent_bench", "report", *map(str, files)], capture_output=True, text=True, timeout=120)
+    rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in done.stdout.split("\n\n")[0].splitlines()]
+    column = {name: [row[i] for row in rows[2:]] for i, name in enumerate(rows[0])}
+    page, front = section(CLAUDE / "README.md", "Results"), section(README, "Results")
+    assert len(files) == 3
+    for i, name in enumerate(column["Name"]):
+        saved = json.loads((CLAUDE / "results" / f"{name}.json").read_text(encoding="utf-8"))
+        assert saved["suite_version"] == VERSION and not saved["stopped"]
+        numbers = " | ".join(column[c][i] for c in ("Success rate", "95% CI"))
+        rest = f"{column['Cost per success'][i]} | {column['Median time'][i]} |"
+        assert re.search(rf"^\| `{name}` \| \d+ of 135 \| {re.escape(numbers)} \| \$[\d.]+ \| {re.escape(rest)}$", page, flags=re.MULTILINE), name
+        assert f"| {numbers} | {rest}" in front, name
 
 
 def test_the_readme_lists_every_family_condition_command_and_option():

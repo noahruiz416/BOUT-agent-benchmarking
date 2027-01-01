@@ -54,6 +54,8 @@ Changed:
 
 Documentation:
 
+- [Results of Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6](examples/claude_models/README.md) in Claude Code. These are the first results of a real model with tasks v3 and with all conditions.
+- [Tasks](docs/tasks.md#checks-for-each-family) now says that `compare` needs the full name of the product.
 - The docs did not say that `plan` needs the exact names of the activities and the days. [Tasks](docs/tasks.md#checks-for-each-family) now says this.
 - The docs said that `archive/` in the `noisy` condition has old copies of the files. It has the files of other problems of the same kind.
 - [Resuming a run](docs/connecting.md#resuming-a-run) explains which processes the tool cannot stop.

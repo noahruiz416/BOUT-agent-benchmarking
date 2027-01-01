@@ -17,13 +17,20 @@ The benchmark has nine kinds of work and five conditions, which gives 45 tasks. 
 
 The benchmark is the first part of [how I approach evals](https://github.com/noahruiz416/SPAR-agent-evals/blob/main/docs/approach.md), which is to choose a model or an agent. It only measures general work with files. Next, use [SPAR](https://github.com/noahruiz416/SPAR-agent-evals) (`agent-evals`) to test if your agent shows the correct behaviors with its own tools and data. BOUT is built on SPAR.
 
-> [!NOTE]
-> No real model did the full run yet. There are only results of the quick run, which has nine easy tasks:
->
-> - [Claude Haiku and Claude Sonnet](https://github.com/noahruiz416/SPAR-agent-evals/blob/main/examples/listing_scout/analysis.md#choose-a-model) passed 8 and 9 of the 9 tasks. In a second run, Haiku passed all of them. This was with version 2 of the tasks, and the current version is 3.
-> - [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of them. This was with version 1 of the tasks.
->
-> So the quick run can find a weak model, but it is too easy to compare capable models. We do not know yet if the full run shows a difference between them.
+## Results
+
+Three Claude models did 135 tasks each in Claude Code 2.1.358, with `medium` effort. This was on 1 January 2027, with version 3 of the tasks:
+
+| Model | Success rate | 95% CI | Cost per success | Median time |
+| --- | --- | --- | --- | --- |
+| Claude Haiku 5.5 | 88% | 77%-97% | $0.0023 | 7.5s |
+| Claude Sonnet 5.6 | 99% | 86%-100% | $0.0228 | 7.3s |
+| Claude Opus 5.6 | 100% | 87%-100% | $0.0442 | 8.2s |
+
+> [!IMPORTANT]
+> Nine of the 16 failures of Haiku are correct answers with a short product name, such as "North" for "North Tank". Without them, Haiku has 95%, and the report finds no clear difference between the three models. The [full results](examples/claude_models/README.md) explain this.
+
+The default level is too easy to compare Sonnet and Opus. But the tasks can find a weak model. [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of the nine easy tasks of the quick run. This was with version 1 of the tasks, and the current version is 3.
 
 ## Installation
 
@@ -226,6 +233,7 @@ These are the options of `run`. The first four options and `--quick` also work w
 - [Tasks](docs/tasks.md): what the grader checks, the levels and the seeds
 - [Worked example](docs/examples.md): two agents, a failed trial and a comparison
 - [Desk Helper](examples/desk_helper/walkthrough.ipynb): a notebook with a sample product and results from a real model
+- [Claude models](examples/claude_models/README.md): results of Haiku, Sonnet and Opus in Claude Code, and why trials failed
 - [Design notes](docs/design.md): the design of the tasks, the known limits and how to change the tasks
 - [Changelog](CHANGELOG.md), [contributor guide](.github/CONTRIBUTING.md) and [security policy](.github/SECURITY.md)
 
