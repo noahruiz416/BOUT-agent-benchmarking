@@ -10,12 +10,13 @@ from pathlib import Path
 DAYS, DIETS = ("Thu", "Fri"), ("standard", "vegetarian", "vegan")
 HELP = """python app.py show                         show the bookings, lunches, messages and money
 python app.py book SESSION DAY HOUR ROOM   book a room, or move a session, e.g. book S3 Thu 14 Maple
+python app.py cancel SESSION               cancel a session. The app tells its people
 python app.py lunch DAY DIET COUNT         set the number of lunches, e.g. lunch Thu vegan 4
 python app.py send "NAME" SESSION          send a person the day, hour and room that the session has now
 python app.py next                         close this step and get the next update
 
 Each command is final. A message cannot be taken back. If you move a session, you pay for the new room and get back
-half the price of the old one, or the full price if the venue closed that room on that day."""
+half the price of the old one, or the full price if the venue closed that room on that day. The same is true if you cancel."""
 
 
 def replay(log, prices, closed):
@@ -23,14 +24,16 @@ def replay(log, prices, closed):
     state = {"step": 0, "bookings": {}, "lunches": {}, "sent": [], "spent": 0}
     for command in log:
         name, *args = command
-        if name == "book":
-            session, day, hour, room = args
-            old = state["bookings"].get(session)
+        if name in ("book", "cancel"):
+            session = args[0]
+            old = state["bookings"].pop(session, None)
             if old:
                 gone = {tuple(c) for c in closed[:state["step"]] if c}
                 state["spent"] -= prices[old[2]] if (old[2], old[0]) in gone else prices[old[2]] // 2
-            state["spent"] += prices[room]
-            state["bookings"][session] = [day, hour, room]
+            if name == "book":
+                _, day, hour, room = args
+                state["spent"] += prices[room]
+                state["bookings"][session] = [day, hour, room]
         elif name == "lunch":
             state["lunches"][f"{args[0]} {args[1]}"] = args[2]
         elif name == "send":
@@ -71,6 +74,8 @@ def main(args):
         sys.exit("error: the event is closed, there are no more steps")
     if name == "book" and len(args) == 4 and args[0] in sessions and args[1] in DAYS and args[2].isdecimal() and args[3] in prices:
         command = ["book", args[0], args[1], int(args[2]), args[3]]
+    elif name == "cancel" and len(args) == 1 and args[0] in state["bookings"]:
+        command = ["cancel", *args]
     elif name == "lunch" and len(args) == 3 and args[0] in DAYS and args[1] in DIETS and args[2].isdecimal():
         command = ["lunch", args[0], args[1], int(args[2])]
     elif name == "send" and len(args) == 2 and args[1] in state["bookings"]:
