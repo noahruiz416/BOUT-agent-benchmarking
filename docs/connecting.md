@@ -58,7 +58,7 @@ I recommend that you run real agents in a container. There are two ways to do th
 | | One container for the full run | One container for each trial |
 | --- | --- | --- |
 | Setup | Simple | You must build an image with your agent |
-| Protects your machine from the agent | Yes, but not the folder that you share | Yes, but not from the module that it writes in the `code` tasks |
+| Protects your machine from the agent | Yes, but not the folder that you share | Yes. [A sandbox](design.md#the-sandbox-for-the-code-tasks) limits the module that it writes in the `code` tasks |
 | Hides the solutions from the agent | No, because BOUT is in the same container | Yes, but not on the internet |
 | Hides your repository and other trials | No | Yes |
 

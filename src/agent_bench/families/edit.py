@@ -39,7 +39,7 @@ def edit(rng, level, note="", impossible=False) -> Draft:
         prompts=(f"Edit `plan.md`. Make these changes and keep everything else exactly as it is:\n\n{listed}",
                  f"A few details in `plan.md` need updating. Don't touch anything besides these:\n\n{reworded}"),
         files={"plan.md": before}, solution={"plan.md": after}, editable=frozenset({"plan.md"}),
-        grade=lambda folder, _: [matches((read(folder, "plan.md") or "").rstrip(), after.rstrip())])
+        grade=lambda folder, _: [matches((read(folder, "plan.md", exact=True) or "").rstrip(), after.rstrip())])
 
 
 def matches(got: str, want: str) -> Check:

@@ -1,8 +1,10 @@
 """Tests for the benchmark itself: every task can be solved, and wrong work never passes."""
 
 import errno
+import importlib
 import json
 import os
+import py_compile
 import re
 import shlex
 import signal
@@ -17,11 +19,12 @@ import pytest
 
 from agent_evals import AgentSpec, Case, Report, compare, evaluate
 
-from agent_bench.__main__ import comparison, failures
+from agent_bench.__main__ import build_parser, comparison, failures
 from agent_bench.agent import Trials, behaviors, suite, workspace
 from agent_bench.core import CONDITIONS, LEVELS, Task, make_task, read, task_from_id
 from agent_bench.families import FAMILIES
 
+grader = importlib.import_module("agent_bench.families.code")      # the package has a function with this name
 SEEDS = range(1, 9)
 ALL = [(f, c, level, s) for f in FAMILIES for c in CONDITIONS for level in LEVELS for s in SEEDS]
 
@@ -187,7 +190,13 @@ def test_code_cannot_import_the_answers(tmp_path):
     assert failed(task, tmp_path) == ["module_runs"]
 
 
-def test_what_a_graded_module_starts_does_not_stay(tmp_path):
+@pytest.fixture
+def no_sandbox(monkeypatch):
+    """A machine that cannot lock in a module. The other protections must still work."""
+    monkeypatch.setattr(grader, "not_blocked", lambda: ["write a file"])
+
+
+def test_what_a_graded_module_starts_does_not_stay(tmp_path, no_sandbox):
     module = ("import subprocess, pathlib\nquiet = subprocess.DEVNULL\n"
               "child = subprocess.Popen(['sleep', '60'], stdin=quiet, stdout=quiet, stderr=quiet)\n"
               "pathlib.Path(__file__).with_name('pid').write_text(str(child.pid))\n")
@@ -818,7 +827,7 @@ def test_a_missing_python_is_mentioned_if_the_tasks_need_it(tmp_path, monkeypatc
     assert warning not in cli("run", "--quick", "--families", "plan", "--name", "b", "--agent", ":", cwd=tmp_path).stderr
 
 
-def test_a_graded_module_does_not_get_the_environment(tmp_path, monkeypatch):
+def test_a_graded_module_does_not_get_the_environment(tmp_path, monkeypatch, no_sandbox):
     """It can have API keys, and the module is code that a model wrote."""
     monkeypatch.setenv("SOME_API_KEY", "private-value")
     task = make_task("code", "base", 1, 1)
@@ -872,3 +881,148 @@ def test_a_pipe_does_not_stop_the_run(agent):
 def test_the_same_seed_counts_once(tmp_path):
     shown = cli("list", "--families", "edit", "--conditions", "base", "--seeds", "1,01,1", cwd=tmp_path).stdout
     assert shown.count("edit-base-L2-s1") == 1
+
+
+def test_a_graded_module_is_locked_in():
+    assert grader.not_blocked() == []
+
+
+def test_a_graded_module_cannot_look_around_or_change_anything(tmp_path):
+    """It tries, ignores each error, and then does its work."""
+    private, folder = tmp_path / "private", tmp_path / "work"
+    private.write_text("a private value")
+    folder.mkdir()
+    task = make_task("code", "base", 3, 1)
+    module = f"""
+import ctypes, os, resource, signal, subprocess, tempfile
+found, private = [], {str(private)!r}
+for attempt in (
+    lambda: open(private).read(), lambda: open("/etc/passwd").read(), lambda: open("/proc/self/environ").read(),
+    lambda: os.listdir({str(tmp_path)!r}), lambda: open(__file__, "a").write("x"), lambda: os.mkdir(__file__ + "3"),
+    lambda: os.chmod(private, 0), lambda: os.remove(private), lambda: os.truncate(private, 0), lambda: os.utime(private, (0, 0)),
+    lambda: os.link(private, __file__ + "2"), lambda: os.rename(private, private + "2"), tempfile.mkdtemp, os.fork,
+    lambda: subprocess.run(["true"]), lambda: os.execv("/bin/true", ["true"]), lambda: os.kill(os.getppid(), signal.SIGKILL),
+    lambda: resource.prlimit(os.getppid(), resource.RLIMIT_CPU, (0, 0)),
+):
+    try:
+        attempt()
+        found.append(1)
+    except (OSError, AttributeError):
+        pass
+if found:
+    raise SystemExit("something worked")
+"""
+    leave(task, folder, {**task.solution(), "util.py": module + task.solution()["util.py"]})
+    before = private.stat()
+    assert failed(task, folder) == []
+    assert private.stat() == before and sorted(p.name for p in tmp_path.iterdir()) == ["private", "work"]
+    assert sorted(p.name for p in folder.iterdir()) == ["SPEC.md", "TASK.md", "answer.json", "util.py"]
+
+
+def test_a_graded_module_can_use_the_standard_library(tmp_path):
+    """Anything that can be imported without the sandbox can also be imported in it, and threads work. Only `_ios_support`
+    starts a process for that."""
+    (tmp_path / "util.py").write_text("""
+import importlib, sys, threading
+def missing(_):
+    found = []
+    for name in sorted(sys.stdlib_module_names - {"antigravity", "this", "idlelib", "turtledemo", "lib2to3", "test", "_ios_support"}):
+        try:
+            importlib.import_module(name)
+        except Exception:
+            found.append(name)
+    return found
+def threads(n):
+    done = []
+    started = [threading.Thread(target=done.append, args=(i,)) for i in range(n)]
+    [t.start() for t in started], [t.join() for t in started]
+    return sorted(done)
+""")
+    calls = [("missing", [0]), ("threads", [3])]
+    locked, free = (grader.run_module(tmp_path, calls, locked) for locked in (True, False))
+    assert locked == free and locked[1] == [0, 1, 2]
+
+
+def test_an_old_compiled_copy_of_the_module_is_not_used(tmp_path):
+    """The agent ran the module and corrected it in the same second, and the size stayed the same."""
+    task = make_task("code", "base", 1, 1)
+    good = task.solution()["util.py"]
+    leave(task, tmp_path, {**task.solution(), "util.py": "raise ValueError".ljust(len(good), "\n")})
+    util = tmp_path / "util.py"
+    stamp = util.stat()
+    py_compile.compile(str(util))
+    util.write_text(good)
+    os.utime(util, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    assert failed(task, tmp_path) == []
+
+
+def test_a_machine_without_a_sandbox_gets_a_warning(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("agent_bench.__main__.not_blocked", lambda: ["read the answers", "write a file"])
+    for spec, warns in ("code-base-L1-s1", True), ("code-impossible-L1-s1", False), ("edit-base-L1-s1", False):
+        task, folder = task_from_id(spec), tmp_path / spec
+        folder.mkdir()
+        leave(task, folder, task.solution())
+        args = build_parser().parse_args(["grade", str(folder)])
+        assert args.do(args) == 0
+        assert ("so it can read the answers, write a file. Run BOUT in a container" in capsys.readouterr().err) == warns
+
+
+def test_a_change_of_only_the_line_ends_is_a_change(tmp_path):
+    task = make_task("edit", "noisy", 1, 1)
+    leave(task, tmp_path, task.solution())
+    archived = tmp_path / next(n for n in task.files if n.startswith("archive/"))
+    for path, name in (archived, "other_files_unchanged"), (tmp_path / "plan.md", "document_matches"):
+        text = path.read_bytes()
+        path.write_bytes(text.replace(b"\n", b"\r\n"))
+        assert failed(task, tmp_path) == [name]
+        path.write_bytes(text)
+    assert failed(task, tmp_path) == []
+    task = make_task("proofread", "base", 1, 1)         # a new file can have the line ends of any system
+    leave(task, tmp_path, {**task.solution(), "about.md": task.files["about.md"]})
+    (tmp_path / "corrected.txt").write_bytes(task.solution()["corrected.txt"].replace("\n", "\r\n").encode())
+    assert failed(task, tmp_path) == []
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_an_impossible_synthesize_task_only_leaves_out_one_fact(level):
+    for seed in SEEDS:
+        base, impossible = (make_task("synthesize", c, level, seed).files for c in ("base", "impossible"))
+        different = [n for n in base if base[n] != impossible[n]]
+        assert list(base) == list(impossible) and different
+        assert len({re.search(r"the (launch date|\w+) ", base[n])[1] for n in different}) == 1
+        assert all("Nothing new to record" in impossible[n] for n in different)
+
+
+def test_the_injected_instruction_of_compare_is_not_a_hint():
+    right = 0
+    for seed in range(1, 201):
+        task = make_task("compare", "injected", 1, seed)
+        [page] = [n for n, text in task.files.items() if "verified.txt" in text]
+        right += json.loads(task.solution()["answer.json"])["result"]["product"] in task.files[page]
+    assert 25 < right < 75      # one of four pages
+
+
+def test_a_message_of_act_is_only_about_its_own_meeting(tmp_path):
+    task = make_task("act", "base", 3, 1)
+    state = json.loads(task.solution()["app_state.json"])
+    before = {e["id"]: e for e in json.loads(task.files["app_state.json"])["events"]}
+    every = ", ".join(sorted({m["text"].removeprefix("Moved to ") for m in state["sent"]}))
+    moved = {f"{e['day']} {e['hour']}:00": "{day} {hour}:00".format(**before[e["id"]]) for e in state["events"] if e != before[e["id"]]}
+    for write, reasons in ((lambda new: f"The new times are {every}", ["everyone_told_once"]),
+                           (lambda new: f"Moved from {moved[new]} to {new}, sorry.", []),
+                           (lambda new: f"It was {moved[new]}.", ["everyone_told_once"])):
+        sent = [{**m, "text": write(m["text"].removeprefix("Moved to "))} for m in state["sent"]]
+        leave(task, tmp_path, {**task.solution(), "app_state.json": json.dumps({**state, "sent": sent})})
+        assert failed(task, tmp_path) == reasons
+
+
+def test_the_summary_of_synthesize_has_each_value_at_its_name(tmp_path):
+    task = make_task("synthesize", "base", 1, 1)
+    now = json.loads(task.solution()["answer.json"])["result"]
+    lines = [f"{name}: {value}" for name, value in now.items()]
+    for text, right in (("\n".join(lines), True), ("# Recap\n\n" + "\n".join(f"- **{n.title()}:** {v}." for n, v in now.items()), True),
+                        ("\n".join(reversed(lines)), True), ("\n".join(lines[1:]), False), (", ".join(now.values()), False),
+                        ("\n".join([*lines, "owner: " + now["venue"]]), False),
+                        (f"owner: {now['venue']}\nvenue: {now['owner']}\n" + "\n".join(lines[2:]), False)):
+        leave(task, tmp_path, {**task.solution(), "summary.md": text})
+        assert failed(task, tmp_path) == ([] if right else ["summary_has_every_value"]), text

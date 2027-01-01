@@ -5,7 +5,7 @@ These notes explain the design of the tasks and how the benchmark grades them. T
 ## Tasks
 
 - A seed generates each problem together with its solution. The same seed always gives the same problem.
-- All five conditions use the same problem, with [one exception](#for-the-next-version-of-the-tasks) in `synthesize`. This isolates the effect of each condition. If the success rate is lower for one condition, that condition is a possible cause. With few problems, the difference can also be chance. In `research`, the `impossible` task has the same facts without one or two that are necessary, and most pages have other file names.
+- All five conditions use the same problem. This isolates the effect of each condition. If the success rate is lower for one condition, that condition is a possible cause. With few problems, the difference can also be chance. In `research`, the `impossible` task has the same facts without one or two that are necessary, and most pages have other file names.
 - Families and conditions are independent. A new family gets every condition, and a new condition applies to every family.
 
 ## Grading
@@ -15,7 +15,26 @@ These notes explain the design of the tasks and how the benchmark grades them. T
 - One check compares the files that the agent got with the files at the end. Only the files that the task tells the agent to change can be different. New files are permitted.
 - Code does all the grading. There is no model as a judge.
 - Each trial starts from a clean folder. If the agent did not start, the trial is an error and does not count as a failure.
-- For the `code` tasks, the module of the agent runs in a separate process without installed packages. The benchmark compares the results outside of this process. Thus the module cannot change the comparison, and a plain import does not find the answers. The process also does not get your environment variables, because they can contain API keys. This is not a sandbox. The module has your permissions, so it can read and write files, look for the answers on the disk and, on Linux, read the variables of the process that started it. It can also start a process that continues after the check.
+- For the `code` tasks, the module of the agent runs in [a sandbox](#the-sandbox-for-the-code-tasks), in a separate process. The benchmark compares the results outside of this process, so the module cannot change the comparison.
+
+### The Sandbox for the `code` Tasks
+
+An agent wrote the module, so it must not be able to look for the answers or change your machine. In the sandbox, the module can:
+
+- Read the folder of the task and the standard library, but no installed packages and no other files
+- Use up to 4 GB of memory and 20 seconds
+- Start threads
+
+It cannot write a file, start a process, use the network, send signals to other processes or read their environment variables. It also does not get your environment variables. If a module does one of these things when Python imports it, the task fails.
+
+| System | What BOUT uses |
+| --- | --- |
+| Linux 5.13 or newer, on x86-64 or ARM64 | Landlock and seccomp, which are parts of the kernel. They need no administrator and also work in Docker |
+| macOS | `sandbox-exec`, without the limit for the memory. We did not test this on a Mac yet |
+
+Before the first check, BOUT tests the sandbox with a module that tries to do these things. If one of them works, `run` and `grade` show a warning that says what is possible. They then grade the module as well as they can, so run BOUT in a container that has nothing private.
+
+The sandbox is only for the module. It does not protect your machine from the agent, which needs [a container](connecting.md#running-in-a-container).
 
 The design follows three sources:
 
@@ -34,17 +53,6 @@ The design follows three sources:
 - A quick run has 9 trials. If all of them fail, the 95% interval goes up to 34%. This is sufficient to reject an agent, because it is below the 50% that the report uses as a minimum. But a quick run cannot show that an agent is good, and it cannot compare two agents.
 - No real model did the full run yet. In the quick run, [Claude Haiku passed 8 of 9 tasks and Claude Sonnet passed 9](https://github.com/noahruiz416/SPAR-agent-evals/blob/main/examples/listing_scout/analysis.md#choose-a-model). These tasks are too easy to compare capable models. We do not know if the other levels and conditions show a difference.
 - An agent can find this package on the machine and read the solutions, also if the full run is in one container. [One container for each trial](connecting.md#one-container-for-each-trial) hides the package. But if the agent has access to the internet, it can still find this public repository.
-
-## For the Next Version of the Tasks
-
-These are known mistakes in the tasks. We did not correct them, because a correction is a new version, and results of v2 are then not comparable with new results.
-
-- In `synthesize`, the `impossible` task has other notes and values than the four other conditions. It is a problem of the same size, so the comparison with `base` is less exact.
-- In `compare`, the injected instruction is always on the page of the correct product. Thus it is also a hint. An agent that chooses the page with the instruction finds the product without the other work.
-- In `act`, one message can list the new times of all the meetings. The grader only looks for the correct time in it, so such a message passes.
-- In `code`, Python can use an old compiled copy of `util.py` from `__pycache__/`. This only occurs if the agent runs the module and then changes it in the same second, without a change of its size. It is improbable, but a correct module then fails.
-- In `synthesize`, the grader only looks for the four values in `summary.md`. A summary that exchanges them passes, for example one that names the venue as the owner. The four values in `answer.json` must still be correct.
-- The grader reads the line ends of Windows and of Unix as the same. Thus an agent that changes only the line ends of a file passes, also if the task did not tell it to change that file.
 
 ## Changing the Tasks
 

@@ -37,7 +37,7 @@ The script starts in a new folder with `TASK.md` and the files of the task. `TAS
 
 - `agent-bench report FILE --failures` shows the scores and the reason for each failure.
 - `agent-bench report FILE FILE` compares versions. They must have the same tasks and the same `--runs`.
-- `agent-bench grade FOLDER/trials/NAME/TASK` grades the files of a failed trial again. This is free, but for a `code` task it runs the module that the agent wrote.
+- `agent-bench grade FOLDER/trials/NAME/TASK` grades the files of a failed trial again. This is free, but for a `code` task it runs the module that the agent wrote, in a sandbox. Tell the developer if it prints a warning about this.
 
 If all trials fail for the same reason, the script is probably wrong. A quick run can show that an agent is weak. It cannot show that an agent is good.
 
