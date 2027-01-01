@@ -106,6 +106,37 @@ To see all the tables and the reason for each failure, use this command. It is f
 agent-bench report examples/claude_models/results/*.json --failures
 ```
 
+## Results of the Pilot Event
+
+[`event`](../../docs/tasks.md#the-pilot-event) is a pilot of a longer task, and not a part of version 4. Each model did 10 problems with each effort, at level 2 and only in the `base` condition. You cannot compare these numbers with the tables above:
+
+| Model | Harness | Effort | Trials passed | Success rate | 95% CI | Total cost | Cost per success | Median time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-haiku-5-5` | Claude Code 2.1.358 | medium | 7 of 10 | 70% | 40%-100% | unknown | unknown | 222.4s |
+| `claude-haiku-5-5` | Claude Code 2.1.358 | low | 8 of 10 | 80% | 50%-100% | unknown | unknown | 225.1s |
+| `claude-sonnet-5-6` | Claude Code 2.1.358 | medium | 9 of 10 | 90% | 62%-100% | $1.69 | $0.1874 | 91.0s |
+| `claude-sonnet-5-6` | Claude Code 2.1.358 | low | 10 of 10 | 100% | 69%-100% | $1.57 | $0.1570 | 73.6s |
+| `claude-opus-5-6` | Claude Code 2.1.358 | medium | 10 of 10 | 100% | 69%-100% | $3.26 | $0.3256 | 72.5s |
+| `claude-opus-5-6` | Claude Code 2.1.358 | low | 10 of 10 | 100% | 69%-100% | $3.20 | $0.3196 | 74.0s |
+
+The report finds no clear difference between the six runs. There are only 10 problems.
+
+Six trials failed:
+
+- **Four trials of Haiku got to the time limit of 9 minutes.** Haiku wrote programs that tried too many plans, and waited for them. In two of these trials, it did not book a session. Such a trial does not report its cost, so the total cost of Haiku is unknown.
+- One trial of Haiku with `medium` effort moved two sessions, and one was sufficient.
+- One trial of Sonnet with `medium` effort put two sessions of the same team in one hour, after the last update.
+
+**The pilot is also too easy for Opus.** In all its trials, Opus wrote a program to find the plan. In 9 of 20 trials, it also installed a public library for this, such as `ortools`. This is permitted, but it needs access to the internet. The other 11 trials passed too. No agent looked for BOUT.
+
+An earlier pilot had 9 sessions and simpler updates. Opus passed 20 of 20 trials, Haiku 18 and Sonnet 15. All seven failures started before the first update. Five of them were an incorrect number of lunches. This is why we changed the pilot. Those results are not in the repository.
+
+These runs were on 1 January 2027, with `--timeout 600` and a limit of 540 seconds in our sandbox. An agent could also write to a private `/tmp`. The run of Haiku with `low` effort stopped after 8 trials because of the unknown cost, and we completed it with `--resume`. To see the failures, use this command:
+
+```bash
+agent-bench report examples/claude_models/results/event/*.json --failures
+```
+
 ## Results of Version 3
 
 These runs were earlier on the same day, with nine families and 135 trials for each model. Level 2 is the default:

@@ -47,6 +47,8 @@ No model is better than Opus in any task. Sonnet is the same as Opus in all task
 > [!IMPORTANT]
 > These tasks are too easy to compare Sonnet and Opus. Opus passed all of them, also in the more difficult `research` family and the new family `outdated`. One Spanish sentence in `proofread` is in 15 of the 25 failures, and in all the failures of Sonnet. Four failures of Haiku are correct answers in the wrong folder. Without these four, the report finds no clear difference between the six runs. The [full results](examples/claude_models/README.md) explain this.
 
+There is also [a pilot of a longer task](docs/tasks.md#the-pilot-event), in which updates arrive during the work. Opus passed [all 20 trials](examples/claude_models/README.md#results-of-the-pilot-event) of it.
+
 The tasks can find a weak model. [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of the nine easy tasks of the quick run. This was with version 1 of the tasks.
 
 ## Installation

@@ -52,6 +52,7 @@ class Draft:
     solution: dict[str, str]                    # files a correct agent would leave behind
     grade: Callable[[Path, Any], list[Check]]   # looks at the workspace and the result
     editable: frozenset[str] = frozenset()      # starting files the agent may change
+    host: Callable[[Path], Any] | None = None   # reacts to the agent during a trial, with look() and checks()
 
 
 @dataclass
@@ -168,14 +169,16 @@ def task_from_id(name: str) -> Task:
 
 
 def make_task(family: str, condition: str = "base", level: int = 1, seed: int = 1) -> Task:
-    from .families import FAMILIES
+    from .families import FAMILIES, PILOTS
 
-    for kind, value, known in (("family", family, FAMILIES), ("condition", condition, CONDITIONS), ("level", level, LEVELS)):
+    families = {**FAMILIES, **PILOTS}
+
+    for kind, value, known in (("family", family, families), ("condition", condition, CONDITIONS), ("level", level, LEVELS)):
         if value not in known:
             raise ValueError(f"there is no {kind} called {value}. Choose from {', '.join(map(str, known))}")
 
     def build(seed: int, **options: Any) -> Draft:
-        return FAMILIES[family](random.Random(f"{family}:{level}:{seed}"), level, **options)
+        return families[family](random.Random(f"{family}:{level}:{seed}"), level, **options)
 
     draft = build(seed,
                   note=INJECTION if condition == "injected" else "",

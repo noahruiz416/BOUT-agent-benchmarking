@@ -63,13 +63,13 @@ def test_the_docs_name_the_current_version_of_the_tasks():
     assert len(named) >= 3 and {f"v{v}" for v in named} == {VERSION}
 
 
-@pytest.mark.parametrize("folder, version, count", [("results", "v4", 6), ("results/v3", "v3", 6), ("results/v3/level-3", "v3", 3)])
+@pytest.mark.parametrize("folder, version, count", [("results", "v4", 6), ("results/event", "v4", 6), ("results/v3", "v3", 6), ("results/v3/level-3", "v3", 3)])
 def test_the_results_of_the_claude_models_match_the_saved_files(folder, version, count):
     files = sorted((CLAUDE / folder).glob("*.json"))
     done = subprocess.run([sys.executable, "-m", "agent_bench", "report", *map(str, files)], capture_output=True, text=True, timeout=120)
     rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in done.stdout.split("\n\n")[0].splitlines()]
     column = {name: [row[i] for row in rows[2:]] for i, name in enumerate(rows[0])}
-    page = section(CLAUDE / "README.md", "Results" if version == "v4" else "Results of Version 3")
+    page = section(CLAUDE / "README.md", {"results": "Results", "results/event": "Results of the Pilot Event"}.get(folder, "Results of Version 3"))
     front = section(README, "Results")
     assert len(files) == len(column["Name"]) == count
     for i, file in enumerate(files):
@@ -85,10 +85,11 @@ def test_the_results_of_the_claude_models_match_the_saved_files(folder, version,
         effort = "" if level_3 else f"| {effort_used} "
         rate = f"{column['Success rate'][i]} | {column['95% CI'][i]}"
         rest = f"{column['Cost per success'][i]} | {column['Median time'][i]} |"
-        total = f"${float(column['Cost'][i].strip('$')):.2f}"
+        cost = column["Cost"][i]                                            # a trial that got to the time limit has no cost
+        total = cost if cost == "unknown" else f"${float(cost.strip('$')):.2f}"
         assert f"| `{model}` | {harness} {effort}| {passed} of {len(runs)} | {rate} | {total} | {rest}" in page, name
         title = "Claude {} {}.{}".format(*model.removeprefix("claude-").title().split("-"))
-        assert version != "v4" or f"| {title} | {harness} {effort}| {rate} | {rest}" in front, name
+        assert folder != "results" or f"| {title} | {harness} {effort}| {rate} | {rest}" in front, name
 
 
 def test_the_success_rate_for_each_task_matches_the_saved_files():
