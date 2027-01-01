@@ -4,6 +4,12 @@ This page lists what each task asks for, what the grader checks and how the leve
 
 To read the tasks, use `agent-bench write look/`. It does not write the solutions. To check work that you did by hand, use `agent-bench grade look/edit-base-L2-s1`.
 
+- [Checks for Every Task](#checks-for-every-task)
+- [Checks for Each Family](#checks-for-each-family)
+- [Levels](#levels)
+- [Seeds](#seeds)
+- [The Pilot `event`](#the-pilot-event)
+
 ## Checks for Every Task
 
 A trial passes only if every check passes. There are no points for a part of the work.

@@ -12,6 +12,16 @@ The benchmark runs the command after `--agent` one time for each trial:
 
 `TASK.md` explains all of this to the agent, so you do not have to change your prompt.
 
+- [Writing a Script](#writing-a-script)
+- [Using a Coding Agent](#using-a-coding-agent)
+- [Running in a Container](#running-in-a-container)
+- [Common Problems](#common-problems)
+- [Errors from the Model Provider](#errors-from-the-model-provider)
+- [Reporting the Cost](#reporting-the-cost)
+- [Resuming a Run](#resuming-a-run)
+- [Comparing Harnesses](#comparing-harnesses)
+- [Example: Claude Code](#example-claude-code)
+
 ## Writing a Script
 
 `agent-bench init` writes a script to complete in `benchmarks/run_my_agent.py`. Put the call to your agent in `run_agent`.

@@ -63,13 +63,15 @@ def test_the_docs_name_the_current_version_of_the_tasks():
     assert len(named) >= 3 and {f"v{v}" for v in named} == {VERSION}
 
 
-@pytest.mark.parametrize("folder, version, count", [("results", "v4", 6), ("results/event", "v4", 6), ("results/v3", "v3", 6), ("results/v3/level-3", "v3", 3)])
+@pytest.mark.parametrize("folder, version, count", [("results", "v5", 6), ("results/v4", "v4", 6), ("results/v4/event", "v4", 6),
+                                                    ("results/v3", "v3", 6), ("results/v3/level-3", "v3", 3)])
 def test_the_results_of_the_claude_models_match_the_saved_files(folder, version, count):
     files = sorted((CLAUDE / folder).glob("*.json"))
     done = subprocess.run([sys.executable, "-m", "agent_bench", "report", *map(str, files)], capture_output=True, text=True, timeout=120)
     rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in done.stdout.split("\n\n")[0].splitlines()]
     column = {name: [row[i] for row in rows[2:]] for i, name in enumerate(rows[0])}
-    page = section(CLAUDE / "README.md", {"results": "Results", "results/event": "Results of the Pilot Event"}.get(folder, "Results of Version 3"))
+    headings = {"results": "Results", "results/v4": "Results of Version 4", "results/v4/event": "Results of the Pilot Event"}
+    page = section(CLAUDE / "README.md", headings.get(folder, "Results of Version 3"))
     front = section(README, "Results")
     assert len(files) == len(column["Name"]) == count
     for i, file in enumerate(files):
@@ -92,30 +94,32 @@ def test_the_results_of_the_claude_models_match_the_saved_files(folder, version,
         assert folder != "results" or f"| {title} | {harness} {effort}| {rate} | {rest}" in front, name
 
 
-def test_the_success_rate_for_each_task_matches_the_saved_files():
-    page, front = section(CLAUDE / "README.md", "Results"), section(README, "Results")
-    passed = {family: [] for family in list(FAMILIES)[:10]}        # version 4 had only these
+@pytest.mark.parametrize("folder, heading", [("results", "Results"), ("results/v4", "Results of Version 4")])
+def test_the_success_rate_for_each_task_matches_the_saved_files(folder, heading):
+    page, front = section(CLAUDE / "README.md", heading), section(README, "Results")
+    passed = {family: [] for family in list(FAMILIES)[:10 if folder == "results/v4" else None]}        # version 4 had only these
     for name in (f"claude-{model}{effort}" for model in ("haiku-5-5", "sonnet-5-6", "opus-5-6") for effort in ("", "-low")):
-        cases = json.loads((CLAUDE / "results" / f"{name}.json").read_text(encoding="utf-8"))["cases"]
+        cases = json.loads((CLAUDE / folder / f"{name}.json").read_text(encoding="utf-8"))["cases"]
         for family, counts in passed.items():
             runs = [run for case in cases if case["case"]["setup"]["task"]["family"] == family for run in case["runs"]]
             counts.append((sum(all(c["status"] == "pass" for c in run["checks"].values()) for run in runs), len(runs)))
     head = "| Task | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low | Opus, medium | Opus, low |"
     assert head in page and head in front
     for family, counts in passed.items():
-        assert f"| `{family}` | " + " | ".join(f"{a / b:.0%}" for a, b in counts) + " |" in front
+        assert f"| `{family}` | " + " | ".join(f"{a / b:.0%}" for a, b in counts) + " |" in front or folder != "results"
         assert f"| `{family}` | " + " | ".join(f"{a} of {b} ({a / b:.0%})" for a, b in counts) + " |" in page
 
 
-def test_the_readme_lists_every_family_condition_command_and_option():
+def test_the_docs_list_every_family_condition_command_and_option():
     first_cells = lambda text, pattern: re.findall(rf"^\| `{pattern}", text, flags=re.MULTILINE)
     assert first_cells(section(README, "Tasks"), r"(\w+)`") == list(FAMILIES)
     assert first_cells(section(README, "Conditions"), r"(\w+)`") == list(CONDITIONS)
     commands = next(a.choices for a in build_parser()._actions if isinstance(a.choices, dict))
-    table = section(README, "Command Line")
-    assert set(first_cells(table, r"agent-bench (\w+)")) == set(commands)
+    page = text_of(ROOT / "docs/commands.md")
+    assert set(first_cells(page, r"agent-bench (\w+)")) == set(commands)
+    assert first_cells(text_of(ROOT / "docs/conditions.md"), r"(\w+)`") == list(CONDITIONS)
     options = {o for a in commands["run"]._actions for o in a.option_strings} - {"-h", "--help", "--agent", "--name"}
-    assert set(first_cells(table, r"(--[a-z-]+)")) == options      # the other two are in every example
+    assert set(first_cells(section(ROOT / "docs/commands.md", "`run`"), r"(--[a-z-]+)")) == options      # the other two are in every example
 
 
 def test_the_instructions_for_a_coding_agent_only_use_what_exists():

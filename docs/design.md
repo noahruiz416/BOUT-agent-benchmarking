@@ -1,6 +1,6 @@
 # Design Notes
 
-These notes explain the design of the tasks and how the benchmark grades them. They are for people who want to change the benchmark or check its grading. You do not have to read them to run the benchmark. [Reading a report](reading-reports.md#what-a-score-means) has the limits that are important for a decision.
+These notes explain the design of the tasks and how the benchmark grades them. They are for people who want to change the benchmark or check its grading. You do not have to read them to run the benchmark. [Reading Results](results.md#what-a-score-means) has the limits that are important for a decision.
 
 The design follows three sources:
 

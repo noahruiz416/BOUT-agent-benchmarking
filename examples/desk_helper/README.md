@@ -1,6 +1,6 @@
 # Desk Helper
 
-Desk Helper is a small sample product with an AI agent that works on the files in a folder. It shows how to add agent-bench to a real project. The folders have the same structure as in [the main README](../../README.md#running-your-own-agent).
+Desk Helper is a small sample product with an AI agent that works on the files in a folder. It shows how to add agent-bench to a real project. The folders have the same structure as in [Getting Started](../../docs/getting-started.md#the-folder).
 
 I recommend that you start with the [notebook](walkthrough.ipynb). It uses saved results from a real model to find a problem in the agent. It also tests if the model is good enough for the product. You can read the notebook and its output on GitHub.
 
