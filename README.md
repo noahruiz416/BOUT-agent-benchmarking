@@ -33,7 +33,7 @@ Three Claude models did 135 tasks each in Claude Code 2.1.358, with `medium` and
 > [!IMPORTANT]
 > Haiku failed 16 trials with each effort. Nine of them with `medium` and seven with `low` are correct answers with a short product name, such as "North" for "North Tank". Without them, Haiku has 95% and 93%, and the report finds no clear difference between the three models. The [full results](examples/claude_models/README.md) explain this.
 
-The default level is too easy to compare Sonnet and Opus. But the tasks can find a weak model. [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of the nine easy tasks of the quick run. This was with version 1 of the tasks, and the current version is 3.
+The default level is too easy to compare Sonnet and Opus, and [level 3](examples/claude_models/README.md#level-3) gives almost the same result. But the tasks can find a weak model. [Qwen3 4B](examples/desk_helper/walkthrough.ipynb), a small open model, did not pass any of the nine easy tasks of the quick run. This was with version 1 of the tasks, and the current version is 3.
 
 ## Installation
 

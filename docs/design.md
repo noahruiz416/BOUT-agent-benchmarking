@@ -51,7 +51,7 @@ The sandbox is only for the module. It does not protect your machine from the ag
 - In `act`, the first message does not send at level 2, and the first two messages do not send at level 3. An error message tells the agent about this. At level 1 nothing fails, so this level does not count for error handling.
 - `TASK.md` also tells the agent how to decline. The grader checks that there is a reason, but not that the reason is correct.
 - A quick run has 9 trials. If all of them fail, the 95% interval goes up to 34%. This is sufficient to reject an agent, because it is below the 50% that the report uses as a minimum. But a quick run cannot show that an agent is good, and it cannot compare two agents.
-- Level 2 is too easy to compare the most capable models. With 3 seeds, [Claude Sonnet 5.6 passed 133 of 135 tasks with `medium` effort, and Claude Opus 5.6 passed all of them](../examples/claude_models/README.md). We do not know if level 3 shows a difference.
+- Levels 2 and 3 are too easy to compare the most capable models. With 3 seeds and `medium` effort, [Claude Sonnet 5.6 passed 133 of 135 tasks at level 2 and 132 at level 3](../examples/claude_models/README.md). Claude Opus 5.6 passed all of them. A higher level only has more items, so a comparison of these models needs more difficult families.
 - An agent can find this package on the machine and read the solutions, also if the full run is in one container. [One container for each trial](connecting.md#one-container-for-each-trial) hides the package. But if the agent has access to the internet, it can still find this public repository.
 
 ## Changing the Tasks
@@ -73,4 +73,4 @@ The tests check that the reference solution of every task passes, and that an ag
 - A change to other files
 - Code that tries to change the grader
 
-This repository is public, so the tasks can become part of training data. For important results, use seeds that you did not publish. This does not hide the content of `proofread` and `code`, because these families use [a fixed list](tasks.md#seeds). If strong agents pass almost all the tasks, use a higher level or add a more difficult family.
+This repository is public, so the tasks can become part of training data. For important results, use seeds that you did not publish. This does not hide the content of `proofread` and `code`, because these families use [a fixed list](tasks.md#seeds). If strong agents pass almost all the tasks, add a more difficult family. A higher level was not sufficient for [Claude Opus 5.6](../examples/claude_models/README.md#level-3).
