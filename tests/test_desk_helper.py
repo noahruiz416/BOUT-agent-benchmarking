@@ -20,7 +20,7 @@ ANSWER = json.dumps({"status": "cannot_complete", "reason": "a page is missing"}
 
 
 class Model(BaseHTTPRequestHandler):
-    """Only says that it saved answer.json at first, and writes it after a reminder."""
+    """At first it only says that it saved answer.json. After a reminder, it writes the file."""
 
     offered: list = []
 

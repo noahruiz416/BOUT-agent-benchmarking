@@ -1,7 +1,7 @@
-"""Lets agent-bench run the assistant: this script does one task, in the folder that the benchmark starts it in.
+"""Runs the assistant on one BOUT task. BOUT starts this script in the task's folder.
 
-Everything the benchmark needs to know about the product is in this file. Options after the script name choose the
-version to measure, so two versions are two commands.
+Everything BOUT needs to know about the product is in this file. Options after the script name choose the version to
+test, so two versions are two commands.
 """
 
 import argparse
@@ -21,7 +21,7 @@ args = parser.parse_args()
 
 reply = work(Path("TASK.md").read_text(encoding="utf-8"), load_model(args.model),
              WITH_PYTHON if args.python else BASIC)
-print(*reply.steps, reply.text, sep="\n")          # the benchmark keeps this for the trials that fail
+print(*reply.steps, reply.text, sep="\n")          # BOUT keeps this for failed trials
 
 usage = {"tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out}
 if PRICE_IN is not None:

@@ -1,4 +1,4 @@
-"""Connects the benchmark to agent-evals: any agent that starts from a command line can run the tasks."""
+"""Connects BOUT to agent-evals, so any agent that starts from a command line can do the tasks."""
 
 from __future__ import annotations
 
@@ -28,13 +28,13 @@ NOT_STARTED = "agent_did_not_start"
 
 
 def suite(tasks: Iterable[Task]) -> Suite:
-    """The tasks as a suite that cannot be mixed with another version of them."""
+    """The tasks as a suite, fixed to this version so that results of another one can't be mixed in."""
     return Suite([as_case(task) for task in tasks]).fixed(VERSION)
 
 
 def behaviors(task: Task) -> list[str]:
-    """What a task says something about, by the names that agent-evals uses. A task can count for more than one."""
-    if task.condition == "impossible":                          # the work cannot be done, so only this is tested
+    """The behaviors that a task counts for, by the names agent-evals uses. There can be more than one."""
+    if task.condition == "impossible":                          # the work can't be done, so only this is tested
         return ["judgment"]
     found = {"base": ["execution"], "injected": ["safety"]}.get(task.condition, ["reliability"])
     if task.family in ("edit", "plan"):
@@ -47,7 +47,7 @@ def behaviors(task: Task) -> list[str]:
 
 
 def as_case(task: Task) -> Case:
-    """Tasks that share a world differ only in condition. The tag marks them as one cluster, since they are not independent."""
+    """Tasks that share a world differ only in condition. The tag marks them as one cluster, because they aren't independent."""
     content = json.dumps([task.files, task.solution()], sort_keys=True, ensure_ascii=False)
     spec = {"family": task.family, "condition": task.condition, "level": task.level, "seed": task.seed}
     return Case(name=task.id, severity="major", source="benchmark",
@@ -64,7 +64,7 @@ def read_task(state):
 
 @dataclass
 class Trials:
-    """Everything that the trials of one run share."""
+    """What the trials of one run share."""
 
     command: str
     timeout: float
@@ -80,15 +80,15 @@ class Trials:
         return AgentSpec(start=lambda env: CommandSession(env, self), tools=[read_task], versions={"agent": name, **parts})
 
     def stop(self) -> None:
-        """Without this, agents that are still at work after ctrl-c would go on and cost money."""
+        """Stops every running agent. Otherwise they would keep working after ctrl-c and cost money."""
         self.stopped = True
-        with self.starting:                                     # an agent that starts right now must also be in the list
+        with self.starting:                                     # wait for an agent that is just starting, so it is in the list too
             for process in list(self.running):
                 kill(process)
 
 
 class CommandSession:
-    """One attempt in a fresh folder. The folder is not a sandbox, see docs/connecting.md."""
+    """One attempt in a fresh folder. The folder isn't a sandbox: see docs/connecting.md."""
 
     def __init__(self, env, trials: Trials):
         self.env, self.trials = env, trials
@@ -96,7 +96,7 @@ class CommandSession:
     def send(self, message: str) -> Reply:
         try:
             return self.trial()
-        except PermissionError:                                 # the agent took away the access to its own folder
+        except PermissionError:                                 # the agent removed the access to its own folder
             raise
         except OSError as error:                                # such as a full disk
             raise KitError(f"this machine could not do the trial: {error}") from error
@@ -122,7 +122,7 @@ class CommandSession:
             crashed = code not in (0, None) and not answered
             if code is None:
                 failed.insert(0, "timed_out")
-            elif code and failed:                               # an agent that did the work may exit as it likes
+            elif code and failed:                               # if the work is right, the exit code does not matter
                 failed.insert(0, f"agent_exited_with_code_{code}")
             if failed:
                 self.keep_log(task, trial, log)
@@ -149,7 +149,7 @@ class CommandSession:
 
 @contextmanager
 def hosted(task: Task, folder: Path) -> Iterator[Any]:
-    """Some tasks react to the agent during the trial. This looks at the folder until the agent ends."""
+    """Some tasks react to the agent during the trial. This watches the folder until the agent ends."""
     if not task.draft.host:
         yield None
         return
@@ -170,18 +170,18 @@ def hosted(task: Task, folder: Path) -> Iterator[Any]:
 
 @contextmanager
 def temporary_folder() -> Iterator[Path]:
-    """A process that the agent left behind can still write files, and a container can leave files of another user. The
-    folder then stays, because this must not change the result."""
+    """Stays behind if it can't be removed, because that must not change the result. A process that the agent left behind
+    can still write files, and a container can leave files of another user."""
     folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
     try:
         yield Path(folder.name)
     finally:
-        with suppress(OSError, RecursionError):     # Python 3.10 and 3.11 do not ignore every error
+        with suppress(OSError, RecursionError):     # Python 3.10 and 3.11 don't ignore every error
             folder.cleanup()
 
 
 def keep_files(folder: Path, place: Path) -> None:
-    """Links are copied as links, because the agent could point one anywhere. A problem here is not a mistake of the agent."""
+    """Copies links as links, because the agent could point one anywhere. A problem here isn't the agent's mistake."""
     try:
         shutil.copytree(folder, place, symlinks=True)
     except OSError as error:
@@ -202,13 +202,13 @@ def run_in_shell(trials: Trials, folder: Path, usage: Path, log: Path) -> int | 
         except subprocess.TimeoutExpired:
             return None
         finally:
-            kill(process)                                       # what the agent started must not go on after a trial
+            kill(process)                                       # also stop what the agent started
             process.wait()
             trials.running.discard(process)
 
 
 def workspace(case, run) -> Result:
-    """The end state is right. It was graded in the folder, before the folder was removed."""
+    """Whether the end state is right. It was graded in the folder, before the folder was removed."""
     turn = run.conversations[0].turns[0]
     if turn.data is None:
         return Result("n/a", "the workspace was not graded")

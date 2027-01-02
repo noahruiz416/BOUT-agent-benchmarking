@@ -71,7 +71,7 @@ def research(rng, level, note="", impossible=False) -> Draft:
 
 
 class World:
-    """Companies that are sold, renamed and counted over time, and the pages that tell about it."""
+    """Companies that are sold, renamed and counted over time, and the pages that report it."""
 
     def __init__(self, rng, level: int):
         count = [6, 10, 14][level - 1]
@@ -92,14 +92,14 @@ class World:
             day = self.day(rng, 2022)
             self.pages.append((day, REGISTER, f"{self.names[i]} is an independent company." if owner[i] is None
                                else f"{self.names[i]} is owned by {self.names[owner[i]]}.", None))
-        self.claimed = dict(owner)          # what somebody believes who overlooks the dates, the cancelled sales and the rumours
+        self.claimed = dict(owner)          # what somebody believes if they overlook the dates, the cancelled sales and the rumours
         movers = rng.sample(range(1, count), min(count - 1, 2 + 2 * level))
         days = sorted(rng.sample(range(500), len(movers)))
         kinds = ["sold", "later", "cancelled"] + [rng.choice(["sold", "sold", "later", "cancelled", "rumour"]) for _ in movers[3:]]
         rng.shuffle(kinds)
         for i, kind, offset in zip(movers, kinds, days):
             day = dt.date(2025, 2, 1) + dt.timedelta(days=offset)
-            # not in any reading of the pages can a company own itself
+            # a company can't own itself in any reading of the pages
             others = [j for j in range(count) if j not in (i, owner[i]) and not self.owns(owner, i, j) and not self.owns(self.claimed, i, j)]
             if not others:
                 continue
@@ -153,7 +153,7 @@ class World:
 
         tell(rng.choice([f"NAME employs {now} people.", f"NAME has {now} employees.", f"There are {now} people on the payroll of NAME."]))
         kinds = rng.sample(["correction", "more", "fewer", "new"], rng.choice([1, 1, 2]) + (level == 3))
-        if "correction" in kinds:       # directly after the report that it is about
+        if "correction" in kinds:       # directly after the report it is about
             kinds.sort(key=lambda kind: kind != "correction")
         reported = day
         for kind in kinds:

@@ -8,7 +8,7 @@ from typing import Any
 from ..core import Check, Draft, answer
 
 # Each problem gives a text and (answer, lowest accepted, highest accepted).
-# Without the part in [[ ]], nobody can solve the problem. Estimates have no such part.
+# Without the part in [[ ]], the problem can't be solved. Estimates have no such part.
 
 
 def within(value: float, slack: float) -> tuple[float, float, float]:
@@ -219,8 +219,8 @@ def warranty(rng):
             f"{b}%.]] There is never more than one repair. How many dollars do you gain on average if you buy the warranty? A loss is negative.", money((a * repair + b * new) / 100 - price))
 
 
-# For each kind: the easy problems, the ones with some steps, and the difficult ones. Level 1 has one easy problem of each kind,
-# level 2 adds one with some steps, and level 3 adds a difficult one.
+# For each kind: the easy problems, the ones with some steps, and the hard ones. Level 1 has one easy problem of each kind,
+# level 2 adds one with some steps, and level 3 adds a hard one.
 KINDS = {
     "money": [(coffee_sizes, split_bill), (sale_and_tax, before_discount), (savings, car_loan)],
     "conversions": [(cups_of_milk, oven), (fuel_use, fuel_price), (brew, rain_barrel)],
