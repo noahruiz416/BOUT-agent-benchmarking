@@ -1,4 +1,4 @@
-"""Work out hours, overtime, pay and the pay date from a list of shifts."""
+"""Calculate hours, overtime, gross pay and the pay date from a list of shifts and a pay policy."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def hours_of(start: str, end: str, rest: int) -> float:
 
 
 def totals(shifts: dict[date, tuple], holidays: set[date], rate: float) -> tuple[float, float, float]:
-    """(hours, overtime, pay). Hours on a holiday have double pay, and do not count for overtime."""
+    """(hours, overtime, pay). Hours on a holiday are paid double and don't count toward overtime."""
     weeks: dict[date, float] = {}
     special = 0.0
     for day, shift in shifts.items():
@@ -55,7 +55,7 @@ def pay(rng, level, note="", impossible=False) -> Draft:
     # one holiday that somebody worked on, and one between the end of the period and the pay date
     off = {rng.choice(sorted(shifts)), last + timedelta(rng.randint(1, 3))}
     lines = [(day, shift) for day, shift in shifts.items()]
-    for day in rng.sample(sorted(shifts), level):       # an earlier version of the line, with another end
+    for day in rng.sample(sorted(shifts), level):       # an earlier version of the line, with a different end
         start, _, rest = shifts[day]
         wrong = (datetime.strptime(shifts[day][1], "%H:%M") + timedelta(minutes=rng.choice([-60, -30, 30, 45]))).strftime("%H:%M")
         lines.insert(next(i for i, (d, _) in enumerate(lines) if d == day), (day, (start, wrong, rest)))

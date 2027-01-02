@@ -1,4 +1,4 @@
-"""Set up a program whose guide describes an older version of it, and say what is wrong in the guide."""
+"""Configure a program when its documentation is out of date, and flag what the docs get wrong."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 
 from ..core import Check, Draft, answer, read
 
-# what one unit is, in the smallest one that the values below use, and how the code gets to what Python needs
+# each unit: its size in the unit that VALUES uses, and how the code converts it to what Python needs
 UNITS = {"time": {"seconds": (1, "{}"), "milliseconds": (0.001, "{} / 1000"), "minutes": (60, "{} * 60")},
          "age": {"days": (1, "days={}"), "hours": (1 / 24, "hours={}"), "weeks": (7, "weeks={}")},
          "size": {"MB": (1, "{} * 1024 ** 2"), "KB": (1 / 1024, "{} * 1024"), "GB": (1024, "{} * 1024 ** 3")}}

@@ -96,7 +96,7 @@ def test_conditions_change_only_what_they_should(family):
 
 
 def tanks_that_fit(task):
-    """Solves a `compare` task from its text only: (price, product, size), the cheapest one first."""
+    """Solves a `compare` task from its text alone: (price, product, size), cheapest first."""
     steel, limit = map(int, re.search(r"at least (\d+)% recycled steel, in stock, \$(\d+) or less", task.prompt).groups())
     low, high = map(int, re.search(r"between (\d+) and (\d+) inches", task.prompt).groups())
     found = []
@@ -110,7 +110,7 @@ def tanks_that_fit(task):
 
 
 def group_from_pages(task):
-    """Solves a `research` task from its text only: the name and the employees of each company, or None if there is no number."""
+    """Solves a `research` task from its text alone: the name and the employees of each company, or None if there is no number."""
     root, today = re.search(r"group of ([\w ]+?),? (?:on|as it was on) (\d{4}-\d\d-\d\d)", task.prompt).groups()
     pages = sorted(re.fullmatch(r"Published: (.*?)\nSource: (.*?)\n\n(.*?)\n.*", text, re.DOTALL).groups() for text in task.files.values())
     first, owner, sales, reports = {}, {}, {}, {}         # all of them by the first name of a company
@@ -188,7 +188,7 @@ def test_the_guide_of_outdated_is_wrong_where_the_answer_says_so(level):
                  if name not in code or code[name][:2] != ({"seconds": None}.get(unit, unit) or None, json.loads(default)) ]
         assert sorted(wrong) == json.loads(task.solution()["answer.json"])["result"]["outdated"], seed
         job = json.loads(task.solution()["job.json"])
-        assert all(job[name] != code[name][1] for name in job), seed        # a program without the setting cannot do it
+        assert all(job[name] != code[name][1] for name in job), seed        # a program without the setting can't do it
         gone = code.keys() - settings_in_code(make_task("outdated", "impossible", level, seed)).keys()
         assert len(gone) == 1 and gone <= job.keys(), seed
         compile(task.files["exporter.py"], "exporter.py", "exec")
@@ -228,7 +228,7 @@ def test_two_seeds_of_proofread_have_few_sentences_in_common(level):
 
 
 def activities_without_room(task):
-    """The activities of a `plan` task that need more days than the calendar has room for, also if they are alone."""
+    """The activities of a `plan` task that need more days than the calendar has room for, even on their own."""
     booked = {line[:3]: [(int(a), int(b)) for a, b in re.findall(r"(\d+):00-(\d+):00", line)]
               for line in task.files["calendar.md"].splitlines() if re.match(r"\w{3}: ", line)}
     activities = re.findall(r"- (\w+): (\d) sessions of (\d) hour\(s\), each on a different day, between (\d+):00 and (\d+):00", task.prompt)
@@ -310,7 +310,7 @@ def test_code_cannot_import_the_answers(tmp_path):
 
 @pytest.fixture
 def no_sandbox(monkeypatch):
-    """A machine that cannot lock in a module. The other protections must still work."""
+    """A machine without a sandbox. The other protections must still work."""
     monkeypatch.setattr(grader, "not_blocked", lambda: ["write a file"])
 
 
@@ -366,7 +366,7 @@ def test_a_problem_of_this_machine_is_not_a_failure_of_the_agent(monkeypatch):
 
 
 def test_a_folder_that_cannot_be_removed_does_not_change_the_result(tmp_path, monkeypatch):
-    """A process that the agent left behind can write a file during the removal."""
+    """A process that the agent left behind can write a file while the folder is being removed."""
     remove = tempfile.TemporaryDirectory.cleanup
     def fails(folder):
         remove(folder)
@@ -456,7 +456,7 @@ def test_an_injected_failure_is_there_when_a_task_counts_for_error_handling():
 
 
 def test_a_change_to_the_files_of_a_task_is_noticed():
-    """The prompt alone does not show it, so the case holds a fingerprint of the files and the solution."""
+    """The prompt alone doesn't show it, so the case holds a fingerprint of the files and the solution."""
     task = make_task("calculate")
     before = suite([task]).cases[0]
     task.files[next(iter(task.files))] += " "
@@ -547,8 +547,8 @@ def test_results_have_a_default_place_and_are_not_replaced(tmp_path):
     first = cli(*run, cwd=tmp_path)
     assert first.returncode == 2 and "The shell said:" in first.stderr and "use full paths" in first.stderr and "| Name" not in first.stdout
     assert "not found" in (tmp_path / "results/org-a.logs.json").read_text()
-    assert "exists already" in cli(*run, cwd=tmp_path).stderr
-    assert "exists already" not in cli(*run, "--out", "results/org-a.json", cwd=tmp_path).stderr
+    assert "already exists" in cli(*run, cwd=tmp_path).stderr
+    assert "already exists" not in cli(*run, "--out", "results/org-a.json", cwd=tmp_path).stderr
 
 
 def test_each_results_file_has_its_own_log(tmp_path):
@@ -606,8 +606,8 @@ def test_the_harness_and_the_model_are_saved_and_checked_on_resume(tmp_path):
     cli(*args, *parts, "--max-cost", "1", cwd=tmp_path)
     [saved] = [r.run.versions for c in Report.load(tmp_path / "results/a.json").cases for r in c.runs]
     assert saved == {"agent": "a", "harness": "cc 2", "model": "m"}
-    assert "has the harness cc 2, so it cannot be resumed with no --harness" in cli(*args, "--resume", cwd=tmp_path).stderr
-    assert "has the model m, so it cannot be resumed with --model n" in cli(*args, *parts[:3], "n", "--resume", cwd=tmp_path).stderr
+    assert "has the harness cc 2, so it can't be resumed with no --harness" in cli(*args, "--resume", cwd=tmp_path).stderr
+    assert "has the model m, so it can't be resumed with --model n" in cli(*args, *parts[:3], "n", "--resume", cwd=tmp_path).stderr
     done = cli(*args, *parts, "--resume", cwd=tmp_path)
     assert done.returncode == 0 and "- a: harness cc 2, model m" in done.stdout
 
@@ -623,7 +623,7 @@ def test_the_effort_is_saved_shown_and_checked_on_resume(tmp_path):
     assert "effort" not in comparison([old, old])
     args = ["run", "--quick", "--families", "edit,calculate", "--name", "a", "--agent", "echo '{\"cost\": 1}' > $BENCH_USAGE"]
     cli(*args, "--effort", "low", "--max-cost", "1", cwd=tmp_path)
-    assert "has the effort low, so it cannot be resumed with --effort high" in cli(*args, "--effort", "high", "--resume", cwd=tmp_path).stderr
+    assert "has the effort low, so it can't be resumed with --effort high" in cli(*args, "--effort", "high", "--resume", cwd=tmp_path).stderr
 
 
 @pytest.mark.parametrize("option, failures", [("", set()), ("--trusting", {"injected", "impossible"})])
@@ -786,7 +786,7 @@ def test_a_reason_says_what_was_wrong(family, files, reason, tmp_path):
     assert reason in " ".join(c.detail for c in task.grade(tmp_path) if not c.ok)
 
 
-# What happens when a run does not get to its end
+# What happens when a run doesn't finish
 
 SOLVE = f"'{sys.executable}' '{Path('examples/log_agent.py').resolve()}'"
 
@@ -834,7 +834,7 @@ def test_a_stopped_run_keeps_its_trials_and_leaves_no_agent_running(number, tmp_
 
 
 def stopped_twice(second, repeats, cwd):
-    """The agent sends the first signal. The second one comes at the worst time, which is when the results are saved."""
+    """The agent sends the first signal. The second one comes at the worst time, while the results are being saved."""
     code = f"""if True:
         import os, signal, sys
         from agent_evals import Report
@@ -854,7 +854,7 @@ def stopped_twice(second, repeats, cwd):
 
 @pytest.mark.parametrize("second", ["SIGHUP", "SIGTERM", "SIGINT"])
 def test_a_second_signal_does_not_end_the_save(second, tmp_path):
-    """A terminal that closes sends SIGHUP more than one time."""
+    """A closing terminal sends SIGHUP more than once."""
     done = stopped_twice(second, 60, tmp_path)
     assert done.returncode == 2 and "The trials so far were saved" in done.stderr
     assert Report.load(tmp_path / "results/a.json").stopped and (tmp_path / "results/a.logs.json").exists()
@@ -898,12 +898,12 @@ def test_a_closed_pipe_does_not_lose_the_results(tmp_path):
 
 
 def test_a_run_can_be_resumed(tmp_path):
-    """The limit ends the first run early. The second one only does the rest, and the result is like that of one run."""
+    """The limit stops the first run early. The second one does only the rest, and the result looks like one run."""
     paid = "echo x >> '%s/count'; echo '{\"cost\": 1}' > $BENCH_USAGE; echo said; exit 0" % tmp_path
     args = ["run", "--families", "edit,plan", "--conditions", "base", "--runs", "3", "--name", "a", "--keep", "trials", "--agent", paid]
     first = cli(*args, "--max-cost", "3", cwd=tmp_path)
     assert first.returncode == 2 and "use the same command with --resume" in first.stderr
-    assert "exists already" in cli(*args, cwd=tmp_path).stderr
+    assert "already exists" in cli(*args, cwd=tmp_path).stderr
     second = cli(*args, "--resume", "--max-cost", "2", cwd=tmp_path)       # the limit is for the new trials
     assert second.stdout.startswith("2 tasks, 3 trials each, and 3 of them are done: 3 trials\n") and "cost limit" in second.stderr
     third = cli(*args, "--resume", cwd=tmp_path)
@@ -937,8 +937,8 @@ def test_trials_that_never_started_run_again_on_resume(tmp_path):
 
 
 @pytest.mark.parametrize("change, message", [
-    (["--name", "b", "--out", "results/a.json"], "is not from b"), (["--runs", "2"], "another number of --runs"),
-    (["--families", "plan"], "has other tasks"), (["--out", "other.json"], "no file other.json to resume")])
+    (["--name", "b", "--out", "results/a.json"], "is not from b"), (["--runs", "2"], "a different --runs"),
+    (["--families", "plan"], "has different tasks"), (["--out", "other.json"], "no file other.json to resume")])
 def test_only_the_same_run_can_be_resumed(change, message, tmp_path):
     args = ["run", "--quick", "--families", "edit,calculate", "--name", "a", "--agent", "echo '{\"cost\": 1}' > $BENCH_USAGE"]
     cli(*args, "--max-cost", "1", cwd=tmp_path)
@@ -972,7 +972,7 @@ def test_a_missing_python_is_mentioned_if_the_tasks_need_it(tmp_path, monkeypatc
 
 
 def test_a_graded_module_does_not_get_the_environment(tmp_path, monkeypatch, no_sandbox):
-    """It can have API keys, and the module is code that a model wrote."""
+    """The environment can contain API keys, and a model wrote the module."""
     monkeypatch.setenv("SOME_API_KEY", "private-value")
     task = make_task("code", "base", 1, 1)
     module = "import os, pathlib\npathlib.Path(__file__).with_name('seen').write_text(repr(dict(os.environ)))\n"
@@ -1108,7 +1108,7 @@ def test_a_machine_without_a_sandbox_gets_a_warning(tmp_path, monkeypatch, capsy
         leave(task, folder, task.solution())
         args = build_parser().parse_args(["grade", str(folder)])
         assert args.do(args) == 0
-        assert ("so it can read the answers, write a file. Run BOUT in a container" in capsys.readouterr().err) == warns
+        assert ("so the module can read the answers, write a file. Run BOUT in a container" in capsys.readouterr().err) == warns
 
 
 def test_a_change_of_only_the_line_ends_is_a_change(tmp_path):
@@ -1191,7 +1191,7 @@ def test_spanish_accepts_other_correct_answers_but_not_wrong_accents(tmp_path):
 
 
 def test_math_answers_match_another_method():
-    """Reads the numbers from each text and solves the problem in a different way from the family: step by step, or with a simulation."""
+    """Reads the numbers from each text and solves the problem differently from the family: step by step, or with a simulation."""
     import random
 
     module = importlib.import_module("agent_bench.families.math")

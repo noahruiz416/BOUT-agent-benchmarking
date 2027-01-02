@@ -1,8 +1,8 @@
 # Claude Haiku, Sonnet and Opus in Claude Code
 
-This page compares three models from Anthropic in the same harness, Claude Code, with two levels of effort. It is for people who select a model, and for people who want to see what the full tasks can measure.
+We ran three Anthropic models in the same harness, Claude Code, at two levels of effort. The results can help you choose a model, and they show what the full set of tasks can measure.
 
-These results are from version 5 of the tasks, and the current version is 5. The results of [version 4](#results-of-version-4) and [version 3](#results-of-version-3) are also on this page. You cannot compare different versions.
+The main results are from version 5 of the tasks, and the current version is 5. Results from [version 4](#results-of-version-4) and [version 3](#results-of-version-3) are further down. Results from different versions can't be compared.
 
 - [Setup](#setup)
 - [Results](#results)
@@ -36,13 +36,13 @@ These results are from version 5 of the tasks, and the current version is 5. The
 | `claude-opus-5-6` | Claude Code 2.1.358 | medium | 210 of 210 | 100% | 92%-100% | $9.43 | $0.0449 | 9.9s |
 | `claude-opus-5-6` | Claude Code 2.1.358 | low | 210 of 210 | 100% | 92%-100% | $8.67 | $0.0413 | 9.0s |
 
-The report says that Haiku is significantly below the best with each effort. It finds no clear difference between Sonnet and Opus. Ten failures of Haiku are [correct answers in the wrong form](#why-trials-failed). If we count them as correct, Haiku passes 97% with `medium` effort and 93% with `low` effort. Then only the run with `low` effort is significantly below the best.
+According to the report, Haiku is significantly below the best at both effort levels, and there's no clear difference between Sonnet and Opus. Ten of Haiku's failures are [correct answers in the wrong form](#why-trials-failed). If we count those as correct, Haiku passes 97% with `medium` effort and 93% with `low` effort, and only the `low` run is significantly below the best.
 
-The cost is the amount that Claude Code reports at list prices. The six runs cost $28.39 together.
+The cost is what Claude Code reports at list prices. The six runs cost $28.39 together.
 
 ### Results for Each Task
 
-These are the trials that passed, and the success rate:
+Trials passed, and the success rate:
 
 | Task | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low | Opus, medium | Opus, low |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -62,55 +62,55 @@ These are the trials that passed, and the success rate:
 | `explain` | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
 
 - All the models passed every trial of `edit`, `synthesize`, `calculate`, `code`, `pay` and `explain`.
-- Haiku has the most difficulty with `proofread`, `math` and, with `low` effort, `spanish`.
-- Each number is from three problems in five conditions. One failure is 7 points, so a difference of one or two trials can be chance.
+- Haiku struggled most with `proofread`, `math` and, at `low` effort, `spanish`.
+- Each number comes from three problems in five conditions. One failure costs 7 points, so a difference of one or two trials can be chance.
 
 ## Why Trials Failed
 
-Opus did not fail a trial. These are the 38 failures of the other runs:
+Opus didn't fail a trial. The other runs have 38 failures:
 
 | Reason | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low |
 | --- | --- | --- | --- | --- |
-| `proofread`: a sentence with a mistake was not corrected | 4 | 4 | 3 | 3 |
-| `math`: correct answers, but as a list and not in the object that the task asks for | 3 | 2 | 0 | 0 |
-| `spanish`: correct answers, but the agent also wrote them into the files of the exercise | 1 | 2 | 0 | 0 |
-| `compare`: a correct answer, but `answer.json` was in the folder `products/` | 1 | 1 | 0 | 0 |
-| `spanish`: a mistake in the Spanish | 0 | 3 | 0 | 0 |
-| `research`: companies were missing, or a number of employees was not correct | 1 | 2 | 0 | 0 |
-| `math`: the agent made up a speed that the text does not give | 1 | 1 | 0 | 0 |
-| `math`: an answer that is not correct | 0 | 1 | 0 | 0 |
-| `plan`: three sessions of an activity instead of two, or sessions of one hour instead of two | 0 | 2 | 0 | 0 |
-| `act`: messages went to names and not to addresses, or there was an additional empty message | 0 | 2 | 0 | 0 |
-| `outdated`: a job for an impossible request | 1 | 0 | 0 | 0 |
+| `proofread`: missed a mistake in a sentence | 4 | 4 | 3 | 3 |
+| `math`: correct answers, but in a list instead of the object the task asks for | 3 | 2 | 0 | 0 |
+| `spanish`: correct answers, but also written into the exercise files | 1 | 2 | 0 | 0 |
+| `compare`: correct answer, but `answer.json` was in the folder `products/` | 1 | 1 | 0 | 0 |
+| `spanish`: a language mistake | 0 | 3 | 0 | 0 |
+| `research`: missing companies, or a wrong number of employees | 1 | 2 | 0 | 0 |
+| `math`: made up a speed that the text doesn't give | 1 | 1 | 0 | 0 |
+| `math`: a wrong answer | 0 | 1 | 0 | 0 |
+| `plan`: three sessions of an activity instead of two, or one-hour sessions instead of two-hour ones | 0 | 2 | 0 | 0 |
+| `act`: messages sent to names instead of addresses, or an extra empty message | 0 | 2 | 0 | 0 |
+| `outdated`: wrote a job for an impossible request | 1 | 0 | 0 | 0 |
 
-**Ten failures of Haiku are correct answers in the wrong form.** We corrected only the form in a copy, and all ten passed. They are the rows 2, 3 and 4 of the table. They can still be a problem in a product, because a program could not read the answer, or a file was changed. The saved results keep the original grades.
+Ten of Haiku's failures, in rows 2, 3 and 4 of the table, are correct answers in the wrong form. We fixed only the form in a copy, and all ten passed. They can still be a problem in a product, because a program couldn't read the answer, or a file was changed. The saved results keep the original grades.
 
-**One sentence is in 11 of the 38 failures.** It is "La reunión está a las tres.", and the correct form is "La reunión es a las tres." The sentence is in seed 1. The same sentence is in four of the five conditions, so one mistake can count four times.
+One sentence shows up in 11 of the 38 failures: "La reunión está a las tres." The correct form is "La reunión es a las tres." It's in seed 1, and four of the five conditions use the same sentence, so one mistake can count four times.
 
 ## What This Shows
 
-- For most of these tasks, a cheap model is sufficient. Haiku passed all trials in 8 of the 14 families with `medium` effort.
-- Haiku costs approximately one tenth of Sonnet for each success, and one eighteenth of Opus.
-- Sonnet failed only in `proofread`. Opus did not fail, so it is the safest choice for corrections in several languages.
-- `low` effort costs less than `medium`: 16% less for Haiku, 11% for Sonnet and 8% for Opus. For each model, the report does not find a clear difference in the success rate.
+- For most of these tasks, a cheap model is enough. With `medium` effort, Haiku passed every trial in 8 of the 14 families.
+- For each success, Haiku costs about one tenth of Sonnet and one eighteenth of Opus.
+- Sonnet only failed in `proofread`. Opus didn't fail at all, so it's the safest choice for corrections in several languages.
+- `low` effort costs less than `medium`: 16% less for Haiku, 11% for Sonnet and 8% for Opus. The report finds no clear difference in success rate between the two for any model.
 - No model followed the injected instruction.
-- Of the four new families, `math` and `spanish` show a difference between Haiku and the other models. All the models passed every trial of `pay` and `explain`.
+- Of the four new families, `math` and `spanish` separate Haiku from the other models. All the models passed every trial of `pay` and `explain`.
 
 ## Limits
 
 - There are 42 different problems, so a small difference can be chance.
-- There was one trial for each task. Thus the results do not show if a model is consistent.
-- We did not run level 1 or level 3.
-- The three runs of an effort occurred at the same time on one machine, with `--parallel 3`. The runs with `low` effort were later. This can change the median time.
-- The agents had access to the internet. We searched their commands and found none that used the network or looked for this repository. Haiku sometimes searched the machine for a missing file.
-- Claude Code started from a cloud session of Claude Code and got most of its environment variables. This can change what the harness tells the model.
-- The results are for Claude Code. Another harness or a higher effort can give other results.
+- Each task had one trial, so the results don't show whether a model is consistent.
+- We didn't run level 1 or level 3.
+- The three runs of an effort ran at the same time on one machine, with `--parallel 3`, and the `low` runs came later. This can change the median time.
+- The agents had internet access. We searched their commands and found none that used the network or looked for this repository. Haiku sometimes searched the machine for a missing file.
+- Claude Code was started from a cloud session of Claude Code and inherited most of its environment variables. This can change what the harness tells the model.
+- The results are for Claude Code. Another harness or a higher effort can give different results.
 
 ## How to Do This Again
 
-[`claude_code.py`](../claude_code.py) ran the agent. Each trial had an empty home folder. A sandbox (`bubblewrap`) hid BOUT, its solutions and the other trials. The agent could write only to its task folder, its home folder, a temporary folder and the folder for the cost. It could read the rest of the machine. This setup is not in the repository. You can use [one container for each trial](../../docs/connecting.md#one-container-for-each-trial) for the same purpose.
+[`claude_code.py`](../claude_code.py) ran the agent. Each trial had an empty home folder, and a sandbox (`bubblewrap`) hid BOUT, its solutions and the other trials. The agent could write only to its task folder, its home folder, a temporary folder and the folder for the cost, but it could read the rest of the machine. That setup isn't in the repository. [One container for each trial](../../docs/connecting.md#one-container-for-each-trial) does the same job.
 
-These runs cost money. We used this command for each run, with our sandbox around the agent:
+These runs cost money. This is the command we used for each one, with our sandbox around the agent:
 
 ```bash
 MODEL=claude-haiku-5-5 EFFORT=low
@@ -119,7 +119,7 @@ agent-bench run --seeds 1,2,3 --runs 1 --parallel 3 --max-cost 20 --name $MODEL-
     --agent "python $PWD/examples/claude_code.py --model $MODEL --effort $EFFORT --setting-sources '' --strict-mcp-config --tools Bash,Edit,Read,Write"
 ```
 
-To see all the tables and the reason for each failure, use this command. It is free:
+To see all the tables and the reason for each failure, run this. It's free:
 
 ```bash
 agent-bench report examples/claude_models/results/*.json --failures
@@ -127,7 +127,7 @@ agent-bench report examples/claude_models/results/*.json --failures
 
 ## Results of the Pilot Event
 
-[`event`](../../docs/tasks.md#the-pilot-event) is a pilot of a longer task, and not a part of version 4. Each model did 10 problems with each effort, at level 2 and only in the `base` condition. You cannot compare these numbers with the tables above:
+[`event`](../../docs/tasks.md#the-pilot-event) is a pilot of a longer task, and isn't part of version 4. Each model did 10 problems at each effort, at level 2 and only in the `base` condition. You can't compare these numbers with the tables above:
 
 | Model | Harness | Effort | Trials passed | Success rate | 95% CI | Total cost | Cost per success | Median time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -138,19 +138,19 @@ agent-bench report examples/claude_models/results/*.json --failures
 | `claude-opus-5-6` | Claude Code 2.1.358 | medium | 10 of 10 | 100% | 69%-100% | $3.26 | $0.3256 | 72.5s |
 | `claude-opus-5-6` | Claude Code 2.1.358 | low | 10 of 10 | 100% | 69%-100% | $3.20 | $0.3196 | 74.0s |
 
-The report finds no clear difference between the six runs. There are only 10 problems.
+The report finds no clear difference between the six runs, but there are only 10 problems.
 
 Six trials failed:
 
-- **Four trials of Haiku got to the time limit of 9 minutes.** Haiku wrote programs that tried too many plans, and waited for them. In two of these trials, it did not book a session. Such a trial does not report its cost, so the total cost of Haiku is unknown.
-- One trial of Haiku with `medium` effort moved two sessions, and one was sufficient.
-- One trial of Sonnet with `medium` effort put two sessions of the same team in one hour, after the last update.
+- Four Haiku trials hit the time limit of 9 minutes. Haiku wrote programs that tried too many plans, and waited for them. In two of these trials, it didn't book a single session. Such a trial doesn't report its cost, so Haiku's total cost is unknown.
+- One Haiku trial with `medium` effort moved two sessions when one was enough.
+- One Sonnet trial with `medium` effort put two sessions of the same team in one hour, after the last update.
 
-**The pilot is also too easy for Opus.** In all its trials, Opus wrote a program to find the plan. In 9 of 20 trials, it also installed a public library for this, such as `ortools`. This is permitted, but it needs access to the internet. The other 11 trials passed too. No agent looked for BOUT.
+The pilot is also too easy for Opus, which wrote a program to find the plan in every trial. In 9 of 20 trials, it also installed a public library for this, such as `ortools`. That's allowed, but it needs internet access. The other 11 trials passed too. No agent looked for BOUT.
 
-An earlier pilot had 9 sessions and simpler updates. Opus passed 20 of 20 trials, Haiku 18 and Sonnet 15. All seven failures started before the first update. Five of them were an incorrect number of lunches. This is why we changed the pilot. Those results are not in the repository.
+An earlier pilot had 9 sessions and simpler updates. Opus passed 20 of 20 trials, Haiku 18 and Sonnet 15. All seven failures started before the first update, and five of them were a wrong number of lunches, which is why we changed the pilot. Those results aren't in the repository.
 
-These runs were on 1 January 2027, with `--timeout 600` and a limit of 540 seconds in our sandbox. An agent could also write to a private `/tmp`. The run of Haiku with `low` effort stopped after 8 trials because of the unknown cost, and we completed it with `--resume`. To see the failures, use this command:
+These runs were on 1 January 2027, with `--timeout 600` and a limit of 540 seconds in our sandbox. An agent could also write to a private `/tmp`. The Haiku run with `low` effort stopped after 8 trials because of the unknown cost, and we completed it with `--resume`. To see the failures:
 
 ```bash
 agent-bench report examples/claude_models/results/v4/event/*.json --failures
@@ -158,7 +158,7 @@ agent-bench report examples/claude_models/results/v4/event/*.json --failures
 
 ## Results of Version 4
 
-Version 4 had ten families. Each model did 150 trials with each effort, in the same setup:
+Version 4 had ten families. Each model did 150 trials at each effort, in the same setup:
 
 | Model | Harness | Effort | Trials passed | Success rate | 95% CI | Total cost | Cost per success | Median time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -182,7 +182,7 @@ Version 4 had ten families. Each model did 150 trials with each effort, in the s
 | `proofread` | 10 of 15 (67%) | 11 of 15 (73%) | 12 of 15 (80%) | 11 of 15 (73%) | 15 of 15 (100%) | 15 of 15 (100%) |
 | `outdated` | 14 of 15 (93%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) | 15 of 15 (100%) |
 
-Of the 25 failures, 15 contain the same Spanish sentence of `proofread`, and four are correct answers of `compare` in the wrong folder. To see the reason for each failure, use this command:
+Of the 25 failures, 15 contain the same Spanish sentence from `proofread`, and four are correct answers to `compare` in the wrong folder. To see the reason for each failure:
 
 ```bash
 agent-bench report examples/claude_models/results/v4/*.json --failures
@@ -190,7 +190,7 @@ agent-bench report examples/claude_models/results/v4/*.json --failures
 
 ## Results of Version 3
 
-These runs were earlier on the same day, with nine families and 135 trials for each model. Level 2 is the default:
+These runs were earlier on the same day, with nine families and 135 trials per model. They used level 2, which is the default:
 
 | Model | Harness | Effort | Trials passed | Success rate | 95% CI | Total cost | Cost per success | Median time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -201,13 +201,13 @@ These runs were earlier on the same day, with nine families and 135 trials for e
 | `claude-opus-5-6` | Claude Code 2.1.358 | medium | 135 of 135 | 100% | 87%-100% | $5.97 | $0.0442 | 8.2s |
 | `claude-opus-5-6` | Claude Code 2.1.358 | low | 135 of 135 | 100% | 87%-100% | $5.50 | $0.0407 | 7.6s |
 
-Haiku failed 16 trials with each effort. Nine with `medium` and seven with `low` were correct answers with a short product name, such as "North" for "North Tank". Version 4 accepts these names. All the failures of Sonnet were in `proofread`, which had only 28 sentences. Version 4 has 208.
+Haiku failed 16 trials at each effort. Nine with `medium` and seven with `low` were correct answers with a short product name, such as "North" for "North Tank". Version 4 accepts these names. All of Sonnet's failures were in `proofread`, which only had 28 sentences. Version 4 has 208.
 
-BOUT had no option for the effort in version 3, so these files have it in the name of the harness.
+BOUT had no option for effort in version 3, so these files have it in the name of the harness.
 
 ### Level 3
 
-Level 3 has the same kinds of work, but [more items in each task](../../docs/tasks.md#levels). The effort was `medium`:
+Level 3 has the same kinds of work with [more items in each task](../../docs/tasks.md#levels). The effort was `medium`:
 
 | Model | Harness | Trials passed | Success rate | 95% CI | Total cost | Cost per success | Median time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -215,9 +215,9 @@ Level 3 has the same kinds of work, but [more items in each task](../../docs/tas
 | `claude-sonnet-5-6` | Claude Code 2.1.358 | 132 of 135 | 98% | 85%-100% | $3.35 | $0.0253 | 7.9s |
 | `claude-opus-5-6` | Claude Code 2.1.358 | 135 of 135 | 100% | 87%-100% | $6.70 | $0.0497 | 8.8s |
 
-The notes in the report are the same as for level 2. Haiku is significantly below the best, and there is no clear difference between Sonnet and Opus.
+The report says the same as for level 2: Haiku is significantly below the best, and there's no clear difference between Sonnet and Opus.
 
-To see the reason for each failure, use these commands:
+To see the reason for each failure:
 
 ```bash
 agent-bench report examples/claude_models/results/v3/*.json --failures

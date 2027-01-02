@@ -1,8 +1,8 @@
-"""Runs Claude Code on a task, and reports what it spent. Use it as a pattern for other agents.
+"""Runs Claude Code on a task and reports its tokens and cost. Use it as a pattern for other agents.
 
     agent-bench run --quick --max-cost 5 --name claude-code --agent "python $PWD/examples/claude_code.py"
 
-It costs money. Anything after the file name is passed on, such as `--model haiku`. The agent can run any command,
+It costs money. Options after the file name go to Claude Code, such as `--model haiku`. The agent can run any command,
 so use a container.
 """
 
@@ -19,7 +19,7 @@ try:
     result = json.loads(done.stdout)
 except ValueError:
     sys.exit(done.returncode or 1)
-if result.get("is_error") and result.get("api_error_status"):      # a limit or an outage is an error, and not a failure of the agent
+if result.get("is_error") and result.get("api_error_status"):      # a rate limit or an outage is an error, not a failure of the agent
     Path("answer.json").unlink(missing_ok=True)
     sys.exit(127)
 usage = result.get("usage", {})

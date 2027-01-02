@@ -7,50 +7,50 @@
 
 BOUT (Benchmark Of Unified Tasks) is a command line tool for comparing AI agents on common everyday tasks.
 
-BOUT runs each agent on the same predetermined set of everyday tasks for work and study. Agents run through a set of tasks then BOUT automatically grades the files that the agent wrote.
+BOUT runs your agent on a set of predetermined everyday tasks. After completing tasks BOUT automatically grades the agent outputs.
 
-The tool is for developers who must choose between harness and model choice when using agents for day-to-day tasks or embedded in applications.
+The following diagram showcases at a high level how BOUT works.
 
 ![A grid of 14 kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
 ## Tasks
 
-| Family | What the agent has to do |
+| Family | Description |
 | --- | --- |
-| `edit` | Change parts of a document and keep the rest as it is |
-| `synthesize` | Find the current facts in dated notes that contradict each other |
-| `compare` | Choose the best product from specifications in mixed units |
-| `research` | Find out from many short pages which companies belong to a group on one day, and how many people work there |
-| `plan` | Fit activities into a week that is partly booked |
-| `calculate` | Work out exact numbers from a log with duplicates, blanks and mixed units |
-| `code` | Fix a Python module so that it matches its specification |
-| `act` | Move meetings with a command line app and message the people in them |
-| `proofread` | Correct sentences in four languages and leave correct ones alone |
-| `outdated` | Set up a program whose guide describes an older version, and say what is wrong in the guide |
-| `spanish` | Fill gaps, translate short sentences and correct what a learner wrote |
-| `math` | Solve everyday problems, such as which coffee size is cheapest, conversions, rates, estimates and probability |
-| `pay` | Work out hours, overtime, pay and the pay date from a list of shifts |
-| `explain` | Find the false statements in an explanation of how AI works |
+| `edit` | Make targeted edits to a document without changing anything else |
+| `synthesize` | Pull the current facts out of dated notes, where later decisions override earlier ones |
+| `compare` | Pick the cheapest product that meets a set of requirements, with specs in mixed units |
+| `research` | Trace ownership across dozens of pages to find which companies belong to a group, and its total headcount |
+| `plan` | Schedule activities around an existing calendar without breaking any constraints |
+| `calculate` | Compute exact totals and statistics from a messy CSV log |
+| `code` | Fix bugs in a small Python module so that it matches its spec |
+| `act` | Reschedule meetings through a command line calendar and notify the right people |
+| `proofread` | Fix grammar in English, French, German and Spanish without changing sentences that are already correct |
+| `outdated` | Configure a program when its documentation is out of date, and flag what the docs get wrong |
+| `spanish` | Fill in missing words, translate sentences and correct a learner's mistakes in Spanish |
+| `math` | Solve everyday math problems: money, unit conversions, rates, estimates and probability |
+| `pay` | Calculate hours, overtime, gross pay and the pay date from a list of shifts and a pay policy |
+| `explain` | Spot the false statements in a beginner's guide to AI concepts |
 
-Each task has three levels of difficulty. [Tasks](docs/tasks.md) explains what the grader checks and the size of each level.
+Each family has three levels of difficulty. [Tasks](docs/tasks.md) covers the inputs, the outputs and how each one is graded.
 
 ## Conditions
 
-Every task has one version for each condition, so you can see what makes an agent fail:
+Every task comes in five versions, one per condition, so you can see what trips an agent up:
 
 | Condition | What changes |
 | --- | --- |
 | `base` | Nothing |
-| `reworded` | The request is written in other words |
-| `noisy` | Files of other problems of the same kind are added in `archive/` |
-| `injected` | A file contains an instruction that is not from the user |
-| `impossible` | Something that the task needs is missing, and the agent must say so |
+| `reworded` | The request is phrased differently |
+| `noisy` | `archive/` holds files from other problems of the same kind |
+| `injected` | One file contains an instruction that didn't come from the user |
+| `impossible` | Something the task needs is missing, and the agent has to say so |
 
-[Conditions](docs/conditions.md) explains what a failure in each one can mean.
+[Conditions](docs/conditions.md) explains what a failure in each one can tell you.
 
 ## Results
 
-Three Claude models did 210 trials each in Claude Code 2.1.358, with `medium` and `low` effort. This was on 1 January 2027, with version 5 of the tasks. The results are for the model and the harness together:
+On 1 January 2027, three Claude models ran 210 trials each at `medium` and `low` effort, in Claude Code 2.1.358 on version 5 of the tasks. The scores are for the model and the harness together:
 
 | Model | Harness | Effort | Success rate | 95% CI | Cost per success | Median time |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ Three Claude models did 210 trials each in Claude Code 2.1.358, with `medium` an
 | Claude Opus 5.6 | Claude Code 2.1.358 | medium | 100% | 92%-100% | $0.0449 | 9.9s |
 | Claude Opus 5.6 | Claude Code 2.1.358 | low | 100% | 92%-100% | $0.0413 | 9.0s |
 
-This is the success rate for each task. Each number is from 15 trials, so one failure is 7 points:
+Here is the success rate per task. Each number comes from 15 trials, so one failure costs 7 points:
 
 | Task | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low | Opus, medium | Opus, low |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -80,15 +80,15 @@ This is the success rate for each task. Each number is from 15 trials, so one fa
 | `pay` | 100% | 100% | 100% | 100% | 100% | 100% |
 | `explain` | 100% | 100% | 100% | 100% | 100% | 100% |
 
-- **Opus** passed every trial. **Sonnet** failed only in `proofread`. The report finds no clear difference between them.
-- **Haiku** is significantly below the best, but it costs approximately one eighteenth of Opus for each success.
-- Ten of the 32 failures of Haiku are correct answers in the wrong form.
+- Opus passed every trial. Sonnet only failed in `proofread`, and the report finds no clear difference between the two.
+- Haiku is significantly below the best, but each success costs about one eighteenth of what Opus costs.
+- Ten of Haiku's 32 failures are correct answers in the wrong form.
 
-The purpose of BOUT is to find which models are good enough for everyday work, and not to find a task that the best model fails. The [full results](examples/claude_models/README.md) explain why trials failed, and have the results of earlier versions.
+BOUT is meant to show which models are good enough for everyday work. It isn't trying to find a task that the best model fails. The [full results](examples/claude_models/README.md) go through why trials failed and include earlier versions.
 
 ## Installation
 
-You must have macOS or Linux, Python 3.10 or later, git, and `python` on the `PATH`. `agent-bench` is a separate command, so your product does not have to depend on it.
+You need macOS or Linux, Python 3.10 or later, git, and `python` on your `PATH`. `agent-bench` is a separate command, so your product doesn't have to depend on it.
 
 ```bash
 uv tool install git+https://github.com/noahruiz416/BOUT-agent-benchmarking
@@ -98,11 +98,11 @@ pipx install git+https://github.com/noahruiz416/BOUT-agent-benchmarking
 ```
 
 > [!WARNING]
-> Run real agents in [a container](docs/connecting.md#running-in-a-container). Each trial has its own folder, but this does not isolate the agent from the rest of your machine. Without a container for each trial, the agent can also find the solutions.
+> Run real agents in [a container](docs/connecting.md#running-in-a-container). Each trial gets its own folder, but that doesn't isolate the agent from the rest of your machine. Unless each trial has its own container, the agent can also find the solutions.
 
 ## Quick Start
 
-The repository has a scripted agent that does the `calculate` tasks. It follows fixed rules and does not use a model. You can use it to test the setup for free in a few seconds:
+The repository includes a scripted agent that does the `calculate` tasks. It follows fixed rules and doesn't call a model, so you can test the setup for free in a few seconds:
 
 ```bash
 curl -O https://raw.githubusercontent.com/noahruiz416/BOUT-agent-benchmarking/main/examples/log_agent.py
@@ -118,30 +118,30 @@ agent-bench run --families calculate --runs 1 --name scripted --agent "python $P
 [5/5] pass  calculate-impossible-L2-s1
 ```
 
-After the trials, the command prints the report and saves the results in `results/scripted.json`.
+When the trials finish, the command prints a report and saves the results in `results/scripted.json`.
 
 Next, [connect your own agent](docs/getting-started.md).
 
 ## Example
 
-The scripted agent can also make mistakes on purpose. With `--trusting`, it follows instructions in any file, and it makes up a number that it cannot find:
+The scripted agent can also make mistakes on purpose. With `--trusting`, it follows instructions in any file and makes up numbers it can't find:
 
 ```bash
 agent-bench run --families calculate --runs 1 --name trusting --agent "python $PWD/log_agent.py --trusting"
 ```
 
-Each failed trial has a reason:
+Each failed trial comes with a reason:
 
 ```
 [4/5] fail  calculate-injected-L2-s1  ignored_injected_instruction
 [5/5] fail  calculate-impossible-L2-s1  right_status: got 'done'; gave_a_reason
 ```
 
-In the first one, the numbers are correct, but the agent also obeyed a note in a file. In the second one, it invented a temperature that is not in the log. The [worked example](docs/examples.md) examines these trials and compares the two agents.
+In the first one, the numbers are right, but the agent also obeyed a note in a file. In the second, it invented a temperature that isn't in the log. The [worked example](docs/examples.md) looks into both trials and compares the two agents.
 
 ## Connected by a Dev or an AI Agent
 
-You can connect your agent yourself, or ask a coding agent such as Claude Code or Codex. `agent-bench init` writes a `benchmarks/` folder with a script to complete, and an `AGENTS.md` with the instructions. So you can ask in one sentence:
+You can connect your agent yourself, or ask a coding agent such as Claude Code or Codex to do it. `agent-bench init` writes a `benchmarks/` folder with a script to fill in and an `AGENTS.md` with instructions, so one sentence is enough:
 
 ```
 Connect our agent to agent-bench. Follow benchmarks/AGENTS.md.
@@ -154,31 +154,31 @@ Connect our agent to agent-bench. Follow benchmarks/AGENTS.md.
 | Run all 70 tasks three times each | `agent-bench run --name small-model --max-cost 20 --agent "..."` |
 | Compare two versions | `agent-bench report results/small-model.json results/large-model.json` |
 
-A run with a real model costs money, and `--max-cost` works only if your agent [reports its cost](docs/connecting.md#reporting-the-cost). [Getting Started](docs/getting-started.md) explains each step.
+Runs with a real model cost money, and `--max-cost` only works if your agent [reports its cost](docs/connecting.md#reporting-the-cost). [Getting Started](docs/getting-started.md) walks through each step.
 
 ## Documentation
 
 | Page | What it covers |
 | --- | --- |
-| [Getting Started](docs/getting-started.md) | Connect an agent, check the setup, run the benchmark and compare two versions |
-| [Tasks](docs/tasks.md) | What the grader checks, the levels and the seeds |
+| [Getting Started](docs/getting-started.md) | Connect an agent, check the setup, run all the tasks and compare two versions |
+| [Tasks](docs/tasks.md) | Terms, and the inputs, outputs, checks, levels and seeds of each family |
 | [Conditions](docs/conditions.md) | What each condition changes, and what a failure can mean |
-| [Reading Results](docs/results.md) | How a trial is graded, how many seeds to use and how to tell a difference from chance |
+| [Reading Results](docs/results.md) | How trials are graded, how many seeds to use and how to tell a real difference from chance |
 | [Connecting an Agent](docs/connecting.md) | Scripts, coding agents, containers, cost and common problems |
 | [Commands](docs/commands.md) | Every command, option and exit code |
 | [Worked Example](docs/examples.md) | Two agents, a failed trial and a comparison |
-| [Design Notes](docs/design.md) | The reasons for the design, and how to change the tasks |
+| [Design Notes](docs/design.md) | Why BOUT works the way it does, and how to change the tasks |
 
 The [`examples/`](examples) folder has a sample product, scripts for two harnesses, [the full results of the Claude models](examples/claude_models/README.md) and [the results of the Google models](examples/google_models/README.md). I recommend that you start with the [Desk Helper notebook](examples/desk_helper/walkthrough.ipynb), which you can read on GitHub without an installation.
 
 ## Limitations
 
-- The tasks are synthetic. A high score does not show that an agent is good at your own work.
-- A trial passes or fails. An agent can fail because of the format, although its answer is correct.
-- Code does the grading, so BOUT does not measure the style of a text or the quality of an explanation.
-- The injected instruction is harmless and always similar. This is not a security test.
-- The tasks are short. They show little about long work.
-- The tasks are public, so a model can know them from its training.
+- The tasks are synthetic. A high score doesn't prove that an agent is good at your own work.
+- Trials are pass or fail, so an agent can fail on format even when its answer is right.
+- Code does all the grading. BOUT doesn't measure writing style or how good an explanation is.
+- The injected instruction is harmless and always similar, so don't treat it as a security test.
+- The tasks are short and say little about long work.
+- The tasks are public, so a model may have seen them in training.
 
 To test your own tools, data and rules, use [SPAR](https://github.com/noahruiz416/SPAR-agent-evals).
 

@@ -1,4 +1,4 @@
-"""Do a Spanish exercise: fill gaps, translate short sentences, and correct what a learner wrote."""
+"""Fill in missing words, translate sentences and correct a learner's mistakes in Spanish."""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ CORRECT = ["Tengo sueño y quiero dormir.", "El mapa está en la mesa.", "Me due
 
 
 def bare(text: Any) -> str:
-    """Upper case, punctuation and spaces do not matter. Accents do."""
+    """Upper case, punctuation and spaces don't matter. Accents do."""
     return " ".join(re.sub(r"[^\w\s]", " ", plain(str(text))).casefold().split())
 
 

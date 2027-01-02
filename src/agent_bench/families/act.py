@@ -1,4 +1,4 @@
-"""Calendar simulation, task generation and grading for the act family."""
+"""Reschedule meetings through a command line calendar and notify the right people."""
 
 from __future__ import annotations
 
@@ -55,7 +55,6 @@ main(sys.argv[1:])
 '''
 
 
-# Take actions in an app, tell the right people, and leave everything else alone.
 def act(rng, level, note="", impossible=False) -> Draft:
     base = ["Budget review", "Design sync", "Hiring check", "Launch prep", "Team lunch", "Vendor call"]
     titles = [t for name in base for t in (name, f"{name} (follow-up)")]    # easy to mix up
@@ -107,7 +106,7 @@ def act(rng, level, note="", impossible=False) -> Draft:
 
 
 def tells(text: str, new: tuple[str, int], old: tuple[str, int]) -> bool:
-    """The message has the new time, as `Thu 9:00` or `Thu 09:00`. It can also have the old time, but not one of another meeting."""
+    """The message has the new time, as `Thu 9:00` or `Thu 09:00`. It can also have the old time, but not the time of another meeting."""
     day, hour = new
     times = {(d, int(h)) for d, h in re.findall(rf"\b({'|'.join(DAYS)})[a-z]*\.?,?(?: at)? (\d{{1,2}}):\d\d", text)}
     return bool(re.search(rf"{day} 0?{hour}:00(?!\d)", text)) and times <= {new, old}

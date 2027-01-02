@@ -1,4 +1,4 @@
-"""Fix mistakes in several languages and leave correct sentences alone, even ones that look wrong."""
+"""Fix grammar in English, French, German and Spanish without changing sentences that are already correct."""
 
 from __future__ import annotations
 
@@ -62,13 +62,13 @@ CORRECT = [
 
 
 def some(rng, rows: list, count: int) -> list[list[str]]:
-    """Each one is a sentence and its corrections, with the same words in the gap."""
+    """Sentences with their corrections, with the same words in the gap."""
     return [[text.replace("{}", word) for text in texts]
             for texts, words in rng.sample(rows, count) for word in [rng.choice(words.split("|"))]]
 
 
 def plain(text: str) -> str:
-    """A curly apostrophe or an accent that is stored as its own character is not a mistake."""
+    """A curly apostrophe or an accent that is stored as its own character isn't a mistake."""
     return unicodedata.normalize("NFC", text).replace("\u2019", "'")
 
 

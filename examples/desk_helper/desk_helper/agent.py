@@ -1,4 +1,4 @@
-"""The assistant: a model, a prompt, the tools, and a check that something was really saved."""
+"""The assistant: a model, a prompt, the tools, and a check that it really saved something."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,7 +36,7 @@ class Reply:
 
 @wrap_tool_call
 def tell_the_model(request, handler):
-    """A tool that fails should not end the work. The model gets to see the problem."""
+    """A tool that fails shouldn't end the work. The model gets the error as text."""
     try:
         return handler(request)
     except Exception as error:
@@ -44,7 +44,7 @@ def tell_the_model(request, handler):
 
 
 def load_model(name: str):
-    """A model by the name that LangChain knows, such as `openai:...`."""
+    """The model with this name in LangChain, such as `openai:...`."""
     return init_chat_model(name, temperature=0.7, max_tokens=2000)
 
 
