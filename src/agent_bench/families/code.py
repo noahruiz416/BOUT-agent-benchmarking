@@ -1,4 +1,4 @@
-"""Correct the functions of a Python module that do not agree with its specification. The grader uses hidden inputs."""
+"""Fix bugs in a small Python module so that it matches its spec."""
 
 from __future__ import annotations
 

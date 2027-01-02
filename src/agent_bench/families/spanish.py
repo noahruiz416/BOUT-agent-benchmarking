@@ -1,4 +1,4 @@
-"""Complete, translate and correct Spanish sentences."""
+"""Fill in missing words, translate sentences and correct a learner's mistakes in Spanish."""
 
 from __future__ import annotations
 

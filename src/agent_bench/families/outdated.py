@@ -1,4 +1,4 @@
-"""Write a configuration file for a program, and list the incorrect settings in a guide for an older version."""
+"""Configure a program when its documentation is out of date, and flag what the docs get wrong."""
 
 from __future__ import annotations
 

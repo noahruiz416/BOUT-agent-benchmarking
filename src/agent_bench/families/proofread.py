@@ -1,4 +1,4 @@
-"""Correct the grammar errors in sentences in four languages. Correct sentences must stay identical."""
+"""Fix grammar in English, French, German and Spanish without changing sentences that are already correct."""
 
 from __future__ import annotations
 

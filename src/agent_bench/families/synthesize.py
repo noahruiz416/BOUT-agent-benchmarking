@@ -1,4 +1,4 @@
-"""Find the last decision for each project value in dated notes, and write a summary."""
+"""Pull the current facts out of dated notes, where later decisions override earlier ones."""
 
 from __future__ import annotations
 

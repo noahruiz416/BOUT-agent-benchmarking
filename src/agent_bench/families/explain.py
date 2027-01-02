@@ -1,4 +1,4 @@
-"""Identify the false statements in a numbered list about AI concepts."""
+"""Spot the false statements in a beginner's guide to AI concepts."""
 
 from __future__ import annotations
 

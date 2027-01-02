@@ -17,22 +17,22 @@ The following diagram showcases at a high level how BOUT works.
 
 | Family | Description |
 | --- | --- |
-| `edit` | Change the specified owner, date and budget values in `plan.md`. Do not change other text. |
-| `synthesize` | Read dated project notes. Find the last decision for the owner, venue, budget and launch date. Write a summary of 60 words maximum. |
-| `compare` | Read the product pages of 4 to 16 water tanks. Convert the units. Select the tank with the lowest price that meets all requirements. |
-| `research` | Read 25 to 80 pages about sales, names and employees of companies. List the companies in one group on a specified date. Calculate the total number of employees. |
-| `plan` | Read the calendar of one week. Schedule 3 to 5 activities in the free hours. Obey all rules for days, times and durations. |
-| `calculate` | Read a job log with duplicate rows, missing times and different units. Calculate the total time, the median time, the longest streak and the days to a deadline. |
-| `code` | Compare a Python module with its specification. Correct the functions that do not agree with the specification. |
-| `act` | Move 1 to 3 meetings with a command line application. Send one message to each participant for each moved meeting. |
-| `proofread` | Correct the grammar errors in English, French, German and Spanish sentences. Do not change correct sentences. |
-| `outdated` | Write a configuration file for a program. The settings guide is for an older version. List each incorrect setting in the guide. |
-| `spanish` | Complete sentences that have a missing word. Translate English sentences into Spanish. Correct the errors in the sentences of a learner. |
-| `math` | Solve word problems about money, unit conversions, rates, estimates and probability. |
-| `pay` | Read a list of shifts and a pay policy. Calculate the hours, the overtime, the pay before tax and the pay date. |
-| `explain` | Read 10 to 20 numbered statements about AI concepts. List the numbers of the false statements. |
+| `edit` | Make targeted edits to a document without changing anything else |
+| `synthesize` | Pull the current facts out of dated notes, where later decisions override earlier ones |
+| `compare` | Pick the cheapest product that meets a set of requirements, with specs in mixed units |
+| `research` | Trace ownership across dozens of pages to find which companies belong to a group, and its total headcount |
+| `plan` | Schedule activities around an existing calendar without breaking any constraints |
+| `calculate` | Compute exact totals and statistics from a messy CSV log |
+| `code` | Fix bugs in a small Python module so that it matches its spec |
+| `act` | Reschedule meetings through a command line calendar and notify the right people |
+| `proofread` | Fix grammar in English, French, German and Spanish without changing sentences that are already correct |
+| `outdated` | Configure a program when its documentation is out of date, and flag what the docs get wrong |
+| `spanish` | Fill in missing words, translate sentences and correct a learner's mistakes in Spanish |
+| `math` | Solve everyday math problems: money, unit conversions, rates, estimates and probability |
+| `pay` | Calculate hours, overtime, gross pay and the pay date from a list of shifts and a pay policy |
+| `explain` | Spot the false statements in a beginner's guide to AI concepts |
 
-Each family has three levels. A higher level has more data. [Tasks](docs/tasks.md) gives the input, the output, the checks and the size of each level.
+Each family has three levels of difficulty. [Tasks](docs/tasks.md) covers the inputs, the outputs and how each one is graded.
 
 ## Conditions
 

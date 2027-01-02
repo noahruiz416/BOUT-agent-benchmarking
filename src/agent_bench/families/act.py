@@ -1,4 +1,4 @@
-"""Move meetings with a command line application, and send one message to each participant."""
+"""Reschedule meetings through a command line calendar and notify the right people."""
 
 from __future__ import annotations
 
