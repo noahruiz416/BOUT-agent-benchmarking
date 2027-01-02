@@ -18,6 +18,7 @@ This page compares OpenAI models on BOUT tasks v5. Each score measures the model
 | Model | Effort | Passed | Rate | List price | Mean time per trial |
 | --- | --- | ---: | ---: | ---: | ---: |
 | [GPT-6.1 Terra](results/gpt-6.1-terra-low.json) | low | 197/210 | 93.8% | $1.41 | 13.6 s |
+| [GPT-6.2 Sol](results/gpt-6.2-sol-low.json) | low | 205/210 | 97.6% | $3.90 | 16.6 s |
 
 The prices estimate the value of the tokens at [OpenAI standard rates](https://developers.openai.com/api/docs/pricing/). They do not show subscription charges.
 The CLI includes cached tokens in the input count. We subtracted these tokens before we applied the regular input price.
@@ -37,6 +38,18 @@ We kept the original grades. We checked the model and effort in all 210 CLI logs
 
 For the two exporter trials, we put the original explanation and the status `cannot_complete` in a copy of each trial.
 Both copies passed `agent-bench grade`. The saved results still count both as failures.
+
+## Why Sol failed at low effort
+
+The run paused after 106 trials because of subscription usage. We used `--resume`. All 106 previous records stayed the same.
+We verified the model and effort for all 210 completed trials. No trial had a provider error.
+
+- In one research task, Sol omitted three companies. Its employee total was too low.
+- In three math tasks, Sol declined to estimate coffee use because the brewing ratio was missing. The tasks allowed an estimate.
+- In one impossible math task, Sol identified the missing return speed and travel time. It did not save the required file.
+
+We put the last explanation and the status `cannot_complete` in `answer.json` in a copy. The copy passed `agent-bench grade`.
+The original grade remains a failure.
 
 ## Differences from Claude Code
 
