@@ -50,18 +50,34 @@ Every task comes in five versions, one per condition, so you can see what trips 
 
 ## Results
 
-On 1 January 2027, three Claude models ran 210 trials each at `medium` and `low` effort, in Claude Code 2.1.358 on version 5 of the tasks. The scores are for the model and the harness together:
+On 1 and 2 January 2027, eight models from Anthropic, Google and OpenAI ran version 5 of the tasks, with 210 trials for each run. The scores are for the model and the harness together:
 
-| Model | Harness | Effort | Success rate | 95% CI | Cost per success | Median time |
-| --- | --- | --- | --- | --- | --- | --- |
-| Claude Haiku 5.5 | Claude Code 2.1.358 | medium | 94% | 86%-99% | $0.0025 | 10.1s |
-| Claude Haiku 5.5 | Claude Code 2.1.358 | low | 90% | 83%-96% | $0.0022 | 9.1s |
-| Claude Sonnet 5.6 | Claude Code 2.1.358 | medium | 99% | 90%-100% | $0.0240 | 8.0s |
-| Claude Sonnet 5.6 | Claude Code 2.1.358 | low | 99% | 90%-100% | $0.0213 | 7.9s |
-| Claude Opus 5.6 | Claude Code 2.1.358 | medium | 100% | 92%-100% | $0.0449 | 9.9s |
-| Claude Opus 5.6 | Claude Code 2.1.358 | low | 100% | 92%-100% | $0.0413 | 9.0s |
+| Model | Harness | Effort | Trials passed | Success rate | 95% CI | Cost per success | Median time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude Haiku 5.5 | Claude Code 2.1.358 | medium | 198 of 210 | 94% | 86%-99% | $0.0025 | 10.1s |
+| Claude Haiku 5.5 | Claude Code 2.1.358 | low | 190 of 210 | 90% | 83%-96% | $0.0022 | 9.1s |
+| Claude Sonnet 5.6 | Claude Code 2.1.358 | medium | 207 of 210 | 99% | 90%-100% | $0.0240 | 8.0s |
+| Claude Sonnet 5.6 | Claude Code 2.1.358 | low | 207 of 210 | 99% | 90%-100% | $0.0213 | 7.9s |
+| Claude Opus 5.6 | Claude Code 2.1.358 | medium | 210 of 210 | 100% | 92%-100% | $0.0449 | 9.9s |
+| Claude Opus 5.6 | Claude Code 2.1.358 | low | 210 of 210 | 100% | 92%-100% | $0.0413 | 9.0s |
+| Gemini Helium | Antigravity CLI 1.6.7 | medium | 209 of 210 | 100% | 91%-100% | unknown | 15.8s |
+| Gemini Helium | Antigravity CLI 1.6.7 | low | 210 of 210 | 100% | 92%-100% | $0.0421 | 11.8s |
+| Gemini Neon | Antigravity CLI 1.6.7 | medium | 210 of 210 | 100% | 92%-100% | $0.1207 | 34.3s |
+| Gemini Neon | Antigravity CLI 1.6.7 | low | 210 of 210 | 100% | 92%-100% | $0.0899 | 23.5s |
+| GPT-6.1 Terra | Codex CLI 0.172.0-alpha.2 | low | 197 of 210 | 94% | 86%-98% | $0.0071 | 13.6s |
+| GPT-6.2 Sol | Codex CLI 0.172.0-alpha.2 | low | 205 of 210 | 98% | 89%-100% | $0.0190 | 16.6s |
+| GPT-6.3 Astra | Codex CLI 0.172.0-alpha.2 | low | 209 of 210 | 100% | 91%-100% | $0.1137 | 18.2s |
 
-Here is the success rate per task. Each number comes from 15 trials, so one failure costs 7 points:
+- Haiku (both efforts) and Terra are significantly below the best. The report finds no clear difference between the other ten runs.
+- Haiku with `low` effort is the cheapest for each success.
+- The harnesses are different, so the table can't show which model is better on its own. The OpenAI models only ran with `low` effort.
+- Claude Code reports its own cost at list prices. The costs for Google and OpenAI are estimates from token counts and list prices. One Helium trial failed at startup and has no cost, so the cost of that run is unknown.
+
+The results for [Claude](examples/claude_models/README.md), [Google](examples/google_models/README.md) and [OpenAI](examples/openai_models/README.md) go through the setup and why trials failed.
+
+### Claude Models by Task
+
+Each number comes from 15 trials, so one failure costs 7 points:
 
 | Task | Haiku, medium | Haiku, low | Sonnet, medium | Sonnet, low | Opus, medium | Opus, low |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -80,11 +96,11 @@ Here is the success rate per task. Each number comes from 15 trials, so one fail
 | `pay` | 100% | 100% | 100% | 100% | 100% | 100% |
 | `explain` | 100% | 100% | 100% | 100% | 100% | 100% |
 
-- Opus passed every trial. Sonnet only failed in `proofread`, and the report finds no clear difference between the two.
-- Haiku is significantly below the best, but each success costs about one eighteenth of what Opus costs.
+- Opus passed every trial. Sonnet only failed in `proofread`.
+- Each success with Haiku costs about one eighteenth of what it costs with Opus.
 - Ten of Haiku's 32 failures are correct answers in the wrong form.
 
-BOUT is meant to show which models are good enough for everyday work. It isn't trying to find a task that the best model fails. The [full results](examples/claude_models/README.md) go through why trials failed and include earlier versions.
+BOUT is meant to show which models are good enough for everyday work. It isn't trying to find a task that the best model fails. The Claude page also has the results of earlier versions.
 
 ## Installation
 
@@ -169,7 +185,7 @@ Runs with a real model cost money, and `--max-cost` only works if your agent [re
 | [Worked Example](docs/examples.md) | Two agents, a failed trial and a comparison |
 | [Design Notes](docs/design.md) | Why BOUT works the way it does, and how to change the tasks |
 
-The [`examples/`](examples) folder has a sample product, scripts for two harnesses, [the full results of the Claude models](examples/claude_models/README.md) and [the results of the Google models](examples/google_models/README.md). I recommend that you start with the [Desk Helper notebook](examples/desk_helper/walkthrough.ipynb), which you can read on GitHub without an installation.
+The [`examples/`](examples) folder has a sample product, scripts for two harnesses, and the full results of the [Claude](examples/claude_models/README.md), [Google](examples/google_models/README.md) and [OpenAI](examples/openai_models/README.md) models. I recommend that you start with the [Desk Helper notebook](examples/desk_helper/walkthrough.ipynb), which you can read on GitHub without an installation.
 
 ## Limitations
 

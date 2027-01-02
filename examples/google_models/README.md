@@ -117,10 +117,10 @@ Effort labels (`low` and `medium`) do not represent a shared token budget across
 - **Small vs frontier models behave differently within each family**: Within Claude, Haiku (`low`) used 2.5 times as many output tokens as Opus (`low`, 411k vs 166k) and 33% more input tokens because it took more steps and retries. Haiku still cost 20 times less because its per-token price is much lower. Within Google, Helium (`low`) and Neon (`low`) averaged the exact same 4.24 tool calls per trial and nearly identical input tokens (10.27M vs 10.43M). Neon (`low`) cost more because its API rate is double Helium and it generated 55% more thinking tokens.
 - **Accuracy vs total cost**: `gemini-helium` (`low`), `gemini-4-neon` (`low` and `medium`) and `claude-opus-5-6` (`low` and `medium`) all passed 210 of 210 trials (100%). `gemini-helium` (`medium`) passed 209 of 210 trials (1 startup error), and `claude-sonnet-5-6` passed 207 of 210 trials (99%, missing three `proofread` trials). Even though `gemini-helium` has a lower per-token list price than `claude-opus-5-6`, `agy`'s larger input context and higher output token count made `gemini-helium` (`low`, $0.0421 per success) cost nearly the same as `claude-opus-5-6` (`low`, $0.0413). `claude-sonnet-5-6` cost about half as much ($0.0213 to $0.0240), and `claude-haiku-5-5` cost $0.0022 to $0.0025 with a 90% to 94% success rate.
 
-To compare models without harness differences, run both models in the same harness with the same tools. See [Comparing Harnesses](../../docs/connecting.md#comparing-harnesses). You can view all ten v5 runs together with this command:
+To compare models without harness differences, run both models in the same harness with the same tools. See [Comparing Harnesses](../../docs/connecting.md#comparing-harnesses). The [OpenAI models](../openai_models/README.md) also did version 5, in Codex CLI. You can view all 13 runs together with this command:
 
 ```bash
-agent-bench report examples/claude_models/results/*.json examples/google_models/results/*.json
+agent-bench report examples/{claude,google,openai}_models/results/*.json
 ```
 
 ## Limits
