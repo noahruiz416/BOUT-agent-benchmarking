@@ -118,7 +118,7 @@ def test_the_results_of_the_google_models_match_the_saved_files():
     rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in done.stdout.split("\n\n")[0].splitlines()]
     column = {name: [row[i] for row in rows[2:]] for i, name in enumerate(rows[0])}
     page = section(GOOGLE / "README.md", "Results")
-    assert len(files) == len(column["Name"]) == 3
+    assert len(files) == len(column["Name"]) == 4
     for i, file in enumerate(files):
         saved = json.loads(file.read_text(encoding="utf-8"))
         assert saved["suite_version"] == "v5" and not saved["stopped"]
@@ -132,12 +132,12 @@ def test_the_results_of_the_google_models_match_the_saved_files():
                f"{column['Cost per success'][i]} | {column['Median time'][i]} |")
         assert row in page, file.stem
     passed = {family: [] for family in FAMILIES}
-    for name in ("gemini-helium-low", "gemini-helium-medium", "gemini-4-neon-low"):
+    for name in ("gemini-helium-low", "gemini-helium-medium", "gemini-4-neon-low", "gemini-4-neon-medium"):
         cases = json.loads((GOOGLE / "results" / f"{name}.json").read_text(encoding="utf-8"))["cases"]
         for family, counts in passed.items():
             runs = [run for case in cases if case["case"]["setup"]["task"]["family"] == family for run in case["runs"]]
             counts.append((sum(all(c["status"] == "pass" for c in run["checks"].values()) for run in runs), len(runs)))
-    assert "| Task | Helium, low | Helium, medium | Neon, low |" in page
+    assert "| Task | Helium, low | Helium, medium | Neon, low | Neon, medium |" in page
     for family, counts in passed.items():
         assert f"| `{family}` | " + " | ".join(f"{a} of {b} ({a / b:.0%})" for a, b in counts) + " |" in page
 
