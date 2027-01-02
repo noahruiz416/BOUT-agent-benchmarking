@@ -8,6 +8,7 @@ These results are from version 5 of the tasks, and the current version is 5. You
 - [Results](#results)
 - [Why Trials Failed](#why-trials-failed)
 - [What This Shows](#what-this-shows)
+- [Comparing with the Claude Results](#comparing-with-the-claude-results)
 - [Limits](#limits)
 - [How to Do This Again](#how-to-do-this-again)
 
@@ -79,6 +80,34 @@ The single failure occurred on `synthesize-base-L2-s3` in `gemini-helium` with `
 - `gemini-helium` with `low` effort costs less than half of `gemini-4-neon` with `low` effort ($0.0421 vs $0.0899 per success) and runs twice as fast (11.8s vs 23.5s median).
 - Increasing `gemini-helium` from `low` to `medium` effort raised active-trial list-price cost by 22% ($8.83 to $10.76 for 209 trials) and raised median time from 11.8s to 15.8s.
 - Increasing `gemini-4-neon` from `low` to `medium` effort raised list-price cost by 34% ($18.88 to $25.35) and raised median time from 23.5s to 34.3s.
+
+## Comparing with the Claude Results
+
+Both this page and [the Claude results](../claude_models/README.md) use the same 210 tasks of version 5 (level 2, seeds 1, 2 and 3, `--runs 1`, `--parallel 3`). You can compare them as complete agents (model and harness together). You cannot use them to isolate the models, because the harnesses are different (`agy` 1.6.7 and Claude Code 2.1.358).
+
+### What Changed Between the Two Setups
+
+| Part | Claude results | Google results |
+| --- | --- | --- |
+| Tasks and grading | v5, level 2, seeds 1, 2 and 3 (210 trials) | Same 210 trials |
+| Harness | Claude Code 2.1.358 | Antigravity CLI (`agy`) 1.6.7 |
+| Tools exposed | Four tools (`Bash`, `Edit`, `Read`, `Write`) | Full default `agy` toolset (only four file and shell tools ran) |
+| Isolation | Linux `bubblewrap` in a cloud session | Fresh Linux Docker container for each trial on macOS (OrbStack) |
+| Cost source | Reported by Claude Code at list prices | Calculated from `agy` tokens and official Gemini API list prices |
+
+### How the Numbers Compare
+
+- **Success rate**: `gemini-helium` (`low`), `gemini-4-neon` (`low` and `medium`) and `claude-opus-5-6` (`low` and `medium`) all passed 210 of 210 trials (100%). `gemini-helium` (`medium`) passed 209 of 210 trials (1 startup error). `claude-sonnet-5-6` passed 207 of 210 trials (99%, missing three `proofread` trials), and `claude-haiku-5-5` passed 94% (`medium`) and 90% (`low`).
+- **Input tokens**: `agy` used approximately twice as many input tokens (10.3M to 14.4M) as Claude Code with Opus or Sonnet (5.0M to 5.5M). Claude Code restricted the prompt to four tools, but `agy` sent its full default tool list on every turn.
+- **Output tokens**: The Gemini runs used more output tokens (305k to 647k, mostly thinking tokens) than Claude Opus (166k to 176k) or Sonnet (181k to 198k). `low` and `medium` effort do not mean the same token budget across providers.
+- **Cost**: Higher input and output token counts raised the `agy` estimates. `gemini-helium` with `low` effort ($0.0421 per success) matched `claude-opus-5-6` with `low` effort ($0.0413). `claude-sonnet-5-6` cost about half as much ($0.0213 to $0.0240), and `claude-haiku-5-5` cost much less ($0.0022 to $0.0025) with a lower success rate. `gemini-4-neon` cost $0.0899 (`low`) and $0.1207 (`medium`) per success.
+- **Median time**: Claude Code runs took 7.9s to 10.1s per trial, and `agy` runs took 11.8s to 34.3s. Each `agy` trial started a new Docker container and an embedded language server, and the Gemini runs generated more thinking tokens.
+
+To compare models without harness differences, run both models in the same harness with the same tools. See [Comparing Harnesses](../../docs/connecting.md#comparing-harnesses). You can view all ten v5 runs together with this command:
+
+```bash
+agent-bench report examples/claude_models/results/*.json examples/google_models/results/*.json
+```
 
 ## Limits
 
