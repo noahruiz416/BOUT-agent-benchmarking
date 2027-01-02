@@ -15,7 +15,7 @@ This page compares OpenAI models on BOUT tasks v5. Each score measures the model
 
 ## Results
 
-| Model | Effort | Passed | Rate | List price | Mean time per trial |
+| Model | Effort | Passed | Rate | List price | Median time per trial |
 | --- | --- | ---: | ---: | ---: | ---: |
 | [GPT-6.1 Terra](results/gpt-6.1-terra-low.json) | low | 197/210 | 93.8% | $1.41 | 13.6 s |
 | [GPT-6.2 Sol](results/gpt-6.2-sol-low.json) | low | 205/210 | 97.6% | $3.90 | 16.6 s |
