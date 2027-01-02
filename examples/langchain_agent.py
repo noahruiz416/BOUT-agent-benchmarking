@@ -1,4 +1,4 @@
-"""Runs a LangChain agent on a task. Use it as a pattern for any agent that is a Python function and not a command.
+"""Runs a LangChain agent on a task. Use it as a pattern for an agent that is a Python function.
 
     pip install langchain langchain-openai        # or the package of another provider, and set its API key
     agent-bench run --quick --name my-agent --agent "python $PWD/examples/langchain_agent.py openai:MODEL"
@@ -20,7 +20,7 @@ MODEL = sys.argv[1]
 PRICE_IN, PRICE_OUT = None, None        # dollars per million tokens. --max-cost needs them
 
 
-# The benchmark starts this script in the folder of the task. An agent needs these three tools for all of the tasks.
+# BOUT starts this script in the task's folder. An agent needs these three tools to do all the tasks.
 def read_file(path: str) -> str:
     """Read a text file."""
     return Path(path).read_text(encoding="utf-8", errors="replace")
@@ -44,7 +44,7 @@ def run_command(command: str) -> str:
 
 @wrap_tool_call
 def tell_the_model(request, handler):
-    """A tool that fails must not end the work. The model gets the problem as text."""
+    """A tool that fails shouldn't end the work. The model gets the error as text."""
     try:
         return handler(request)
     except Exception as error:

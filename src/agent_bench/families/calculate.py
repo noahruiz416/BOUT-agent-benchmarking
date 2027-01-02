@@ -1,4 +1,4 @@
-"""Work out exact numbers from messy data."""
+"""Compute exact totals and statistics from a messy CSV log."""
 
 from __future__ import annotations
 

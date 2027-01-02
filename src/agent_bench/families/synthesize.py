@@ -1,4 +1,4 @@
-"""Combine notes that disagree into one current answer."""
+"""Pull the current facts out of dated notes, where later decisions override earlier ones."""
 
 from __future__ import annotations
 

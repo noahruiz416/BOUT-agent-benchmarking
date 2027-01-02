@@ -87,7 +87,7 @@ def test_the_results_of_the_claude_models_match_the_saved_files(folder, version,
         effort = "" if level_3 else f"| {effort_used} "
         rate = f"{column['Success rate'][i]} | {column['95% CI'][i]}"
         rest = f"{column['Cost per success'][i]} | {column['Median time'][i]} |"
-        cost = column["Cost"][i]                                            # a trial that got to the time limit has no cost
+        cost = column["Cost"][i]                                            # a trial that hit the time limit has no cost
         total = cost if cost == "unknown" else f"${float(cost.strip('$')):.2f}"
         assert f"| `{model}` | {harness} {effort}| {passed} of {len(runs)} | {rate} | {total} | {rest}" in page, name
         title = "Claude {} {}.{}".format(*model.removeprefix("claude-").title().split("-"))
@@ -163,7 +163,7 @@ def test_the_worked_example_shows_what_happens(tmp_path):
     try_agent(tmp_path, "trusting", *seeds, trusting=True)
     printed = "\n".join(run(tmp_path, "report", *(f"results/{n}.json" for n in names))
                         for names in (("one-problem-careful", "one-problem"), ("careful", "trusting")))
-    # the docs leave out some of the columns, so each cell only has to be in the row of the same agent
+    # the docs leave out some columns, so each cell only has to be in the same agent's row
     found = [" ".join(line.split()) for line in printed.splitlines()]
     for row in rows(text):
         assert any(all(f"| {cell} |" in line for cell in row) for line in found if line.startswith(f"| {row[0]} |")), row

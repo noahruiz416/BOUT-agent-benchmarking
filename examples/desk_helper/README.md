@@ -1,19 +1,19 @@
 # Desk Helper
 
-Desk Helper is a small sample product with an AI agent that works on the files in a folder. It shows how to add agent-bench to a real project. The folders have the same structure as in [Getting Started](../../docs/getting-started.md#the-folder).
+Desk Helper is a small sample product: an AI agent that works on the files in a folder. It shows how to add BOUT to a real project, and uses the folder structure from [Getting Started](../../docs/getting-started.md#the-folder).
 
-I recommend that you start with the [notebook](walkthrough.ipynb). It uses saved results from a real model to find a problem in the agent. It also tests if the model is good enough for the product. You can read the notebook and its output on GitHub.
+I recommend starting with the [notebook](walkthrough.ipynb), which you can read on GitHub with its output. It uses saved results from a real model to find a problem in the agent, and tests whether the model is good enough for the product.
 
 | File | Purpose |
 | --- | --- |
 | `desk_helper/` | The product: a LangChain agent with tools for files and an optional tool for Python |
 | `benchmarks/run_desk_helper.py` | The script that passes a task to the agent |
 | `benchmarks/results/` | Saved results of four versions with a small open model |
-| `pyproject.toml` | The dependencies of the product. agent-bench is not one of them, because it is a separate command |
+| `pyproject.toml` | The product's dependencies. BOUT isn't one of them, because `agent-bench` is a separate command |
 
 ## How to Run the Project
 
-You must have [uv](https://docs.astral.sh/uv/) and a model. Run the agent in [a container](../../docs/connecting.md#running-in-a-container), because it changes files. With `--python`, it also runs code that the model wrote.
+You need [uv](https://docs.astral.sh/uv/) and a model. Run the agent in [a container](../../docs/connecting.md#running-in-a-container), because it changes files. With `--python`, it also runs code that the model wrote.
 
 ```bash
 uv tool install git+https://github.com/noahruiz416/BOUT-agent-benchmarking
@@ -31,7 +31,7 @@ The saved results are from version 1 of the tasks, and the current version is 5.
 
 ## Using a Local Model
 
-You can also use a local server that has the same interface as OpenAI, such as Ollama. This is free, but it is slow without a GPU. On 4 CPU cores, the 9 trials of one version took between 20 and 50 minutes in total.
+You can also use a local server with the same interface as OpenAI, such as Ollama. It's free but slow without a GPU. On 4 CPU cores, the 9 trials of one version took between 20 and 50 minutes in total.
 
 ```bash
 ollama pull qwen3:4b

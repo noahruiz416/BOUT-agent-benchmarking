@@ -1,4 +1,4 @@
-"""Fix a small module so it matches its spec. Graded with held-out inputs that the agent never sees."""
+"""Fix bugs in a small Python module so that it matches its spec."""
 
 from __future__ import annotations
 
@@ -78,8 +78,8 @@ FUNCTIONS = {
 ''', lambda r: [[r.choice(["Tea", "tea", "Milk", "MILK", "salt", "Rice", "rice", "egg"]) for _ in range(r.randint(0, 9))]]),
 }
 
-# The alarm ends a module that hangs if BOUT itself stops during the check. Python also looks for a compiled copy of the
-# module in __pycache__, which can be out of date, so it has to look somewhere else
+# The alarm ends a hanging module even if BOUT itself stops during the check. A compiled copy of the module in __pycache__
+# can be out of date, so Python has to look for one somewhere else
 RUN = f"""
 import contextlib, io, json, resource, signal, sys
 signal.alarm(30)
@@ -102,11 +102,11 @@ with contextlib.redirect_stdout(io.StringIO()):
 print(json.dumps(out))
 """
 
-# What Python needs to start. The rest can have API keys, and an agent wrote the module that runs here
+# What Python needs to start. The others can contain API keys, and an agent wrote the module that runs here
 KEPT = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH")
 
 
-# A module that tries what an agent should not be able to do. It returns what worked
+# A module that tries what an agent's module shouldn't be able to do, and returns what worked
 PROBE = """
 import os, socket, subprocess, sys
 
@@ -138,7 +138,7 @@ def run_module(folder: Path, calls: list, locked: bool) -> Any:
               str(folder.resolve()), "locked" if locked else "open"]
     if locked and sys.platform == "darwin":
         places = {"PYTHON": os.path.realpath(sys.base_prefix), "BENCH": Path(sandbox.__file__).resolve().parent, "FOLDER": folder.resolve()}
-        python[0] = getattr(sys, "_base_executable", python[0])     # a virtual environment can be in a folder that is not readable
+        python[0] = getattr(sys, "_base_executable", python[0])     # a virtual environment can be in a folder that isn't readable
         python = ["/usr/bin/sandbox-exec", *(f"-D{name}={place}" for name, place in places.items()), "-p", sandbox.PROFILE, *python]
     with tempfile.TemporaryFile() as given, tempfile.TemporaryFile() as printed:
         given.write(json.dumps(calls).encode())
@@ -148,18 +148,18 @@ def run_module(folder: Path, calls: list, locked: bool) -> Any:
             try:
                 run.wait(20)
             finally:
-                kill(run)       # also what the module started
+                kill(run)       # also stops what the module started
         printed.seek(0)
         return json.loads(printed.read(LARGEST))
 
 
 @lru_cache(1)
 def not_blocked() -> list[str]:
-    """What a module of an agent can do on this machine and should not. The list is empty if the sandbox works."""
+    """What an agent's module can do on this machine but shouldn't. Empty if the sandbox works."""
     with tempfile.TemporaryDirectory() as folder:
         Path(folder, "util.py").write_text(PROBE, encoding="utf-8")
         calls = [("worked", [str(Path(__file__).resolve()), os.getpid()])]
-        for locked in True, False:      # without the sandbox, if this system does not have it
+        for locked in True, False:      # without the sandbox, if this system doesn't have one
             try:
                 [found] = run_module(Path(folder), calls, locked)
                 return found

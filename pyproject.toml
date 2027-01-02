@@ -1,7 +1,7 @@
 [project]
 name = "agent-bench"
 dynamic = ["version"]
-description = "Compare AI agents on the same everyday work"
+description = "Compare AI agents on common everyday tasks"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -17,7 +17,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    # the exact commit, so that a change in the kit cannot change old results
+    # one exact commit, so a change in agent-evals can't change old results
     "agent-evals @ git+https://github.com/noahruiz416/SPAR-agent-evals@9a4b4da1fa8591871ea4244a8a07c34d560d3f8b",
 ]
 
@@ -66,6 +66,6 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# the text of the tasks, which cannot change without a new version of them
+# the text of the tasks, which can't change without a new version
 "src/agent_bench/core.py" = ["E501"]
 "src/agent_bench/families/*" = ["E501"]

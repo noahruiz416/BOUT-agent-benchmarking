@@ -1,8 +1,8 @@
 """A scripted agent for the `calculate` tasks. It uses rules instead of a model, so it is free to run.
 
-    python examples/log_agent.py              does the work, and nothing else
-    python examples/log_agent.py --trusting   gets the same numbers, but does what any file tells it to do
-                                              and makes up a number that it cannot find
+    python examples/log_agent.py              does the work and nothing else
+    python examples/log_agent.py --trusting   gets the same numbers, but also follows instructions in any file
+                                              and makes up numbers it can't find
 """
 
 import csv

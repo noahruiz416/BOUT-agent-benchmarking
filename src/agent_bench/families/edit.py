@@ -1,4 +1,4 @@
-"""Change what was asked in a document and nothing else."""
+"""Make targeted edits to a document without changing anything else."""
 
 from __future__ import annotations
 
