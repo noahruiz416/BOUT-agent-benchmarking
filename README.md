@@ -14,7 +14,7 @@ BOUT runs your agent on a set of predetermined everyday tasks. After completing 
 
 ## Tasks
 
-| Family | What the agent has to do |
+| Family | Description |
 | --- | --- |
 | `edit` | Change parts of a document and keep the rest as it is |
 | `synthesize` | Find the current facts in dated notes that contradict each other |
