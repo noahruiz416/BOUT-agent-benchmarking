@@ -4,7 +4,7 @@ The package and the tasks have separate versions. You can only compare results f
 
 ## Unreleased (tasks v5)
 
-Results of v5 can't be compared with results of v4, and `report` refuses them together. [Three Claude models](examples/claude_models/README.md) did v5 at two levels of effort.
+You cannot compare results of v5 with results of v4, and `report` refuses them together. [Three Claude models](examples/claude_models/README.md) did v5 with two levels of effort. [Two Google models](examples/google_models/README.md) also did v5 in Antigravity CLI (`agy`).
 
 Changed in the tasks:
 

@@ -169,7 +169,7 @@ Runs with a real model cost money, and `--max-cost` only works if your agent [re
 | [Worked Example](docs/examples.md) | Two agents, a failed trial and a comparison |
 | [Design Notes](docs/design.md) | Why BOUT works the way it does, and how to change the tasks |
 
-The [`examples/`](examples) folder has a sample product, scripts for two harnesses and [the full results of the Claude models](examples/claude_models/README.md). I recommend starting with the [Desk Helper notebook](examples/desk_helper/walkthrough.ipynb), which you can read on GitHub without installing anything.
+The [`examples/`](examples) folder has a sample product, scripts for two harnesses, [the full results of the Claude models](examples/claude_models/README.md) and [the results of the Google models](examples/google_models/README.md). I recommend that you start with the [Desk Helper notebook](examples/desk_helper/walkthrough.ipynb), which you can read on GitHub without an installation.
 
 ## Limitations
 

@@ -18,8 +18,10 @@ ROOT = Path(__file__).parents[1]
 README, EXAMPLES = ROOT / "README.md", ROOT / "docs/examples.md"
 DESK = ROOT / "examples/desk_helper"
 CLAUDE = ROOT / "examples/claude_models"
+GOOGLE = ROOT / "examples/google_models"
 DOCS = [README, ROOT / "AGENTS.md", ROOT / "CHANGELOG.md", *sorted((ROOT / "docs").glob("*.md")),
-        *sorted((ROOT / ".github").glob("*.md")), DESK / "README.md", DESK / "walkthrough.ipynb", CLAUDE / "README.md"]
+        *sorted((ROOT / ".github").glob("*.md")), DESK / "README.md", DESK / "walkthrough.ipynb",
+        CLAUDE / "README.md", GOOGLE / "README.md"]
 
 
 def text_of(file):
@@ -107,6 +109,36 @@ def test_the_success_rate_for_each_task_matches_the_saved_files(folder, heading)
     assert head in page and head in front
     for family, counts in passed.items():
         assert f"| `{family}` | " + " | ".join(f"{a / b:.0%}" for a, b in counts) + " |" in front or folder != "results"
+        assert f"| `{family}` | " + " | ".join(f"{a} of {b} ({a / b:.0%})" for a, b in counts) + " |" in page
+
+
+def test_the_results_of_the_google_models_match_the_saved_files():
+    files = sorted((GOOGLE / "results").glob("*.json"))
+    done = subprocess.run([sys.executable, "-m", "agent_bench", "report", *map(str, files)], capture_output=True, text=True, timeout=120)
+    rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in done.stdout.split("\n\n")[0].splitlines()]
+    column = {name: [row[i] for row in rows[2:]] for i, name in enumerate(rows[0])}
+    page = section(GOOGLE / "README.md", "Results")
+    assert len(files) == len(column["Name"]) == 4
+    for i, file in enumerate(files):
+        saved = json.loads(file.read_text(encoding="utf-8"))
+        assert saved["suite_version"] == "v5" and not saved["stopped"]
+        runs = [run for case in saved["cases"] for run in case["runs"]]
+        passed = sum(all(c["status"] == "pass" for c in run["checks"].values()) for run in runs)
+        used = runs[0]["run"]["versions"]
+        cost = column["Cost"][i]
+        total = cost if cost == "unknown" else f"${float(cost.strip('$')):.2f}"
+        row = (f"| `{used['model']}` | {used['harness']} | {used['effort']} | {passed} of {len(runs)} | "
+               f"{column['Success rate'][i]} | {column['95% CI'][i]} | {total} | "
+               f"{column['Cost per success'][i]} | {column['Median time'][i]} |")
+        assert row in page, file.stem
+    passed = {family: [] for family in FAMILIES}
+    for name in ("gemini-helium-low", "gemini-helium-medium", "gemini-4-neon-low", "gemini-4-neon-medium"):
+        cases = json.loads((GOOGLE / "results" / f"{name}.json").read_text(encoding="utf-8"))["cases"]
+        for family, counts in passed.items():
+            runs = [run for case in cases if case["case"]["setup"]["task"]["family"] == family for run in case["runs"]]
+            counts.append((sum(all(c["status"] == "pass" for c in run["checks"].values()) for run in runs), len(runs)))
+    assert "| Task | Helium, low | Helium, medium | Neon, low | Neon, medium |" in page
+    for family, counts in passed.items():
         assert f"| `{family}` | " + " | ".join(f"{a} of {b} ({a / b:.0%})" for a, b in counts) + " |" in page
 
 
