@@ -1,4 +1,4 @@
-"""Calculate four values from a job log with duplicate rows, missing times and different units."""
+"""Compute exact totals and statistics from a messy CSV log."""
 
 from __future__ import annotations
 

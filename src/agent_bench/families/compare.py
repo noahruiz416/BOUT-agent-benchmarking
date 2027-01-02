@@ -1,4 +1,4 @@
-"""Convert the units on product pages, and select the product with the lowest price that meets all requirements."""
+"""Pick the cheapest product that meets a set of requirements, with specs in mixed units."""
 
 from __future__ import annotations
 

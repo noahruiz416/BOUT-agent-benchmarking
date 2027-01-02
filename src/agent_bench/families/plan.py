@@ -1,4 +1,4 @@
-"""Schedule activities in the free hours of one week. Each schedule that obeys all rules passes."""
+"""Schedule activities around an existing calendar without breaking any constraints."""
 
 from __future__ import annotations
 

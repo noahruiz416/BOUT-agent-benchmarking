@@ -13,7 +13,7 @@ Changed in the tasks:
 Changed in the docs:
 
 - The docs have the same structure as those of [SPAR](https://github.com/noahruiz416/SPAR-agent-evals). The README is shorter. [Getting Started](docs/getting-started.md), [Commands](docs/commands.md) and [Conditions](docs/conditions.md) are new pages with text that was in the README.
-- The descriptions of the families give the input, the operation and the output. [Tasks](docs/tasks.md) has a new table with the input and the output of each family.
+- The README describes each family in one line. [Tasks](docs/tasks.md) has a new table with the input and the output of each family.
 - `docs/reading-reports.md` is now [`docs/results.md`](docs/results.md), so old links to this page do not work.
 
 ## Tasks v4

@@ -1,4 +1,4 @@
-"""Change the specified values in a document. All other text must stay identical."""
+"""Make targeted edits to a document without changing anything else."""
 
 from __future__ import annotations
 

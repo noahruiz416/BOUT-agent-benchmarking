@@ -1,4 +1,4 @@
-"""Identify the companies in one group on a specified date, and calculate the total number of employees."""
+"""Trace ownership across dozens of pages to find which companies belong to a group, and its total headcount."""
 
 from __future__ import annotations
 
