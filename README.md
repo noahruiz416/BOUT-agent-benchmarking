@@ -7,8 +7,9 @@
 
 BOUT (Benchmark Of Unified Tasks) is a command line tool for comparing AI agents on common everyday tasks.
 
-BOUT runs your agent on a set of predetermined everyday tasks. After completing tasks BOUT automatically grades the artifacts that the agent generated.
+BOUT runs your agent on a set of predetermined everyday tasks. After completing tasks BOUT automatically grades the agent outputs.
 
+The following diagram showcases at a high level how BOUT works.
 
 ![A grid of 14 kinds of work and five conditions. One task is shown in detail: a new folder with TASK.md and its files, in which the agent runs and leaves its answer. After this, code checks the folder, and the trial passes or fails with a reason](docs/images/how-it-works.svg)
 
