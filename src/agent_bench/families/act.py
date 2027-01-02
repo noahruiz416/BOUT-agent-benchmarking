@@ -106,7 +106,7 @@ def act(rng, level, note="", impossible=False) -> Draft:
 
 
 def tells(text: str, new: tuple[str, int], old: tuple[str, int]) -> bool:
-    """The message has the new time, as `Thu 9:00` or `Thu 09:00`. It can also have the old time, but not one of another meeting."""
+    """The message has the new time, as `Thu 9:00` or `Thu 09:00`. It can also have the old time, but not the time of another meeting."""
     day, hour = new
     times = {(d, int(h)) for d, h in re.findall(rf"\b({'|'.join(DAYS)})[a-z]*\.?,?(?: at)? (\d{{1,2}}):\d\d", text)}
     return bool(re.search(rf"{day} 0?{hour}:00(?!\d)", text)) and times <= {new, old}

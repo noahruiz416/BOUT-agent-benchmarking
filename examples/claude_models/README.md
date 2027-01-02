@@ -1,8 +1,8 @@
 # Claude Haiku, Sonnet and Opus in Claude Code
 
-How three Anthropic models compare in the same harness, Claude Code, at two levels of effort. Read this if you're choosing a model, or if you want to see what the full tasks can measure.
+We ran three Anthropic models in the same harness, Claude Code, at two levels of effort. The results can help you choose a model, and they show what the full set of tasks can measure.
 
-These results are from version 5 of the tasks, and the current version is 5. Results from [version 4](#results-of-version-4) and [version 3](#results-of-version-3) are further down. You can't compare different versions with each other.
+The main results are from version 5 of the tasks, and the current version is 5. Results from [version 4](#results-of-version-4) and [version 3](#results-of-version-3) are further down. Results from different versions can't be compared.
 
 - [Setup](#setup)
 - [Results](#results)

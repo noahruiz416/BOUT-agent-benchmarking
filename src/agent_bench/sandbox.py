@@ -1,9 +1,9 @@
-"""Locks this process in before it runs a module that an agent wrote. Only the standard library is used, because the grader
-passes this file as text to a separate Python, which cannot import the package.
+"""Locks this process in before it runs a module that an agent wrote.
 
-On Linux, Landlock limits the files and seccomp refuses the system calls below. Neither needs root, and both also work in
-a container. On macOS, `sandbox-exec` starts the process with PROFILE. `families/code.py` tests each of these limits
-before it relies on them.
+It uses only the standard library, because the grader passes this file as text to a separate Python that can't import the
+package. On Linux, Landlock limits access to files and seccomp refuses the system calls below. Neither needs root, and both
+also work in a container. On macOS, `sandbox-exec` starts the process with PROFILE. `families/code.py` tests each limit
+before relying on it.
 """
 
 import ctypes
@@ -17,7 +17,7 @@ import sysconfig
 CREATE, ADD, APPLY = 444, 445, 446
 READ_FILE, READ_DIR, WRITE_FILE = 1 << 2, 1 << 3, 1 << 1
 
-# What Landlock does not cover: other processes, the network, and the mode, owner and times of files. (x86_64, aarch64)
+# What Landlock doesn't cover: other processes, the network, and the mode, owner and times of files. (x86_64, aarch64)
 REFUSED = {
     "fork": (57, None), "vfork": (58, None), "execve": (59, 221), "execveat": (322, 281),
     "kill": (62, 129), "tkill": (200, 130), "tgkill": (234, 131), "rt_sigqueueinfo": (129, 138),
@@ -50,7 +50,7 @@ MACHINES = {"x86_64": (0, 0xC000003E), "aarch64": (1, 0xC00000B7)}      # the co
 
 def python_files():
     """(path, whether everything in it can be read): the standard library and the shared libraries that it loads, but not
-    installed packages. One of those is the benchmark, with the answers."""
+    installed packages, because one of them is BOUT, with the answers."""
     folders = {sysconfig.get_path("stdlib"), sysconfig.get_path("platstdlib"), os.path.dirname(os.__file__)}
     for folder in folders:
         yield folder, False
@@ -67,7 +67,7 @@ def python_files():
 
 
 def lock(folder):
-    """From here on, this process can only read `folder` and Python, and cannot write, start a process or use the network."""
+    """From here on, this process can only read `folder` and Python. It can't write, start a process or use the network."""
     if sys.platform != "linux":
         return
     libc = ctypes.CDLL(None, use_errno=True)
@@ -80,7 +80,7 @@ def lock(folder):
         return done
 
     version = call(CREATE, None, ctypes.c_size_t(0), ctypes.c_uint32(1))
-    handled = (1 << {1: 13, 2: 14}.get(version, 15)) - 1        # every right to files that this version knows
+    handled = (1 << {1: 13, 2: 14}.get(version, 15)) - 1        # every file right that this version knows
     rights = ctypes.c_uint64(handled)
     rules = call(CREATE, ctypes.byref(rights), ctypes.c_size_t(8), ctypes.c_uint32(0))
 
@@ -118,16 +118,16 @@ def refuse(column, machine):
     stop, eperm, missing, fine = 0x80000000, 0x00050001, 0x00050026, 0x7FFF0000
     program = [step(load, 4), step(equal, machine, 1, 0), step(give, stop),     # another kind of machine has other numbers
                step(load, 0), step(at_least, 0x40000000, 0, 1), step(give, eperm),
-               step(equal, CLONE3, 0, 1), step(give, missing),                  # its flags cannot be seen here, so C uses clone
+               step(equal, CLONE3, 0, 1), step(give, missing),                  # its flags can't be read here. C then falls back to clone
                step(equal, CLONE[column], 0, 3), step(load, 16), step(bits, CLONE_THREAD, 0, 2), step(give, fine),
-               step(0x05, 1), step(give, eperm)]                                # a thread is fine, and a process is not
+               step(0x05, 1), step(give, eperm)]                                # allow a thread, refuse a process
     for numbers in REFUSED.values():
         if numbers[column] is not None:
             program += [step(equal, numbers[column], 0, 1), step(give, eperm)]
     return [*program, step(give, fine)]
 
 
-# macOS. The last rule that fits counts
+# macOS. The last matching rule wins
 PROFILE = """(version 1)
 (allow default)
 (deny network*)

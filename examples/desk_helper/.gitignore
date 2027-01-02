@@ -2,6 +2,6 @@
 uv.lock
 *.egg-info/
 
-# The benchmark: what the agent printed and left behind
+# The output and files of failed trials
 benchmarks/results/*.logs.json
 benchmarks/trials/

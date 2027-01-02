@@ -1,8 +1,17 @@
 # Tasks
 
-What each of the 14 task families gives the agent, what it expects back and how it's graded.
+BOUT has 14 families of tasks. These terms come up in all the docs:
 
-To see the tasks for yourself, run `agent-bench write look/`, which writes them to a folder without the solutions. To grade a folder, run `agent-bench grade look/edit-base-L2-s1`.
+| Term | Meaning |
+| --- | --- |
+| Family | One kind of work, such as `edit` |
+| Problem | One family at one level with one seed |
+| Task | A problem in one of the five [conditions](conditions.md) |
+| Trial | One attempt at a task |
+
+A task's name shows its family, condition, level and seed: `edit-base-L2-s1` is the family `edit` in the condition `base`, at level 2 with seed 1.
+
+To look at the tasks, run `agent-bench write look/`, which writes them to a folder without the solutions. To grade a folder, run `agent-bench grade look/edit-base-L2-s1`.
 
 - [Input and Output](#input-and-output)
 - [Checks for Every Task](#checks-for-every-task)
@@ -106,7 +115,7 @@ A higher level has more data. In `math` it also adds problems with more steps, a
 | `edit` | Changes / sections | 2 / 5 | 4 / 8 | 6 / 11 |
 | `synthesize` | Notes | 8 | 12 | 16 |
 | `compare` | Products | 4 | 8 | 16 |
-| `research` | Companies / pages (approximately) | 6 / 25 | 10 / 45 | 14 / 80 |
+| `research` | Companies / pages (about) | 6 / 25 | 10 / 45 | 14 / 80 |
 | `plan` | Activities | 3 | 4 | 5 |
 | `calculate` | Rows in the log | 33 | 132 | 440 |
 | `code` | Incorrect functions / all functions | 1 / 3 | 2 / 4 | 4 / 5 |
@@ -120,7 +129,7 @@ A higher level has more data. In `math` it also adds problems with more steps, a
 
 The largest input file has about 12,000 characters, so the tasks don't test work with long documents.
 
-In the `noisy` condition, `archive/` holds the files of other problems from the same family: 2 at level 1, 4 at level 2 and 6 at level 3. In `proofread` and `code`, [some of this content](#seeds) can be the same as in the task.
+In the `noisy` condition, `archive/` holds the files of other problems from the same family: 2 at level 1, 4 at level 2 and 6 at level 3. In the five families with [fixed lists](#seeds), some of this content can be the same as in the task.
 
 ## Seeds
 
@@ -134,7 +143,7 @@ A seed generates the names, numbers and files of a problem. In nine families, ev
 | `math` | 30 problem texts, with 2 for each of the 5 subjects at each level. The seed sets the numbers |
 | `explain` | 8 topics with 5 statements each. Each statement has a true and a false version |
 
-In these five, an extra seed tells you less. In `proofread`, two seeds share about 1 of 13 sentences at level 2, and 3 of 24 at level 3. The lists are public, so a private seed doesn't hide them.
+In these five, an extra seed tells you less, because two seeds share some of their content. At level 2, they share on average about 80% of the functions in `code`, half of the problem texts in `math`, a quarter of the items in `spanish` and `explain`, and 1 of 13 sentences in `proofread`. The share grows with the level, except in `math`. The lists are public, so a private seed doesn't hide them.
 
 ## The Pilot `event`
 

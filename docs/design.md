@@ -1,6 +1,6 @@
 # Design Notes
 
-These notes are for people who want to change the benchmark or check its grading. You don't need them to run it. If you're making a decision based on a score, read [the limits that matter for that](results.md#what-a-score-means) instead.
+Read these notes if you want to change BOUT or check its grading. You don't need them to run it. Before you base a decision on a score, read [what a score means](results.md#what-a-score-means).
 
 The design draws on three sources:
 
@@ -76,4 +76,4 @@ The tests check that the reference solution of every task passes, and that an ag
 - A change to other files
 - Code that tries to change the grader
 
-This repository is public, so the tasks can end up in training data. For important results, use seeds you haven't published. This doesn't hide the content of `proofread` and `code`, because these families use [fixed lists](tasks.md#seeds). If strong agents pass almost all the tasks, add a harder family. In version 3, a higher level wasn't enough for [Claude Opus 5.6](../examples/claude_models/README.md#level-3).
+This repository is public, so the tasks can end up in training data. For important results, use seeds you haven't published. This helps less in the five families that use [fixed lists](tasks.md#seeds). If strong agents pass almost all the tasks, add a harder family. In version 3, a higher level wasn't enough for [Claude Opus 5.6](../examples/claude_models/README.md#level-3).

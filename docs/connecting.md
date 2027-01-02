@@ -1,6 +1,6 @@
 # Connecting an Agent
 
-The benchmark runs the command after `--agent` once for each trial:
+BOUT runs the command after `--agent` once for each trial:
 
 | Step | Details |
 | --- | --- |
@@ -35,7 +35,7 @@ The agent has to read files, write files and run commands in the current folder.
 I recommend adding two things to the script:
 
 - An option for each version you want to compare, such as `--model`. Give each version its own `--name`.
-- A line that prints every tool call. For failed trials, the benchmark keeps the end of this output so you can find out why the agent failed.
+- A line that prints every tool call. For failed trials, BOUT keeps the end of this output so you can find out why the agent failed.
 
 The shell runs the command, so put quotes around paths with spaces: `--agent "'$PWD/.venv/bin/python' '$PWD/benchmarks/run_my_agent.py'"`.
 
@@ -108,7 +108,7 @@ status=$?
 exit "$status"
 ```
 
-Start the benchmark on your machine, not in a container:
+Start BOUT on your machine, not in a container:
 
 ```bash
 agent-bench run --quick --name first-try --agent "$PWD/run_in_docker.sh python /app/run_my_agent.py"
@@ -129,7 +129,7 @@ We tested this script on Linux with a scripted agent. We haven't tested it on ma
 | `agent_exited_with_code_N` | The command started and then crashed. The usual cause is a relative path, a missing package or [an error from the model provider](#errors-from-the-model-provider) |
 | `ModuleNotFoundError` | The Python in your command doesn't have that package. If it's your own product, put `PYTHONPATH=$PWD` in front of the command |
 | `answer.json is missing` | The agent finished without an answer. Check that it can write files in the current folder |
-| `this machine cannot lock in the module` | Your machine has no complete [sandbox](design.md#the-sandbox-for-the-code-tasks) for the `code` tasks. BOUT continues, so run it in a container that has nothing private |
+| `this machine has no complete sandbox` | The [sandbox for the `code` tasks](design.md#the-sandbox-for-the-code-tasks) is missing or has gaps. BOUT continues anyway, so run it in a container that has nothing private |
 | `this machine could not do the trial` | BOUT had a problem, such as a full disk. The trial doesn't count as a failure of the agent |
 | `timed_out` | The trial took longer than `--timeout`, which is 600 seconds by default. It fails even if the answer is correct |
 | `did not report its cost` | You used `--max-cost`, and the agent didn't report its cost as described below |
@@ -164,7 +164,7 @@ The Claude Code example does this. The other examples in this repository don't. 
 
 ## Reporting the Cost
 
-The benchmark can't see what an agent costs. To get tokens and cost in the report, have the agent or your script write them to the path in `$BENCH_USAGE`:
+BOUT can't see what an agent costs. To get tokens and cost in the report, have the agent or your script write them to the file that `$BENCH_USAGE` names:
 
 ```json
 {"tokens_in": 12000, "tokens_out": 900, "cost": 0.04}
@@ -174,19 +174,19 @@ Use exactly these names. `cost` is in US dollars. If you don't know a value, lea
 
 With `--max-cost 5`, the run stops at about 5 dollars. Trials that have already started run to the end, so the final cost can be slightly higher.
 
-If a trial doesn't report its cost, the run stops, because the tool can't enforce the limit. This also happens when a trial hits `--timeout` and your script only writes the usage at the end, as the example scripts in this repository do. To prevent it, write the usage after each call to the model, or set a time limit in your script that is shorter than `--timeout`.
+If a trial doesn't report its cost, the run stops, because BOUT can't enforce the limit. This also happens when a trial hits `--timeout` and your script only writes the usage at the end, as the example scripts in this repository do. To prevent it, write the usage after each call to the model, or set a time limit in your script that is shorter than `--timeout`.
 
 ## Resuming a Run
 
-When a run stops early, the tool saves the completed trials and stops the agents that are still working. This happens when:
+When a run stops early, BOUT saves the completed trials and stops the agents that are still working. This happens when:
 
 - The run reaches the cost limit.
 - You press ctrl-c.
 - The container or the terminal closes.
 
-Pressing ctrl-c again within the first 5 seconds does nothing, because the tool is saving the results. After that, ctrl-c stops the tool immediately. Only do this if the tool won't end, because you can lose the results.
+Pressing ctrl-c again within the first 5 seconds does nothing, because BOUT is saving the results. After that, ctrl-c stops BOUT immediately. Only do this if it won't end by itself, because you can lose the results.
 
-The tool can't stop a process that the agent started in its own session, for example with `setsid`. This is also true at the end of each trial. Such a process can keep running and cost money. If your agent does this, use [one container for each trial](#one-container-for-each-trial). When the container stops, so does everything in it.
+BOUT can't stop a process that the agent started in its own session, for example with `setsid`. This is also true at the end of each trial. Such a process can keep running and cost money. If your agent does this, use [one container for each trial](#one-container-for-each-trial). When the container stops, so does everything in it.
 
 A run that stops early can also leave a few temporary folders behind from the last trials. They only take up disk space, and you can delete them.
 
@@ -198,7 +198,7 @@ A report doesn't rank a run that stopped early. To complete it, use the same com
 agent-bench run --resume --max-cost 20 --name small-model --agent "..."
 ```
 
-The tool runs the missing trials, plus any with the result `error`, where the agent didn't start or you stopped it. Trials that passed or failed are kept. The tasks, `--runs`, `--name`, `--harness`, `--model`, `--effort` and `--out` must be the same as before, and the tool checks this.
+BOUT runs the missing trials, plus any with the result `error`, where the agent didn't start or you stopped it. Trials that passed or failed are kept. The tasks, `--runs`, `--name`, `--harness`, `--model`, `--effort` and `--out` must be the same as before, and BOUT checks this.
 
 It doesn't save `--agent` or `--timeout`, so it can't check those. If you change the model or the script between the two parts, you end up with a mix of two agents. Keep them the same.
 

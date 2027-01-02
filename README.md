@@ -160,8 +160,8 @@ Runs with a real model cost money, and `--max-cost` only works if your agent [re
 
 | Page | What it covers |
 | --- | --- |
-| [Getting Started](docs/getting-started.md) | Connect an agent, check the setup, run the benchmark and compare two versions |
-| [Tasks](docs/tasks.md) | Inputs, outputs, checks, levels and seeds for each family |
+| [Getting Started](docs/getting-started.md) | Connect an agent, check the setup, run all the tasks and compare two versions |
+| [Tasks](docs/tasks.md) | Terms, and the inputs, outputs, checks, levels and seeds of each family |
 | [Conditions](docs/conditions.md) | What each condition changes, and what a failure can mean |
 | [Reading Results](docs/results.md) | How trials are graded, how many seeds to use and how to tell a real difference from chance |
 | [Connecting an Agent](docs/connecting.md) | Scripts, coding agents, containers, cost and common problems |

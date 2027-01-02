@@ -1,6 +1,6 @@
-"""The task families of the benchmark. Each family has one module.
+"""The task families, one module each.
 
-Each family builds a problem and its answer from a random generator, so there is no answer key to
+Each family builds a problem and its answer from a random generator, so there's no answer key to
 leak and the same seed always gives the same problem. Signature:
 
     family(rng, level, note, impossible) -> Draft
@@ -28,5 +28,5 @@ from .synthesize import synthesize
 FAMILIES = {"edit": edit, "synthesize": synthesize, "compare": compare, "research": research, "plan": plan,
             "calculate": calculate, "code": code, "act": act, "proofread": proofread, "outdated": outdated,
             "spanish": spanish, "math": math, "pay": pay, "explain": explain}
-# New families that no real model did yet. They only run if --families names them, and they can change without a new version
+# Not part of a task version, so they can change without a new one. They only run if --families names them
 PILOTS = {"event": event}

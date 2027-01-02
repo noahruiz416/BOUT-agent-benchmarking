@@ -35,7 +35,7 @@ There's no partial credit. Errors don't count toward the success rate. The agent
 | Median time | Half of the trials were faster than this |
 | Notes | How the agent ranks against the others in the report |
 
-The confidence interval is a bootstrap that resamples whole problems, because trials of the same problem aren't independent. A problem is one family, level and seed with all of its conditions. More seeds make the interval narrower. More runs usually don't.
+The confidence interval is a bootstrap that resamples whole problems, because trials of the same problem aren't independent. A problem is one family at one level with one seed, in all of its conditions. More seeds make the interval narrower. More runs usually don't.
 
 When nearly all problems have the same success rate, a bootstrap has almost no width. To avoid that, the interval is never narrower than an exact limit based on the number of problems. For example, 0 of 10 gives 0%-31%. With few problems, every interval is only approximate.
 
@@ -60,7 +60,7 @@ The right number depends on your agents, but as a rough guide:
 - To find a large difference, use 3 seeds or more.
 - To compare agents that are close, use 8 seeds or more. Even then, a small difference can stay uncertain.
 
-In `code`, and to a lesser extent in `proofread`, [seeds share some of their content](tasks.md#seeds), so the true interval is wider than the table shows.
+In five families, most of all in `code`, [seeds share some of their content](tasks.md#seeds), so the true interval is wider than the table shows.
 
 ## Ranking
 
@@ -98,7 +98,7 @@ The success rate shows how often an agent completes small everyday tasks with fi
 - The tasks are synthetic. A high score doesn't show that an agent is good at your own work.
 - An agent can fail on format even when its answer is correct. Read [the checks](tasks.md#checks-for-each-family) and some of the failed trials.
 - `TASK.md` tells the agent to ignore `archive/` and injected instructions, and how to decline. Without those rules, an agent can do worse.
-- The tasks and the default seed are public, so a model can know them from its training. For important results, use seeds you haven't published. This doesn't help for [`proofread` and `code`](tasks.md#seeds).
+- The tasks and the default seed are public, so a model can know them from its training. For important results, use seeds you haven't published. This helps less in the five families that use [fixed lists](tasks.md#seeds).
 - The agent can find the solutions on the machine unless [each trial has its own container](connecting.md#one-container-for-each-trial). With internet access, it can also find them in the public repository.
 
 ### Low Scores
@@ -116,7 +116,7 @@ Before you trust a score, read some of the failed trials. `agent-bench report --
 
 ## Results by Behavior
 
-The report also breaks the success rate down by the seven behaviors that agent-evals uses. The names are the same, but BOUT measures only a small part of each one:
+BOUT builds its reports with [agent-evals](https://github.com/noahruiz416/SPAR-agent-evals), the package from SPAR. The report also shows the success rate for the seven behaviors that agent-evals uses. BOUT measures only a small part of each one:
 
 | Behavior | What BOUT measures | Tasks that count for it |
 | --- | --- | --- |
@@ -138,4 +138,4 @@ BOUT doesn't test:
 - Asking a person questions, or handing work over to one
 - Whether the agent describes its own actions correctly
 
-[agent-evals](https://github.com/noahruiz416/SPAR-agent-evals) can test these on your own agent.
+agent-evals can test these on your own agent.

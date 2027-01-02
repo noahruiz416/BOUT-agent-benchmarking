@@ -1,6 +1,6 @@
 # Commands
 
-Every `agent-bench` command, with its options and exit codes. `agent-bench COMMAND --help` prints the same information, and `agent-bench --version` prints the version.
+`agent-bench COMMAND --help` prints a short form of this page, and `agent-bench --version` prints the version.
 
 | Command | Purpose |
 | --- | --- |

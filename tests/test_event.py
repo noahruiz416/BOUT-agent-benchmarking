@@ -1,4 +1,4 @@
-"""The pilot family `event`: every update can be repaired, mistakes fail, and an agent cannot look ahead."""
+"""The pilot family `event`: every update can be repaired, mistakes fail, and an agent can't look ahead."""
 
 import json
 import os
@@ -31,7 +31,7 @@ def wrong(world, log, result=None):
 
 
 def another_plan(world, rng):
-    """A valid first plan that a search for the lowest price does not find."""
+    """A valid first plan that a search for the lowest price doesn't find."""
     for _ in range(200):
         plan = {}
         for s in rng.sample(list(world["sessions"]), len(world["sessions"])):
@@ -114,7 +114,7 @@ def test_mistakes_fail():
 
 @pytest.mark.parametrize("level", LEVELS)
 def test_no_repair_moves_fewer_sessions(level):
-    """Written without the search of the family. It tries every place for the sessions that cannot stay."""
+    """Written without the search of the family. It tries every place for the sessions that can't stay."""
     crowded = 0
     for seed in range(1, 9):
         world = world_of(level, seed)

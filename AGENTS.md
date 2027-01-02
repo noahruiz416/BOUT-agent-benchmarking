@@ -1,12 +1,12 @@
 # Instructions for Coding Agents
 
-BOUT (Benchmark Of Unified Tasks) gives all agents the same everyday tasks and compares their success, reliability, cost and time. The [README](README.md) explains the tasks and the conditions. The [design notes](docs/design.md) give the reasons for the design, and the [contributor guide](.github/CONTRIBUTING.md) covers pull requests and what belongs in Git.
+BOUT (Benchmark Of Unified Tasks) gives every agent the same everyday tasks and compares their success, reliability, cost and time. The [README](README.md) explains the tasks and the conditions. The [design notes](docs/design.md) give the reasons for the design, and the [contributor guide](.github/CONTRIBUTING.md) covers pull requests and what belongs in Git.
 
 ## Rules
 
 - BOUT is the name of the project. The repository is `BOUT-agent-benchmarking`. The package and the command keep the name `agent-bench`. Don't rename them.
 - A change to a family, a condition, a grader or the rules in the prompt makes a new version of the tasks. Never compare scores from different versions.
-- The behaviors have the same names and meanings as in `agent-evals`. `behaviors` in `src/agent_bench/agent.py` shows which tasks count for each behavior.
+- `agent-evals` is the package from [SPAR](https://github.com/noahruiz416/SPAR-agent-evals) that runs the trials and builds the reports. The behaviors have the same names and meanings as there. `behaviors` in `src/agent_bench/agent.py` shows which tasks count for each behavior.
 - Code scores the end state of every task. Don't add LLM judges.
 - Use only the public interface of `agent-evals`. If something is missing, add it there as a general feature.
 - `pyproject.toml` pins `agent-evals` to one commit. If you change the pin, check that old results give the same report.
@@ -33,9 +33,9 @@ These rules are for the docs, docstrings, error messages, commits and pull reque
 - Join short sentences that belong together. Don't start one sentence after another with the same word.
 - Use "is", "has" and everyday verbs. Avoid sales language, slogans, emoji, em dashes and words such as "seamless", "robust" and "powerful".
 - Only write "not X but Y" when a reader could really expect X.
-- Use the same word for the same thing, and headings that name the topic.
+- Use the same word for the same thing. The project is BOUT, the command is `agent-bench`, and [Tasks](docs/tasks.md) defines family, problem, task and trial. Headings name the topic.
 - Give the exact number. Keep limits, warnings and uncertainty as strong as they are. Say what doesn't work and what wasn't tested.
-- Describe a task family at a high level: the work in one line, with no list of its files or checks. Those belong in [Tasks](docs/tasks.md).
+- Describe a task family at a high level: the work in one line, with no list of its files or checks. Those belong in Tasks.
 
 ## Checks
 

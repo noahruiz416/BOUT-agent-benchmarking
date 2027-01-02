@@ -15,7 +15,12 @@ Changed in the docs:
 - The docs have the same structure as those of [SPAR](https://github.com/noahruiz416/SPAR-agent-evals). The README is shorter, and some of its text moved to the new pages [Getting Started](docs/getting-started.md), [Commands](docs/commands.md) and [Conditions](docs/conditions.md).
 - The README describes each family in one line. [Tasks](docs/tasks.md) has a new table with the input and the output of each family.
 - `docs/reading-reports.md` is now [`docs/results.md`](docs/results.md), so old links to this page don't work.
-- Every page is rewritten in plainer, less stiff English. The facts, numbers and commands are the same.
+- Every page, docstring and comment is rewritten in plainer English. [Tasks](docs/tasks.md) now defines family, problem, task and trial.
+- The docs said that only `proofread` and `code` use fixed lists. Since v5, `spanish`, `math` and `explain` do too. [Tasks](docs/tasks.md#seeds) now says how much two seeds share.
+
+Changed in the command:
+
+- The help, warnings and error messages are clearer. For example, `--model` and `--effort` now say that they are only labels, and a run that stops early says "Stopped early" instead of "Cut short". Options, exit codes and the format of the results are the same.
 
 ## Tasks v4
 
@@ -155,7 +160,7 @@ Fixed:
 ## 1.2.0 (tasks v1)
 
 - Added a LangChain example, for an agent that is a Python function and not a command.
-- Changed `--quick` to run each task one time, unless you set `--runs`. Before, it ran each task 3 times.
+- Changed `--quick` to run each task once, unless you set `--runs`. Before, it ran each task 3 times.
 - `--quick` no longer accepts `--conditions` and `--levels`. Before, it ignored them. It also uses every seed in `--seeds`.
 - A failed trial shows if the agent exited with an error. If the agent crashed in every trial without an answer, the run prints the last output of the agent and exits with 2.
 - If a run stops because the cost is unknown, the output shows what the agent must write.

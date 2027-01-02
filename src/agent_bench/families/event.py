@@ -1,8 +1,8 @@
-"""Plan an event, and change the plan to agree with each update. This is a pilot family, see docs/tasks.md.
+"""Plan an event, then adjust the plan to each update. This is a pilot family: see docs/tasks.md.
 
-The agent only sees an update after it closed the step before. So the updates are not in its folder: `Host` runs in BOUT and
-writes each one when the log asks for it. An update depends on the plan that the agent has at that time. This makes sure that
-it changes something, and a search finds a repair before the update is sent. The grader replays the log in the same way.
+The agent only sees an update after it closes the step before, so the updates aren't in its folder. `Host` runs in BOUT and
+writes each one when the log asks for it. An update depends on the agent's current plan, so that it changes something, and a
+search finds a repair before BOUT sends it. The grader replays the log in the same way.
 """
 
 from __future__ import annotations
@@ -31,8 +31,8 @@ TITLES = ["Roadmap", "Budget basics", "Customer stories", "Hiring", "Writing wel
 KINDS = {1: ["speaker", "growth", "refuse"], 2: ["speaker", "growth", "refuse", "closed", "correction", "short"],
          3: ["speaker", "growth", "refuse", "closed", "correction", "short", "speaker", "closed"]}
 ORGANISER = "Marta Vidal"
-TRIES = 20_000      # steps to find one plan or repair. If it needs more, we cannot be sure, and BOUT uses another update or event
-EXTRA = 2           # sessions that can stay where they are, but have to make room for others
+TRIES = 20_000      # steps to find one plan or repair. A search that needs more gives up, and BOUT uses another update or event
+EXTRA = 2           # sessions that could stay where they are, but move to make room for others
 
 
 class Unsure(Exception):
@@ -40,7 +40,7 @@ class Unsure(Exception):
 
 
 def fits(world: dict, session: dict, place: tuple) -> bool:
-    """This session can be there, without a look at the other sessions."""
+    """Whether this session can be there, ignoring the other sessions."""
     day, hour, name = place
     room = world["rooms"].get(name)
     people = [g for g in world["guests"] if g["team"] in session["teams"]]
@@ -50,7 +50,7 @@ def fits(world: dict, session: dict, place: tuple) -> bool:
 
 
 def clash(a: dict, b: dict, at: tuple, other: tuple) -> bool:
-    """Both are in the same hour, and need the same room, speaker or team."""
+    """Whether both are in the same hour and need the same room, speaker or team."""
     return tuple(at[:2]) == tuple(other[:2]) and (at[2] == other[2] or a["speaker"] == b["speaker"] or bool(set(a["teams"]) & set(b["teams"])))
 
 
@@ -101,7 +101,7 @@ def after(world: dict, update: dict) -> dict:
 
 
 def repair(world: dict, update: dict, state: dict) -> dict | None:
-    """New places for as few sessions as possible, with the money that is left. None if more than EXTRA others have to move."""
+    """New places for as few sessions as possible, with the money that's left. None if more than EXTRA others have to move."""
     new, bookings, rooms = after(world, update), state["bookings"], world["rooms"]
     broken = must_move(new, bookings)
     gone = [update["cancel"]] if update.get("cancel") in bookings else []
@@ -119,7 +119,7 @@ def repair(world: dict, update: dict, state: dict) -> dict | None:
 
 
 def next_update(world: dict, state: dict, earlier: list[dict]) -> dict:
-    """The update for this plan. It is the same each time for the same log. `least` is how many sessions have to move."""
+    """The update for this plan. The same log always gives the same one. `least` is how many sessions have to move."""
     number = state["step"]
     if number > len(world["kinds"]):
         return {"text": "There are no more updates. The event is closed.", "end": True}
@@ -138,7 +138,7 @@ def next_update(world: dict, state: dict, earlier: list[dict]) -> dict:
             continue
         update = {**update, "least": len(new)}
         if len(new) > len(must_move(after(world, update), bookings)) or kind in ("refuse", "correction"):
-            return update                                   # the simple repair is not possible, so another session has to make room
+            return update                                   # the simple repair isn't possible, so another session has to make room
         easy = easy or update
     return easy or {"from": ORGANISER, "text": "Nothing changed. Please go on.", "least": 0}
 
@@ -151,7 +151,7 @@ def times_of(day: str, hours: tuple = HOURS) -> tuple:
 
 
 def possible(world: dict, kind: str, bookings: dict, earlier: list[dict], rng) -> list[dict]:
-    """Every update of this kind. Most do not change something, or have no repair."""
+    """Every update of this kind. Most change nothing or have no repair."""
     used = {g["name"] for g in world["guests"]} | set(world["speakers"]) | {ORGANISER} | {n for u in earlier for n in u.get("leave", [])}
     sessions = world["sessions"]
     free = [name for name, times in world["speakers"].items() if len(times) == len(DAYS) * len(HOURS)]      # nothing changed for them yet
@@ -198,7 +198,7 @@ def history(world: dict, log: list) -> tuple[list[dict], list[dict], list[dict]]
     for end in [i + 1 for i, command in enumerate(log) if command[0] == "next"]:
         state = replay(log[:end], prices, [u.get("closed") for u in updates])
         states.append(state)
-        known = json.dumps(log[:end])                       # the searches take time, and the same log gives the same update
+        known = json.dumps(log[:end])                       # the searches are slow, and the same log gives the same update
         if known not in world["memo"]:
             world["memo"][known] = next_update(worlds[-1], state, updates)
         updates.append(world["memo"][known])
@@ -217,7 +217,7 @@ def to_tell(world: dict, step: int, before: dict, now: dict) -> list[list]:
 
 
 def problems(world: dict, step: int, before: dict, state: dict, least: int = 0) -> list[str]:
-    """What is wrong at the end of a step, for what the agent knew in that step."""
+    """What is wrong at the end of a step, given what the agent knew then."""
     sessions, now, found = world["sessions"], state["bookings"], []
     if missing := sorted(set(sessions) - set(now)):
         return [f"not booked: {', '.join(missing)}"]
@@ -261,7 +261,7 @@ def grade_log(world: dict, log: Any, result: Any) -> list[Check]:
 
 
 def reference(world: dict, first: dict | None = None) -> list:
-    """What a careful agent does, also from another first plan. It uses nothing that the agent cannot know in that step."""
+    """What a careful agent does, from any first plan. It uses nothing that the agent can't know in that step."""
     log: list = []
     before: dict = {}
     for step in range(len(world["kinds"]) + 1):
@@ -282,7 +282,7 @@ def reference(world: dict, first: dict | None = None) -> list:
 
 
 class Host:
-    """Sends the updates during a trial. It remembers the log at each one, so an agent cannot look ahead and then start again."""
+    """Sends the updates during a trial. It remembers the log at each one, so an agent can't look ahead and then start over."""
 
     def __init__(self, world: dict, folder: Path):
         self.world, self.folder, self.known, self.sent, self.rewritten = world, folder, [], 0, False
@@ -302,7 +302,7 @@ class Host:
             return                                          # the grader says what is wrong with such a log
         self.known, self.sent = log, self.sent + 1
         shown = {k: v for k, v in update.items() if k in ("from", "text", "closed", "end")}
-        with suppress(OSError):                             # the agent can remove the folder, or put a link in its place
+        with suppress(OSError):                             # the agent can remove the folder or put a link in its place
             self.write(f"{self.sent}.json", json.dumps(shown))
 
     def write(self, name: str, text: str) -> None:
@@ -320,7 +320,7 @@ class Host:
 
 
 def new_world(rng, level: int, impossible: bool) -> dict:
-    """One with a plan. Very few do not have one, and then the next one is used."""
+    """An event that has a plan. Very few don't, and then the next one is used."""
     while True:
         names = [f"{a} {b}" for a, b in product(FIRST, LAST)]
         rng.shuffle(names)

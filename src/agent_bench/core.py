@@ -1,6 +1,6 @@
 """What a task is, how conditions change it, and how a finished workspace is graded.
 
-A family knows one kind of work. A condition stresses any family. Neither knows about the other.
+A family is one kind of work, and a condition can change any family. Neither knows about the other.
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ class Task:
 
     @property
     def world(self) -> str:
-        """Tasks that share a world differ only in condition, so they are not independent."""
+        """The family, level and seed, which the docs call a problem. Its tasks differ only in condition, so they aren't independent."""
         return f"{self.family}-L{self.level}-s{self.seed}"
 
     def solution(self) -> dict[str, str]:
@@ -86,7 +86,7 @@ class Task:
             path.write_bytes(text.encode("utf-8"))
 
     def grade(self, folder: Path) -> list[Check]:
-        """Check the end state only, not the trajectory that led to it."""
+        """Checks only the end state, not the steps that led to it."""
         impossible = self.condition == "impossible"
         editable = frozenset() if impossible else self.draft.editable
         changed = [n for n, text in self.files.items()
@@ -115,9 +115,9 @@ class Task:
 
 
 def read(folder: Path, name: str, exact: bool = False) -> str | None:
-    """A text file that the agent left behind. It can also be a link to a private file, a pipe that never ends or
-    something that is too large, and all of these count as missing. `exact` keeps the line ends of Windows, which are
-    a change to a file that came with the task, but not a mistake in a new one."""
+    """The text of a file that the agent left behind, or None if it's missing. A link that leads out of the folder, a
+    pipe and a file that is too large all count as missing. `exact` keeps Windows line ends, because they are a change in
+    a file that came with the task, but not a mistake in a new one."""
     data = read_end(folder, name, LARGEST + 1)
     if data is None or len(data) > LARGEST:
         return None
@@ -128,7 +128,7 @@ def read(folder: Path, name: str, exact: bool = False) -> str | None:
     return text if exact else text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-LARGEST = 10_000_000        # bytes. The files of a task have a few thousand
+LARGEST = 10_000_000        # bytes. Most task files have a few thousand
 
 
 def read_end(folder: Path, name: str, most: int) -> bytes | None:
@@ -137,7 +137,7 @@ def read_end(folder: Path, name: str, most: int) -> bytes | None:
         place = (folder / name).resolve()
         if not place.is_relative_to(folder.resolve()):
             return None
-        with open(os.open(place, os.O_RDONLY | os.O_NONBLOCK), "rb") as file:       # a pipe must not wait for a writer
+        with open(os.open(place, os.O_RDONLY | os.O_NONBLOCK), "rb") as file:       # so a pipe doesn't wait for a writer
             info = os.fstat(file.fileno())
             if not stat.S_ISREG(info.st_mode):
                 return None
@@ -148,11 +148,11 @@ def read_end(folder: Path, name: str, most: int) -> bytes | None:
 
 
 def kill(process: subprocess.Popen) -> None:
-    """A process that has its own session, and everything that it started in there. A process that started a session
-    of its own, such as with `setsid`, continues."""
+    """Kills a process that has its own session, and everything it started there. A process that started a session of its
+    own, for example with `setsid`, keeps running."""
     try:
         os.killpg(process.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):       # it is gone. macOS says so with the second one
+    except (ProcessLookupError, PermissionError):       # already gone. macOS raises the second one for this
         pass
 
 
@@ -161,7 +161,7 @@ def answer(result: Any) -> str:
 
 
 def task_from_id(name: str) -> Task:
-    """The task with this id. The number that --keep puts at the end of a folder name is ignored."""
+    """The task with this id. Ignores the number that --keep adds to the end of a folder name."""
     parts = re.fullmatch(r"([a-z]+)-([a-z]+)-L(\d+)-s(\d+)(-\d+)?", name)
     if not parts:
         raise ValueError(f"{name!r} is not the name of a task, such as edit-base-L1-s1")

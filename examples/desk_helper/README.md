@@ -1,6 +1,6 @@
 # Desk Helper
 
-Desk Helper is a small sample product: an AI agent that works on the files in a folder. It shows how to add agent-bench to a real project, and uses the folder structure from [Getting Started](../../docs/getting-started.md#the-folder).
+Desk Helper is a small sample product: an AI agent that works on the files in a folder. It shows how to add BOUT to a real project, and uses the folder structure from [Getting Started](../../docs/getting-started.md#the-folder).
 
 I recommend starting with the [notebook](walkthrough.ipynb), which you can read on GitHub with its output. It uses saved results from a real model to find a problem in the agent, and tests whether the model is good enough for the product.
 
@@ -9,7 +9,7 @@ I recommend starting with the [notebook](walkthrough.ipynb), which you can read 
 | `desk_helper/` | The product: a LangChain agent with tools for files and an optional tool for Python |
 | `benchmarks/run_desk_helper.py` | The script that passes a task to the agent |
 | `benchmarks/results/` | Saved results of four versions with a small open model |
-| `pyproject.toml` | The product's dependencies. agent-bench isn't one of them, because it's a separate command |
+| `pyproject.toml` | The product's dependencies. BOUT isn't one of them, because `agent-bench` is a separate command |
 
 ## How to Run the Project
 

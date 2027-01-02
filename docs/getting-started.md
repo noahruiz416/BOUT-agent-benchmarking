@@ -30,7 +30,7 @@ The last two can contain names and paths from your machine, so `init` writes a `
 
 Your agent needs to read files, write files and run commands. An agent that only calls your own API, such as a support bot, can't do these tasks.
 
-The benchmark starts your command in each task's folder. Your script reads `TASK.md` and passes the text to your agent. That file tells the agent everything it has to do, so you don't need to change your prompt.
+BOUT starts your command in each task's folder. Your script reads `TASK.md` and passes the text to your agent. That file tells the agent everything it has to do, so you don't need to change your prompt.
 
 ```python
 from pathlib import Path
