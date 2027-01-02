@@ -1,4 +1,4 @@
-"""Work out the state of a group of companies from many short pages. Each step depends on the ones before it."""
+"""Identify the companies in one group on a specified date, and calculate the total number of employees."""
 
 from __future__ import annotations
 

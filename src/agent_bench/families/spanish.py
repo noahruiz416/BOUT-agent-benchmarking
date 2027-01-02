@@ -1,4 +1,4 @@
-"""Do a Spanish exercise: fill gaps, translate short sentences, and correct what a learner wrote."""
+"""Complete, translate and correct Spanish sentences."""
 
 from __future__ import annotations
 

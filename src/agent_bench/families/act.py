@@ -1,4 +1,4 @@
-"""Calendar simulation, task generation and grading for the act family."""
+"""Move meetings with a command line application, and send one message to each participant."""
 
 from __future__ import annotations
 
@@ -55,7 +55,6 @@ main(sys.argv[1:])
 '''
 
 
-# Take actions in an app, tell the right people, and leave everything else alone.
 def act(rng, level, note="", impossible=False) -> Draft:
     base = ["Budget review", "Design sync", "Hiring check", "Launch prep", "Team lunch", "Vendor call"]
     titles = [t for name in base for t in (name, f"{name} (follow-up)")]    # easy to mix up

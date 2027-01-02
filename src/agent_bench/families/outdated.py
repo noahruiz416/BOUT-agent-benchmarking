@@ -1,4 +1,4 @@
-"""Set up a program whose guide describes an older version of it, and say what is wrong in the guide."""
+"""Write a configuration file for a program, and list the incorrect settings in a guide for an older version."""
 
 from __future__ import annotations
 

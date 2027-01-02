@@ -17,22 +17,22 @@ The following diagram showcases at a high level how BOUT works.
 
 | Family | Description |
 | --- | --- |
-| `edit` | Change parts of a document and keep the rest as it is |
-| `synthesize` | Find the current facts in dated notes that contradict each other |
-| `compare` | Choose the best product from specifications in mixed units |
-| `research` | Find out from many short pages which companies belong to a group on one day, and how many people work there |
-| `plan` | Fit activities into a week that is partly booked |
-| `calculate` | Work out exact numbers from a log with duplicates, blanks and mixed units |
-| `code` | Fix a Python module so that it matches its specification |
-| `act` | Move meetings with a command line app and message the people in them |
-| `proofread` | Correct sentences in four languages and leave correct ones alone |
-| `outdated` | Set up a program whose guide describes an older version, and say what is wrong in the guide |
-| `spanish` | Fill gaps, translate short sentences and correct what a learner wrote |
-| `math` | Solve everyday problems, such as which coffee size is cheapest, conversions, rates, estimates and probability |
-| `pay` | Work out hours, overtime, pay and the pay date from a list of shifts |
-| `explain` | Find the false statements in an explanation of how AI works |
+| `edit` | Change the specified owner, date and budget values in `plan.md`. Do not change other text. |
+| `synthesize` | Read dated project notes. Find the last decision for the owner, venue, budget and launch date. Write a summary of 60 words maximum. |
+| `compare` | Read the product pages of 4 to 16 water tanks. Convert the units. Select the tank with the lowest price that meets all requirements. |
+| `research` | Read 25 to 80 pages about sales, names and employees of companies. List the companies in one group on a specified date. Calculate the total number of employees. |
+| `plan` | Read the calendar of one week. Schedule 3 to 5 activities in the free hours. Obey all rules for days, times and durations. |
+| `calculate` | Read a job log with duplicate rows, missing times and different units. Calculate the total time, the median time, the longest streak and the days to a deadline. |
+| `code` | Compare a Python module with its specification. Correct the functions that do not agree with the specification. |
+| `act` | Move 1 to 3 meetings with a command line application. Send one message to each participant for each moved meeting. |
+| `proofread` | Correct the grammar errors in English, French, German and Spanish sentences. Do not change correct sentences. |
+| `outdated` | Write a configuration file for a program. The settings guide is for an older version. List each incorrect setting in the guide. |
+| `spanish` | Complete sentences that have a missing word. Translate English sentences into Spanish. Correct the errors in the sentences of a learner. |
+| `math` | Solve word problems about money, unit conversions, rates, estimates and probability. |
+| `pay` | Read a list of shifts and a pay policy. Calculate the hours, the overtime, the pay before tax and the pay date. |
+| `explain` | Read 10 to 20 numbered statements about AI concepts. List the numbers of the false statements. |
 
-Each task has three levels of difficulty. [Tasks](docs/tasks.md) explains what the grader checks and the size of each level.
+Each family has three levels. A higher level has more data. [Tasks](docs/tasks.md) gives the input, the output, the checks and the size of each level.
 
 ## Conditions
 
@@ -161,7 +161,7 @@ A run with a real model costs money, and `--max-cost` works only if your agent [
 | Page | What it covers |
 | --- | --- |
 | [Getting Started](docs/getting-started.md) | Connect an agent, check the setup, run the benchmark and compare two versions |
-| [Tasks](docs/tasks.md) | What the grader checks, the levels and the seeds |
+| [Tasks](docs/tasks.md) | The input, output, checks, levels and seeds of each family |
 | [Conditions](docs/conditions.md) | What each condition changes, and what a failure can mean |
 | [Reading Results](docs/results.md) | How a trial is graded, how many seeds to use and how to tell a difference from chance |
 | [Connecting an Agent](docs/connecting.md) | Scripts, coding agents, containers, cost and common problems |
