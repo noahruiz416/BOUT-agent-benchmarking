@@ -1,4 +1,4 @@
-"""Combine notes that disagree into one current answer."""
+"""Find the last decision for each project value in dated notes, and write a summary."""
 
 from __future__ import annotations
 

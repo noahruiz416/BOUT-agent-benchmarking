@@ -1,4 +1,4 @@
-"""The kinds of work the benchmark covers, with one module per family.
+"""The task families of the benchmark. Each family has one module.
 
 Each family builds a problem and its answer from a random generator, so there is no answer key to
 leak and the same seed always gives the same problem. Signature:

@@ -1,4 +1,4 @@
-"""Plan an event, and keep the plan right while updates arrive one at a time. This is a pilot, see docs/tasks.md.
+"""Plan an event, and change the plan to agree with each update. This is a pilot family, see docs/tasks.md.
 
 The agent only sees an update after it closed the step before. So the updates are not in its folder: `Host` runs in BOUT and
 writes each one when the log asks for it. An update depends on the plan that the agent has at that time. This makes sure that

@@ -1,4 +1,4 @@
-"""Solve everyday math problems: money, conversions, rates, estimates and probability, from easy to difficult."""
+"""Solve word problems about money, unit conversions, rates, estimates and probability."""
 
 from __future__ import annotations
 

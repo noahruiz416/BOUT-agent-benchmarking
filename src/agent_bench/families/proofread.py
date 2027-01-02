@@ -1,4 +1,4 @@
-"""Fix mistakes in several languages and leave correct sentences alone, even ones that look wrong."""
+"""Correct the grammar errors in sentences in four languages. Correct sentences must stay identical."""
 
 from __future__ import annotations
 

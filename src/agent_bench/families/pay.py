@@ -1,4 +1,4 @@
-"""Work out hours, overtime, pay and the pay date from a list of shifts."""
+"""Calculate the hours, the overtime, the pay and the pay date from a list of shifts and a pay policy."""
 
 from __future__ import annotations
 

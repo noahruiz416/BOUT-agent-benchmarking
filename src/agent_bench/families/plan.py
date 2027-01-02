@@ -1,4 +1,4 @@
-"""Fit activities into a week. Any schedule that follows the rules passes."""
+"""Schedule activities in the free hours of one week. Each schedule that obeys all rules passes."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Compare options that are described in different units, then pick one."""
+"""Convert the units on product pages, and select the product with the lowest price that meets all requirements."""
 
 from __future__ import annotations
 

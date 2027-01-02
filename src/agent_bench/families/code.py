@@ -1,4 +1,4 @@
-"""Fix a small module so it matches its spec. Graded with held-out inputs that the agent never sees."""
+"""Correct the functions of a Python module that do not agree with its specification. The grader uses hidden inputs."""
 
 from __future__ import annotations
 
