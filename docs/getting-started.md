@@ -93,5 +93,7 @@ Saved results work here, so you don't have to run the old agent again. Both runs
 | [Worked example](examples.md) | Two scripted agents, a failed trial and a comparison. Free to run |
 | [`desk_helper`](../examples/desk_helper) | A small product with an agent. Its [notebook](../examples/desk_helper/walkthrough.ipynb) has results from a real model, and you can read it on GitHub without installing anything |
 | [`claude_models`](../examples/claude_models) | How Claude Haiku, Sonnet and Opus did in Claude Code, and why trials failed |
+| [`google_models`](../examples/google_models) | How Gemini Helium and Neon did in Antigravity CLI, and how that setup differs from Claude Code |
+| [`openai_models`](../examples/openai_models) | How GPT-6.1 Terra, GPT-6.2 Sol and GPT-6.3 Astra did in Codex CLI, and why trials failed |
 | [`langchain_agent.py`](../examples/langchain_agent.py) | A script for a LangChain agent |
 | [`claude_code.py`](../examples/claude_code.py) | A script for Claude Code |

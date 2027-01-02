@@ -19,9 +19,10 @@ README, EXAMPLES = ROOT / "README.md", ROOT / "docs/examples.md"
 DESK = ROOT / "examples/desk_helper"
 CLAUDE = ROOT / "examples/claude_models"
 GOOGLE = ROOT / "examples/google_models"
+OPENAI = ROOT / "examples/openai_models"
 DOCS = [README, ROOT / "AGENTS.md", ROOT / "CHANGELOG.md", *sorted((ROOT / "docs").glob("*.md")),
         *sorted((ROOT / ".github").glob("*.md")), DESK / "README.md", DESK / "walkthrough.ipynb",
-        CLAUDE / "README.md", GOOGLE / "README.md"]
+        CLAUDE / "README.md", GOOGLE / "README.md", OPENAI / "README.md"]
 
 
 def text_of(file):
@@ -93,7 +94,7 @@ def test_the_results_of_the_claude_models_match_the_saved_files(folder, version,
         total = cost if cost == "unknown" else f"${float(cost.strip('$')):.2f}"
         assert f"| `{model}` | {harness} {effort}| {passed} of {len(runs)} | {rate} | {total} | {rest}" in page, name
         title = "Claude {} {}.{}".format(*model.removeprefix("claude-").title().split("-"))
-        assert folder != "results" or f"| {title} | {harness} {effort}| {rate} | {rest}" in front, name
+        assert folder != "results" or f"| {title} | {harness} {effort}| {passed} of {len(runs)} | {rate} | {rest}" in front, name
 
 
 @pytest.mark.parametrize("folder, heading", [("results", "Results"), ("results/v4", "Results of Version 4")])
@@ -112,13 +113,20 @@ def test_the_success_rate_for_each_task_matches_the_saved_files(folder, heading)
         assert f"| `{family}` | " + " | ".join(f"{a} of {b} ({a / b:.0%})" for a, b in counts) + " |" in page
 
 
-def test_the_results_of_the_google_models_match_the_saved_files():
-    files = sorted((GOOGLE / "results").glob("*.json"))
+@pytest.mark.parametrize("folder, names, head, harness", [
+    (GOOGLE, {"gemini-helium-low": "Gemini Helium", "gemini-helium-medium": "Gemini Helium",
+              "gemini-4-neon-low": "Gemini Neon", "gemini-4-neon-medium": "Gemini Neon"},
+     "| Task | Helium, low | Helium, medium | Neon, low | Neon, medium |", ("agy", "Antigravity CLI")),
+    (OPENAI, {"gpt-6.1-terra-low": "GPT-6.1 Terra", "gpt-6.2-sol-low": "GPT-6.2 Sol", "gpt-6.3-astra-low": "GPT-6.3 Astra"},
+     "| Task | Terra, low | Sol, low | Astra, low |", ("codex-cli", "Codex CLI")),
+], ids=["google", "openai"])
+def test_the_results_of_the_other_models_match_the_saved_files(folder, names, head, harness):
+    files = sorted((folder / "results").glob("*.json"))
     done = subprocess.run([sys.executable, "-m", "agent_bench", "report", *map(str, files)], capture_output=True, text=True, timeout=120)
     rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in done.stdout.split("\n\n")[0].splitlines()]
     column = {name: [row[i] for row in rows[2:]] for i, name in enumerate(rows[0])}
-    page = section(GOOGLE / "README.md", "Results")
-    assert len(files) == len(column["Name"]) == 4
+    page, front = section(folder / "README.md", "Results"), section(README, "Results")
+    assert {file.stem for file in files} == set(names) and len(column["Name"]) == len(names)
     for i, file in enumerate(files):
         saved = json.loads(file.read_text(encoding="utf-8"))
         assert saved["suite_version"] == "v5" and not saved["stopped"]
@@ -127,17 +135,20 @@ def test_the_results_of_the_google_models_match_the_saved_files():
         used = runs[0]["run"]["versions"]
         cost = column["Cost"][i]
         total = cost if cost == "unknown" else f"${float(cost.strip('$')):.2f}"
-        row = (f"| `{used['model']}` | {used['harness']} | {used['effort']} | {passed} of {len(runs)} | "
-               f"{column['Success rate'][i]} | {column['95% CI'][i]} | {total} | "
-               f"{column['Cost per success'][i]} | {column['Median time'][i]} |")
-        assert row in page, file.stem
+        score = f"{used['effort']} | {passed} of {len(runs)} | {column['Success rate'][i]} | {column['95% CI'][i]}"
+        rest = f"{column['Cost per success'][i]} | {column['Median time'][i]} |"
+        long_name = used["harness"].replace(*harness)
+        model, shown = ((f"`{used['model']}`", used["harness"]) if folder == GOOGLE else
+                        (f"[`{used['model']}`](results/{file.name})", long_name))
+        assert f"| {model} | {shown} | {score} | {total} | {rest}" in page, file.stem
+        assert f"| {names[file.stem]} | {long_name} | {score} | {rest}" in front, file.stem
     passed = {family: [] for family in FAMILIES}
-    for name in ("gemini-helium-low", "gemini-helium-medium", "gemini-4-neon-low", "gemini-4-neon-medium"):
-        cases = json.loads((GOOGLE / "results" / f"{name}.json").read_text(encoding="utf-8"))["cases"]
+    for name in names:
+        cases = json.loads((folder / "results" / f"{name}.json").read_text(encoding="utf-8"))["cases"]
         for family, counts in passed.items():
             runs = [run for case in cases if case["case"]["setup"]["task"]["family"] == family for run in case["runs"]]
             counts.append((sum(all(c["status"] == "pass" for c in run["checks"].values()) for run in runs), len(runs)))
-    assert "| Task | Helium, low | Helium, medium | Neon, low | Neon, medium |" in page
+    assert head in page
     for family, counts in passed.items():
         assert f"| `{family}` | " + " | ".join(f"{a} of {b} ({a / b:.0%})" for a, b in counts) + " |" in page
 

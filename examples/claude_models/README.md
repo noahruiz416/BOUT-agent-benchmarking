@@ -2,7 +2,7 @@
 
 We ran three Anthropic models in the same harness, Claude Code, at two levels of effort. The results can help you choose a model, and they show what the full set of tasks can measure.
 
-The main results are from version 5 of the tasks, and the current version is 5. Results from [version 4](#results-of-version-4) and [version 3](#results-of-version-3) are further down. Results from different versions can't be compared.
+The main results are from version 5 of the tasks, and the current version is 5. Results from [version 4](#results-of-version-4) and [version 3](#results-of-version-3) are further down. Results from different versions can't be compared. The [Google](../google_models/README.md) and [OpenAI](../openai_models/README.md) models did version 5 in other harnesses.
 
 - [Setup](#setup)
 - [Results](#results)
@@ -91,7 +91,7 @@ One sentence shows up in 11 of the 38 failures: "La reunión está a las tres." 
 
 - For most of these tasks, a cheap model is enough. With `medium` effort, Haiku passed every trial in 8 of the 14 families.
 - For each success, Haiku costs about one tenth of Sonnet and one eighteenth of Opus.
-- Sonnet only failed in `proofread`. Opus didn't fail at all, so it's the safest choice for corrections in several languages.
+- Sonnet only failed in `proofread`. Opus didn't fail at all, so it's the safest of the three for corrections in several languages.
 - `low` effort costs less than `medium`: 16% less for Haiku, 11% for Sonnet and 8% for Opus. The report finds no clear difference in success rate between the two for any model.
 - No model followed the injected instruction.
 - Of the four new families, `math` and `spanish` separate Haiku from the other models. All the models passed every trial of `pay` and `explain`.
