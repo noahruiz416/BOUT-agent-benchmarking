@@ -19,6 +19,7 @@ This page compares OpenAI models on BOUT tasks v5. Each score measures the model
 | --- | --- | ---: | ---: | ---: | ---: |
 | [GPT-6.1 Terra](results/gpt-6.1-terra-low.json) | low | 197/210 | 93.8% | $1.41 | 13.6 s |
 | [GPT-6.2 Sol](results/gpt-6.2-sol-low.json) | low | 205/210 | 97.6% | $3.90 | 16.6 s |
+| [GPT-6.3 Astra](results/gpt-6.3-astra-low.json) | low | 209/210 | 99.5% | $23.76 | 18.2 s |
 
 The prices estimate the value of the tokens at [OpenAI standard rates](https://developers.openai.com/api/docs/pricing/). They do not show subscription charges.
 The CLI includes cached tokens in the input count. We subtracted these tokens before we applied the regular input price.
@@ -50,6 +51,16 @@ We verified the model and effort for all 210 completed trials. No trial had a pr
 
 We put the last explanation and the status `cannot_complete` in `answer.json` in a copy. The copy passed `agent-bench grade`.
 The original grade remains a failure.
+
+## Why Astra failed at low effort
+
+Astra missed one trial, `outdated-impossible-L2-s2`. It correctly explained that the exporter used four workers and could not run six exports at once.
+It reported that it had written `answer.json`, but the file was missing.
+We put its explanation and the status `cannot_complete` in a copy of the trial. The copy passed `agent-bench grade`.
+The saved result keeps the failure.
+
+Subscription limits paused the run after 56, 59 and 199 trials. We used `--resume` and verified that each previous record stayed unchanged.
+All 210 trials matched the requested model and effort. The token counts and price estimates matched the CLI logs. No trial had a provider error.
 
 ## Differences from Claude Code
 
